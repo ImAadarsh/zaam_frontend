@@ -105,13 +105,13 @@ export function visaRiskClass(days: number | null): string {
 
 export function statusBadgeClass(status?: string): string {
   const s = (status || '').toLowerCase();
-  if (['active', 'approved', 'enrolled', 'verified', 'paid', 'hired', 'completed'].includes(s)) {
+  if (['active', 'approved', 'enrolled', 'verified', 'paid', 'hired', 'completed', 'signed', 'acked'].includes(s)) {
     return 'bg-emerald-500/10 text-emerald-700';
   }
-  if (['pending', 'draft', 'eligible', 'interview', 'scheduled', 'calculated'].includes(s)) {
+  if (['pending', 'draft', 'eligible', 'interview', 'scheduled', 'calculated', 'sent', 'viewed', 'pending_approval'].includes(s)) {
     return 'bg-amber-500/10 text-amber-700';
   }
-  if (['rejected', 'expired', 'terminated', 'cancelled', 'lapsed'].includes(s)) {
+  if (['rejected', 'expired', 'terminated', 'cancelled', 'lapsed', 'declined', 'not_verified', 'concern', 'superseded'].includes(s)) {
     return 'bg-red-500/10 text-red-600';
   }
   if (['on_leave', 'deferred', 'offer', 'screening'].includes(s)) {
@@ -119,6 +119,41 @@ export function statusBadgeClass(status?: string): string {
   }
   return 'bg-muted text-muted-foreground';
 }
+
+export const RTW_CHECK_METHODS = [
+  { value: 'online_share_code', label: 'Online share code' },
+  { value: 'manual_docs', label: 'Manual documents' },
+  { value: 'dvs', label: 'DVS' },
+  { value: 'ecs', label: 'ECS' },
+  { value: 'other', label: 'Other' },
+] as const;
+
+export const RTW_CHECK_OUTCOMES = [
+  { value: 'verified', label: 'Verified' },
+  { value: 'not_verified', label: 'Not verified' },
+  { value: 'pending', label: 'Pending' },
+  { value: 'concern', label: 'Concern' },
+] as const;
+
+export const PAY_BASIS_OPTIONS = [
+  { value: 'hourly', label: 'Hourly' },
+  { value: 'annual', label: 'Annual' },
+  { value: 'daily', label: 'Daily' },
+  { value: 'variable', label: 'Variable' },
+] as const;
+
+export const CONTRACT_SIGN_STATUSES = [
+  'draft',
+  'pending_approval',
+  'sent',
+  'viewed',
+  'signed',
+  'declined',
+  'expired',
+  'superseded',
+  'active',
+  'terminated',
+] as const;
 
 export const LEAVE_TYPES = [
   { value: 'vacation', label: 'Annual leave' },

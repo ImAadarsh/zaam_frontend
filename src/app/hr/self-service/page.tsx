@@ -12,11 +12,24 @@ import {
   listHrMePayslips,
   listHrMeDocuments,
   getHrMeImmigration,
+  getHrMePension,
   getHrMeOnboarding,
   updateHrMeOnboarding,
   getHrMeAttendance,
   clockHrMeAttendance,
+  listHrMeContracts,
+  signHrMeContract,
+  declineHrMeContract,
+  listHrMeMessages,
+  acknowledgeHrAnnouncement,
+  listHrMeWorkSites,
+  getHrMeAttendancePin,
+  setHrMeAttendancePin,
+  listHrMeTraining,
+  listHrMePerformanceReviews,
+  acknowledgeHrMePerformanceReview,
 } from '@/lib/api';
+import type { HrAnnouncement, HrMessageThread } from '@/lib/api';
 import { employeeName, formatDate, formatMoney, hrApiError, isApiMissing, LEAVE_TYPES, statusBadgeClass } from '@/lib/hr-utils';
 import { HrModal, HrField, HrModalActions, hrInputClass, hrTextareaClass } from '@/components/hr/hr-modal';
 import { toast } from 'sonner';
@@ -29,6 +42,7 @@ import {
   Clock,
   CheckSquare,
   ShieldCheck,
+  PiggyBank,
   CheckCircle2,
   Circle,
   ExternalLink,
@@ -38,6 +52,11 @@ import {
   Phone,
   Mail,
   ShieldAlert,
+  FileSignature,
+  MessageSquare,
+  PenLine,
+  XCircle,
+  Megaphone,
 } from 'lucide-react';
 
 export default function SelfServicePage() {
@@ -50,6 +69,7 @@ export default function SelfServicePage() {
   const [payslips, setPayslips] = useState<any[]>([]);
   const [docs, setDocs] = useState<any[]>([]);
   const [immigration, setImmigration] = useState<any>(null);
+  const [pension, setPension] = useState<any>(null);
   const [onboarding, setOnboarding] = useState<any[]>([]);
   const [attendance, setAttendance] = useState<any[]>([]);
   const [attSettings, setAttSettings] = useState<{
@@ -57,16 +77,41 @@ export default function SelfServicePage() {
     standardShiftHours: number;
     autoClockOutEnabled: boolean;
     gracePeriodMinutes: number;
+    unpaidBreakDefaultMinutes?: number | null;
   }>({
     autoClockOutHours: 8,
     standardShiftHours: 8,
     autoClockOutEnabled: true,
     gracePeriodMinutes: 15,
+    unpaidBreakDefaultMinutes: null,
   });
+  const [contracts, setContracts] = useState<any[]>([]);
+  const [messageThreads, setMessageThreads] = useState<HrMessageThread[]>([]);
+  const [announcements, setAnnouncements] = useState<HrAnnouncement[]>([]);
+  const [contractsApiMissing, setContractsApiMissing] = useState(false);
+  const [messagesApiMissing, setMessagesApiMissing] = useState(false);
+  const [signOpen, setSignOpen] = useState(false);
+  const [declineOpen, setDeclineOpen] = useState(false);
+  const [activeContract, setActiveContract] = useState<any | null>(null);
+  const [signatureName, setSignatureName] = useState('');
+  const [declineReason, setDeclineReason] = useState('');
+  const [contractBusy, setContractBusy] = useState(false);
+  const [ackingId, setAckingId] = useState<string | null>(null);
   const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
   const [isAutoClockingOut, setIsAutoClockingOut] = useState<boolean>(false);
   const [clocking, setClocking] = useState(false);
-  const [tab, setTab] = useState<'profile' | 'immigration' | 'onboarding' | 'attendance' | 'leave' | 'payslips' | 'documents'>('profile');
+  const [clockMethod, setClockMethod] = useState<'web' | 'pin' | 'qr' | 'gps'>('web');
+  const [clockPin, setClockPin] = useState('');
+  const [clockQrToken, setClockQrToken] = useState('');
+  const [clockSiteId, setClockSiteId] = useState('');
+  const [mySites, setMySites] = useState<any[]>([]);
+  const [pinStatus, setPinStatus] = useState<{ hasPin: boolean } | null>(null);
+  const [newPin, setNewPin] = useState('');
+  const [myTraining, setMyTraining] = useState<any[]>([]);
+  const [myReviews, setMyReviews] = useState<any[]>([]);
+  const [tab, setTab] = useState<
+    'profile' | 'contracts' | 'messages' | 'immigration' | 'pension' | 'onboarding' | 'attendance' | 'leave' | 'payslips' | 'documents' | 'training' | 'performance'
+  >('profile');
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -99,23 +144,46 @@ export default function SelfServicePage() {
         setMe(res.data);
         setApiMissing(false);
 
-        const [l, p, d, imm, onb, att] = await Promise.all([
+        const [l, p, d, imm, pen, onb, att, ctr, msg, sites, pin, train, reviews] = await Promise.all([
           listHrMeLeaveRequests().catch(() => ({ data: [] })),
           listHrMePayslips().catch(() => ({ data: [] })),
           listHrMeDocuments().catch(() => ({ data: [] })),
           getHrMeImmigration().catch(() => ({ data: null })),
+          getHrMePension().catch(() => ({ data: null })),
           getHrMeOnboarding().catch(() => ({ data: [] })),
           getHrMeAttendance().catch(() => ({ data: [], settings: undefined })),
+          listHrMeContracts().catch((err) => {
+            if (isApiMissing(err)) setContractsApiMissing(true);
+            return { data: [] };
+          }),
+          listHrMeMessages().catch((err) => {
+            if (isApiMissing(err)) setMessagesApiMissing(true);
+            return { data: [], announcements: [] };
+          }),
+          listHrMeWorkSites().catch(() => ({ data: [] })),
+          getHrMeAttendancePin().catch(() => ({ data: { hasPin: false } })),
+          listHrMeTraining().catch(() => ({ data: [] })),
+          listHrMePerformanceReviews().catch(() => ({ data: [] })),
         ]);
 
         setLeave(l.data || []);
         setPayslips(p.data || []);
         setDocs(d.data || []);
         setImmigration(imm.data || null);
+        setPension(pen.data || null);
         setOnboarding(onb.data || []);
         setAttendance(att.data || []);
+        setContracts(ctr.data || []);
+        setContractsApiMissing(false);
+        setMessageThreads(msg.data || []);
+        setAnnouncements(msg.announcements || []);
+        setMessagesApiMissing(false);
+        setMySites(sites.data || []);
+        setPinStatus(pin.data || { hasPin: false });
+        setMyTraining(train.data || []);
+        setMyReviews(reviews.data || []);
         if (att.settings) {
-          setAttSettings(att.settings);
+          setAttSettings((prev) => ({ ...prev, ...att.settings }));
         }
       } catch (err) {
         if (!isApiMissing(err)) throw err;
@@ -124,8 +192,12 @@ export default function SelfServicePage() {
         setPayslips([]);
         setDocs([]);
         setImmigration(null);
+        setPension(null);
         setOnboarding([]);
         setAttendance([]);
+        setContracts([]);
+        setMessageThreads([]);
+        setAnnouncements([]);
       }
     } catch (err) {
       toast.error(hrApiError(err, 'Failed to load self-service'));
@@ -199,8 +271,31 @@ export default function SelfServicePage() {
   async function handleClock() {
     setClocking(true);
     try {
-      const res = await clockHrMeAttendance();
+      let latitude: number | undefined;
+      let longitude: number | undefined;
+      if (clockMethod === 'gps' && typeof navigator !== 'undefined' && navigator.geolocation) {
+        const pos = await new Promise<GeolocationPosition>((resolve, reject) => {
+          navigator.geolocation.getCurrentPosition(resolve, reject, {
+            enableHighAccuracy: true,
+            timeout: 10000,
+            maximumAge: 0,
+          });
+        });
+        latitude = pos.coords.latitude;
+        longitude = pos.coords.longitude;
+      }
+      const res = await clockHrMeAttendance({
+        method: clockMethod,
+        siteId: clockSiteId || undefined,
+        pin: clockMethod === 'pin' ? clockPin : undefined,
+        qrToken: clockMethod === 'qr' ? clockQrToken : undefined,
+        latitude,
+        longitude,
+      });
       const item = res.data;
+      if (res.settings) {
+        setAttSettings((prev) => ({ ...prev, ...res.settings }));
+      }
       if (item.clockOut) {
         toast.success(`Clocked out at ${item.clockOut.slice(0, 5)} (Total: ${item.hoursWorked ?? 0} hrs)`);
       } else {
@@ -211,6 +306,95 @@ export default function SelfServicePage() {
       toast.error(hrApiError(err, 'Clock in/out failed'));
     } finally {
       setClocking(false);
+    }
+  }
+
+  const unpaidBreakMinutes =
+    attSettings.unpaidBreakDefaultMinutes ??
+    (me as { unpaidBreakDefaultMinutes?: number })?.unpaidBreakDefaultMinutes ??
+    null;
+
+  const pendingContracts = contracts.filter((c) =>
+    ['sent', 'viewed'].includes(String(c.status || '').toLowerCase())
+  );
+
+  const ackItems: { id: string; title: string; body?: string; requiresAck: boolean; acknowledgedAt?: string | null; kind: 'announcement' | 'thread' }[] = [
+    ...announcements.map((a) => ({
+      id: a.id,
+      title: a.title,
+      body: a.body,
+      requiresAck: Boolean(a.requiresAck),
+      acknowledgedAt: a.acknowledgedAt,
+      kind: 'announcement' as const,
+    })),
+    ...messageThreads
+      .filter((t) => t.announcementId || t.requiresAck)
+      .map((t) => ({
+        id: t.announcementId || t.id,
+        title: t.subject || 'HR message',
+        body: t.lastBody || undefined,
+        requiresAck: Boolean(t.requiresAck),
+        acknowledgedAt: t.acknowledgedAt,
+        kind: 'thread' as const,
+      })),
+  ];
+
+  function openSignContract(contract: any) {
+    setActiveContract(contract);
+    setSignatureName(employeeName(me));
+    setSignOpen(true);
+  }
+
+  function openDeclineContract(contract: any) {
+    setActiveContract(contract);
+    setDeclineReason('');
+    setDeclineOpen(true);
+  }
+
+  async function submitSignContract(e: React.FormEvent) {
+    e.preventDefault();
+    if (!activeContract) return;
+    setContractBusy(true);
+    try {
+      await signHrMeContract(activeContract.id, { signatureName: signatureName.trim() || employeeName(me) });
+      toast.success('Contract signed');
+      setSignOpen(false);
+      setActiveContract(null);
+      void load();
+    } catch (err) {
+      toast.error(hrApiError(err, 'Could not sign contract'));
+    } finally {
+      setContractBusy(false);
+    }
+  }
+
+  async function submitDeclineContract(e: React.FormEvent) {
+    e.preventDefault();
+    if (!activeContract) return;
+    setContractBusy(true);
+    try {
+      await declineHrMeContract(activeContract.id, { reason: declineReason.trim() || undefined });
+      toast.success('Contract declined');
+      setDeclineOpen(false);
+      setActiveContract(null);
+      void load();
+    } catch (err) {
+      toast.error(hrApiError(err, 'Could not decline contract'));
+    } finally {
+      setContractBusy(false);
+    }
+  }
+
+  async function handleAckAnnouncement(id: string) {
+    setAckingId(id);
+    try {
+      await acknowledgeHrAnnouncement(id);
+      toast.success('Acknowledgement recorded');
+      void load();
+    } catch (err) {
+      toast.error(isApiMissing(err) ? 'Acknowledgement API not live yet' : hrApiError(err, 'Acknowledgement failed'));
+    } finally {
+      setAckingId(null);
     }
   }
 
@@ -376,6 +560,48 @@ export default function SelfServicePage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2.5">
+                  <select
+                    className="h-10 px-2 rounded-xl border border-border bg-card text-xs"
+                    value={clockMethod}
+                    onChange={(e) => setClockMethod(e.target.value as typeof clockMethod)}
+                    title="Clock method — biometric stays off unless org enables DPIA path"
+                  >
+                    <option value="web">Web</option>
+                    <option value="pin">PIN</option>
+                    <option value="qr">QR</option>
+                    <option value="gps">GPS (clock only)</option>
+                  </select>
+                  {mySites.length > 0 && (
+                    <select
+                      className="h-10 px-2 rounded-xl border border-border bg-card text-xs max-w-[140px]"
+                      value={clockSiteId}
+                      onChange={(e) => setClockSiteId(e.target.value)}
+                    >
+                      <option value="">Site (optional)</option>
+                      {mySites.map((s) => (
+                        <option key={s.id} value={s.id}>{s.name}</option>
+                      ))}
+                    </select>
+                  )}
+                  {clockMethod === 'pin' && (
+                    <input
+                      type="password"
+                      inputMode="numeric"
+                      placeholder="PIN"
+                      className="h-10 w-20 px-2 rounded-xl border text-xs"
+                      value={clockPin}
+                      onChange={(e) => setClockPin(e.target.value)}
+                    />
+                  )}
+                  {clockMethod === 'qr' && (
+                    <input
+                      type="text"
+                      placeholder="QR token"
+                      className="h-10 w-36 px-2 rounded-xl border text-xs"
+                      value={clockQrToken}
+                      onChange={(e) => setClockQrToken(e.target.value)}
+                    />
+                  )}
                   {/* Clock in / Clock out button */}
                   <button
                     type="button"
@@ -426,9 +652,14 @@ export default function SelfServicePage() {
               <div className="flex flex-wrap gap-2 border-b border-border/40 pb-3">
                 {([
                   ['profile', 'My Profile', User],
+                  ['contracts', `Contracts (${pendingContracts.length})`, FileSignature],
+                  ['messages', `Messages (${messageThreads.length})`, MessageSquare],
                   ['immigration', 'Visa & Right to Work', ShieldCheck],
+                  ['pension', 'Workplace Pension', PiggyBank],
                   ['onboarding', `Onboarding (${completedTasks}/${totalTasks})`, CheckSquare],
                   ['attendance', 'Attendance & Clocking', Clock],
+                  ['training', `Training (${myTraining.length})`, CheckSquare],
+                  ['performance', `Reviews (${myReviews.length})`, Briefcase],
                   ['leave', `Leave (${leave.length})`, Calendar],
                   ['payslips', `Payslips (${payslips.length})`, Wallet],
                   ['documents', `Documents (${docs.length})`, FileText],
@@ -526,6 +757,148 @@ export default function SelfServicePage() {
                       Edit Contact & Address
                     </button>
                   </div>
+                </div>
+              )}
+
+              {/* TAB: Contracts (e-sign) */}
+              {tab === 'contracts' && (
+                <div className="space-y-4">
+                  {contractsApiMissing && (
+                    <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-amber-700 text-sm">
+                      <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+                      <span>Contract self-service is not available yet — your HR team will share documents by email if needed.</span>
+                    </div>
+                  )}
+                  <div className="glass-panel rounded-2xl border border-border/50 overflow-hidden">
+                    {contracts.length === 0 && !contractsApiMissing && (
+                      <div className="p-8 text-center text-sm text-muted-foreground">No employment contracts assigned to you yet.</div>
+                    )}
+                    {contracts.length === 0 && contractsApiMissing && (
+                      <div className="p-8 text-center text-sm text-muted-foreground">Contracts will appear here when the UK e-sign API is enabled.</div>
+                    )}
+                    {contracts.map((c: any) => {
+                      const status = String(c.status || 'draft').toLowerCase();
+                      const actionable = ['sent', 'viewed'].includes(status);
+                      return (
+                        <div key={c.id} className="px-5 py-4 border-b border-border/30 last:border-0 flex flex-wrap justify-between items-center gap-3 text-sm">
+                          <div>
+                            <div className="font-medium">{c.jobTitle || c.contractType || 'Employment contract'}</div>
+                            <div className="text-xs text-muted-foreground mt-0.5 flex flex-wrap items-center gap-2">
+                              {c.startDate && <span>Start {formatDate(c.startDate)}</span>}
+                              {c.salaryAmount != null && <span>· {formatMoney(c.salaryAmount, c.salaryCurrency)}</span>}
+                            </div>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className={`text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full ${statusBadgeClass(status)}`}>
+                              {status.replace(/_/g, ' ')}
+                            </span>
+                            {c.contractDocumentUrl && (
+                              <a
+                                href={c.contractDocumentUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 text-xs text-[#D4A017] font-semibold hover:underline"
+                              >
+                                View <ExternalLink size={12} />
+                              </a>
+                            )}
+                            {actionable && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => openSignContract(c)}
+                                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
+                                >
+                                  <PenLine size={13} /> Sign
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => openDeclineContract(c)}
+                                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-border text-xs font-medium hover:bg-muted"
+                                >
+                                  <XCircle size={13} /> Decline
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* TAB: Messages & announcements */}
+              {tab === 'messages' && (
+                <div className="space-y-4">
+                  {messagesApiMissing && (
+                    <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-amber-700 text-sm">
+                      <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+                      <span>HR messages are not available yet — check back once your organisation enables the messages API.</span>
+                    </div>
+                  )}
+                  <div className="glass-panel rounded-2xl border border-border/50 overflow-hidden divide-y divide-border/30">
+                    {messageThreads.length === 0 && announcements.length === 0 && (
+                      <div className="p-8 text-center text-sm text-muted-foreground">No messages or announcements for you yet.</div>
+                    )}
+                    {messageThreads.map((t) => (
+                      <div key={t.id} className="px-5 py-4 space-y-2 text-sm">
+                        <div className="font-medium flex items-center gap-2">
+                          <MessageSquare size={14} className="text-[#D4A017]" />
+                          {t.subject || 'Conversation'}
+                        </div>
+                        {t.lastBody && <p className="text-xs text-muted-foreground line-clamp-2">{t.lastBody}</p>}
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                          <span>{t.lastMessageAt ? `Updated ${formatDate(t.lastMessageAt)}` : t.createdAt ? formatDate(t.createdAt) : ''}</span>
+                          {t.requiresAck && !t.acknowledgedAt && t.announcementId && (
+                            <button
+                              type="button"
+                              disabled={ackingId === t.announcementId}
+                              onClick={() => void handleAckAnnouncement(t.announcementId!)}
+                              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-[#D4A017] hover:bg-[#c49415] text-white text-[11px] font-semibold disabled:opacity-50"
+                            >
+                              {ackingId === t.announcementId ? 'Saving…' : 'Acknowledge'}
+                            </button>
+                          )}
+                          {t.acknowledgedAt && (
+                            <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${statusBadgeClass('acked')}`}>
+                              Acknowledged
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                    {announcements.map((a) => (
+                      <div key={a.id} className="px-5 py-4 space-y-2 text-sm">
+                        <div className="font-medium flex items-center gap-2">
+                          <Megaphone size={14} className="text-[#D4A017]" />
+                          {a.title}
+                        </div>
+                        <p className="text-xs text-muted-foreground whitespace-pre-wrap">{a.body}</p>
+                        {a.requiresAck && !a.acknowledgedAt && (
+                          <button
+                            type="button"
+                            disabled={ackingId === a.id}
+                            onClick={() => void handleAckAnnouncement(a.id)}
+                            className="inline-flex items-center gap-2 h-9 px-3 rounded-lg bg-[#D4A017] hover:bg-[#c49415] text-white text-xs font-semibold disabled:opacity-50"
+                          >
+                            {ackingId === a.id ? 'Saving…' : 'Acknowledge'}
+                          </button>
+                        )}
+                        {a.acknowledgedAt && (
+                          <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${statusBadgeClass('acked')}`}>
+                            Acknowledged {formatDate(a.acknowledgedAt)}
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  {ackItems.filter((a) => a.requiresAck && !a.acknowledgedAt).length > 0 && (
+                    <p className="text-xs text-amber-700 dark:text-amber-400 flex items-center gap-2">
+                      <ShieldAlert size={14} />
+                      You have announcements that require acknowledgement.
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -633,6 +1006,65 @@ export default function SelfServicePage() {
                       </div>
                     )}
                   </div>
+                </div>
+              )}
+
+              {tab === 'pension' && (
+                <div className="space-y-6">
+                  {pension ? (
+                    <div className="glass-panel rounded-2xl border border-border/50 p-6 space-y-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-[#D4A017]/10 text-[#D4A017] flex items-center justify-center">
+                          <PiggyBank size={22} />
+                        </div>
+                        <div>
+                          <h2 className="text-lg font-semibold">{pension.schemeName || 'Workplace pension'}</h2>
+                          <p className="text-xs text-muted-foreground">
+                            {pension.enrolled ? 'Enrolled' : pension.eligible ? 'Eligible' : 'Not eligible'}
+                            {pension.assessmentOutcome ? ` · assessed ${pension.assessmentOutcome}` : ''}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="grid gap-3 sm:grid-cols-3">
+                        <div className="rounded-xl border border-border/40 p-3 text-sm">
+                          <div className="text-[11px] uppercase text-muted-foreground">Employee %</div>
+                          <div className="font-semibold">{pension.contributionPct != null ? `${pension.contributionPct}%` : '—'}</div>
+                        </div>
+                        <div className="rounded-xl border border-border/40 p-3 text-sm">
+                          <div className="text-[11px] uppercase text-muted-foreground">Employer %</div>
+                          <div className="font-semibold">{pension.employerContributionPct != null ? `${pension.employerContributionPct}%` : '—'}</div>
+                        </div>
+                        <div className="rounded-xl border border-border/40 p-3 text-sm">
+                          <div className="text-[11px] uppercase text-muted-foreground">Enrolment</div>
+                          <div className="font-semibold">{pension.enrolmentDate ? formatDate(pension.enrolmentDate) : '—'}</div>
+                        </div>
+                      </div>
+                      {pension.optOutDate && (
+                        <p className="text-xs text-muted-foreground">
+                          Opt-out {formatDate(pension.optOutDate)}
+                          {pension.nextReEnrolmentDue ? ` · re-enrolment due ${formatDate(pension.nextReEnrolmentDue)}` : ''}
+                        </p>
+                      )}
+                      {Array.isArray(pension.letters) && pension.letters.length > 0 && (
+                        <div>
+                          <h3 className="text-xs font-bold uppercase text-muted-foreground mb-2">Letter metadata</h3>
+                          <ul className="space-y-1 text-sm">
+                            {pension.letters.map((letter: any) => (
+                              <li key={letter.id} className="flex justify-between gap-2 border-b border-border/30 py-1.5">
+                                <span>{letter.subject || 'Statutory letter'}</span>
+                                <span className="text-xs text-muted-foreground">{letter.status} · {formatDate(letter.createdAt)}</span>
+                              </li>
+                            ))}
+                          </ul>
+                          <p className="text-[11px] text-muted-foreground mt-2">Letter subjects and delivery status only — full admin assessment queue is not shown here.</p>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="glass-panel rounded-2xl border border-border/50 p-8 text-center text-sm text-muted-foreground">
+                      No workplace pension record on file yet. Contact HR if you expected enrolment details.
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -850,6 +1282,15 @@ export default function SelfServicePage() {
                       </div>
                       <span className="text-[11px] opacity-80">Configured in HR Settings</span>
                     </div>
+
+                    {unpaidBreakMinutes != null && Number(unpaidBreakMinutes) > 0 && (
+                      <div className="flex items-start gap-2 text-xs px-3 py-2 rounded-lg bg-sky-500/5 border border-sky-500/20 text-sky-800 dark:text-sky-300">
+                        <Clock size={14} className="mt-0.5 shrink-0" />
+                        <span>
+                          <strong>Unpaid break:</strong> up to {Number(unpaidBreakMinutes)} minutes per shift may be deducted from raw clocked time when calculating payable hours for payroll.
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   {/* Attendance Log Table */}
@@ -908,6 +1349,98 @@ export default function SelfServicePage() {
                       </div>
                     )}
                   </div>
+
+                  <div className="glass-panel rounded-2xl border border-border/50 p-5 space-y-3">
+                    <h3 className="text-sm font-semibold">Attendance PIN</h3>
+                    <p className="text-xs text-muted-foreground">
+                      Optional PIN alternative to biometric. {pinStatus?.hasPin ? 'PIN is set.' : 'No PIN set yet.'}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <input
+                        type="password"
+                        inputMode="numeric"
+                        placeholder="4–8 digit PIN"
+                        className="h-9 px-3 rounded-xl border text-sm"
+                        value={newPin}
+                        onChange={(e) => setNewPin(e.target.value)}
+                      />
+                      <button
+                        type="button"
+                        className="h-9 px-3 rounded-xl bg-[#D4A017] text-white text-sm"
+                        onClick={async () => {
+                          try {
+                            const res = await setHrMeAttendancePin(newPin);
+                            setPinStatus(res.data);
+                            setNewPin('');
+                            toast.success('PIN saved');
+                          } catch (err) {
+                            toast.error(hrApiError(err, 'PIN save failed'));
+                          }
+                        }}
+                      >
+                        Set / reset PIN
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {tab === 'training' && (
+                <div className="glass-panel rounded-2xl border border-border/50 overflow-hidden">
+                  {myTraining.length === 0 ? (
+                    <div className="p-8 text-center text-sm text-muted-foreground">No training records assigned.</div>
+                  ) : (
+                    myTraining.map((r: any) => (
+                      <div key={r.id} className="px-5 py-3.5 border-b border-border/30 last:border-0 flex justify-between text-sm">
+                        <div>
+                          <div className="font-medium">{r.course?.title || 'Course'}</div>
+                          <div className="text-xs text-muted-foreground">
+                            Completed {formatDate(r.completedAt)} · Expires {formatDate(r.expiryAt)}
+                          </div>
+                        </div>
+                        <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${statusBadgeClass(r.status)}`}>
+                          {r.status}
+                        </span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+
+              {tab === 'performance' && (
+                <div className="glass-panel rounded-2xl border border-border/50 overflow-hidden">
+                  {myReviews.length === 0 ? (
+                    <div className="p-8 text-center text-sm text-muted-foreground">No shared reviews yet.</div>
+                  ) : (
+                    myReviews.map((r: any) => (
+                      <div key={r.id} className="px-5 py-4 border-b border-border/30 last:border-0 space-y-2 text-sm">
+                        <div className="flex justify-between gap-3">
+                          <div className="font-medium">{r.cycle?.name || 'Performance review'}</div>
+                          <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${statusBadgeClass(r.status)}`}>
+                            {r.status}
+                          </span>
+                        </div>
+                        <p className="text-muted-foreground whitespace-pre-wrap">{r.employeeVisibleSummary || '—'}</p>
+                        {r.status === 'shared' && (
+                          <button
+                            type="button"
+                            className="h-8 px-3 rounded-lg border text-xs"
+                            onClick={async () => {
+                              try {
+                                await acknowledgeHrMePerformanceReview(r.id);
+                                toast.success('Review acknowledged');
+                                void load();
+                              } catch (err) {
+                                toast.error(hrApiError(err, 'Acknowledge failed'));
+                              }
+                            }}
+                          >
+                            Acknowledge
+                          </button>
+                        )}
+                      </div>
+                    ))
+                  )}
                 </div>
               )}
 
@@ -1028,6 +1561,28 @@ export default function SelfServicePage() {
       </HrModal>
 
       {/* Profile Edit Modal */}
+      <HrModal open={signOpen} onClose={() => setSignOpen(false)} title="Sign employment contract" icon={FileSignature}>
+        <form onSubmit={submitSignContract} className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            By signing, you confirm you have read and accept the terms of{' '}
+            <strong>{activeContract?.jobTitle || 'your employment contract'}</strong>.
+          </p>
+          <HrField label="Signature (full name)">
+            <input className={hrInputClass} required value={signatureName} onChange={(e) => setSignatureName(e.target.value)} />
+          </HrField>
+          <HrModalActions onCancel={() => setSignOpen(false)} submitLabel="Sign contract" submitting={contractBusy} />
+        </form>
+      </HrModal>
+
+      <HrModal open={declineOpen} onClose={() => setDeclineOpen(false)} title="Decline contract" icon={XCircle}>
+        <form onSubmit={submitDeclineContract} className="space-y-4">
+          <HrField label="Reason (optional)">
+            <textarea className={hrTextareaClass} value={declineReason} onChange={(e) => setDeclineReason(e.target.value)} placeholder="Tell HR why you are declining…" />
+          </HrField>
+          <HrModalActions onCancel={() => setDeclineOpen(false)} submitLabel="Decline contract" submitting={contractBusy} />
+        </form>
+      </HrModal>
+
       <HrModal open={editOpen} onClose={() => setEditOpen(false)} title="Update contact & address details" icon={User}>
         <form onSubmit={saveProfile} className="space-y-4">
           <HrField label="Phone number"><input className={hrInputClass} value={profileForm.phone} onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })} /></HrField>

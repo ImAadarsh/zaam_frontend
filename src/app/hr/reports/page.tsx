@@ -9,16 +9,31 @@ import { useSession } from '@/hooks/use-session';
 import { useRoleCheck } from '@/hooks/use-role-check';
 import {
   getHrReportsSummary, listVisaExpiring, listEmployees, listLeaveRequests,
-  listPayrollRuns, listTimeEntries, listComplianceAlerts,
+  listPayrollRuns, listTimeEntries, listComplianceAlerts, hrReportExportUrl,
 } from '@/lib/api';
 import { daysUntil, employeeName, flattenHrSummary, formatDate, formatMoney, hrApiError, isApiMissing, visaRiskClass } from '@/lib/hr-utils';
 import { toast } from 'sonner';
-import { AlertTriangle, BarChart3, Calendar, Clock, DollarSign, ShieldCheck, Users } from 'lucide-react';
+import { AlertTriangle, BarChart3, Calendar, Clock, Download, DollarSign, ShieldCheck, Users } from 'lucide-react';
+
+const EXPORTS: { kind: Parameters<typeof hrReportExportUrl>[0]; label: string; roles?: string[] }[] = [
+  { kind: 'staffing', label: 'Staffing' },
+  { kind: 'attendance', label: 'Attendance' },
+  { kind: 'leave-balances', label: 'Leave balances' },
+  { kind: 'rtw-register', label: 'RTW check register', roles: ['ADMIN', 'SUPER_ADMIN', 'HR_MANAGER', 'HR_ADMIN'] },
+  { kind: 'pay-input', label: 'Pay-input reconciliation', roles: ['ADMIN', 'SUPER_ADMIN', 'FINANCE', 'HR_MANAGER', 'HR_ADMIN'] },
+  { kind: 'contract-history', label: 'Contract history' },
+  { kind: 'sponsor-queue', label: 'Sponsor queue', roles: ['ADMIN', 'SUPER_ADMIN', 'HR_MANAGER', 'HR_ADMIN'] },
+];
 
 export default function HrReportsPage() {
   const router = useRouter();
   const { session, hydrated } = useSession();
   const { hasAccess } = useRoleCheck(['ADMIN', 'SUPER_ADMIN', 'HR_MANAGER', 'HR_ADMIN', 'FINANCE']);
+  const roleCodes = (session?.user?.roles || [])
+    .map((r: any) => (typeof r === 'string' ? r : r?.code || r?.name || ''))
+    .map((r: string) => r.toUpperCase());
+  const canSeeExport = (roles?: string[]) =>
+    !roles || roleCodes.includes('SUPER_ADMIN') || roles.some((r) => roleCodes.includes(r));
   const [loading, setLoading] = useState(true);
   const [summary, setSummary] = useState<any>(null);
   const [visa, setVisa] = useState<any[]>([]);
@@ -35,7 +50,24 @@ export default function HrReportsPage() {
       try {
         try {
           const res = await getHrReportsSummary({ organizationId: orgId });
-          setSummary(flattenHrSummary(res.data || {}));
+          const raw = res.data || {};
+          setSummary({
+            ...flattenHrSummary(raw),
+            headcount: raw.headcount?.total ?? raw.staffing?.total,
+            activeEmployees: raw.headcount?.active ?? raw.staffing?.active,
+            onLeave: raw.headcount?.onLeave ?? raw.staffing?.onLeave,
+            pendingLeave: raw.pendingLeaveRequests,
+            visaAtRisk: raw.compliance?.visasExpiringWithin90Days,
+            attendanceEntries: raw.attendance?.entries,
+            overtimeHours: raw.attendance?.timesheetsPendingApproval,
+            payrollRuns: raw.payroll?.runs,
+            sponsorPending: raw.sponsor?.pendingEvents,
+            sponsoredEmployees: raw.sponsor?.sponsoredEmployees,
+            rtwChecks: raw.rtwChecks?.total,
+            leaveBalanceRows: raw.leaveBalances?.rows,
+            contracts: raw.contracts?.total,
+            pensionEligibleNotEnrolled: raw.pensionEligibleNotEnrolled,
+          });
         } catch (err) {
           if (!isApiMissing(err)) throw err;
           setFallback(true);
@@ -79,6 +111,22 @@ export default function HrReportsPage() {
     })();
   }, [hydrated, hasAccess, router, session?.accessToken, session?.user?.organizationId]);
 
+  async function downloadExport(kind: Parameters<typeof hrReportExportUrl>[0]) {
+    try {
+      const url = hrReportExportUrl(kind, { organizationId: session?.user?.organizationId });
+      const res = await fetch(url, { headers: { Authorization: `Bearer ${session?.accessToken}` } });
+      if (!res.ok) throw new Error(`Export failed (${res.status})`);
+      const blob = await res.blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `hr-${kind}.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    } catch (err) {
+      toast.error(hrApiError(err, 'CSV download failed'));
+    }
+  }
+
   return (
     <div className="min-h-screen app-surface">
       <Sidebar />
@@ -98,32 +146,52 @@ export default function HrReportsPage() {
           <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard title="Headcount" value={loading ? '…' : String(summary?.headcount ?? '—')} hint="All staff" icon={<Users size={20} />} />
             <StatCard title="Active" value={loading ? '…' : String(summary?.activeEmployees ?? '—')} hint={`${summary?.onLeave ?? 0} on leave`} icon={<Users size={20} />} />
-            <StatCard title="Leave pending" value={loading ? '…' : String(summary?.pendingLeave ?? '—')} hint={`${summary?.approvedLeaveDays ?? '—'} approved days`} icon={<Calendar size={20} />} />
+            <StatCard title="Leave pending" value={loading ? '…' : String(summary?.pendingLeave ?? '—')} hint={`${summary?.leaveBalanceRows ?? '—'} balance rows`} icon={<Calendar size={20} />} />
             <StatCard title="Visa risk" value={loading ? '…' : String(summary?.visaAtRisk ?? visa.length)} hint="Within 90 days" icon={<ShieldCheck size={20} />} />
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <div className="glass-panel rounded-2xl border border-border/50 p-5">
-              <div className="flex items-center gap-2 text-sm font-semibold mb-3"><DollarSign size={16} className="text-[#D4A017]" /> Payroll summary</div>
+              <div className="flex items-center gap-2 text-sm font-semibold mb-3"><DollarSign size={16} className="text-[#D4A017]" /> Payroll</div>
               <div className="text-2xl font-bold">{summary?.payrollRuns ?? '—'} <span className="text-sm font-normal text-muted-foreground">runs</span></div>
-              <div className="text-xs text-muted-foreground mt-1">
-                Latest gross {formatMoney(summary?.lastPayrollGross ?? summary?.payrollGross)}
-              </div>
+              <div className="text-xs text-muted-foreground mt-1">Pension not enrolled {summary?.pensionEligibleNotEnrolled ?? '—'}</div>
               <Link href="/hr/payroll" className="text-xs text-[#D4A017] hover:underline mt-3 inline-block">Open payroll</Link>
             </div>
             <div className="glass-panel rounded-2xl border border-border/50 p-5">
               <div className="flex items-center gap-2 text-sm font-semibold mb-3"><Clock size={16} className="text-[#D4A017]" /> Attendance</div>
               <div className="text-2xl font-bold">{summary?.attendanceEntries ?? '—'}</div>
-              <div className="text-xs text-muted-foreground mt-1">Overtime {summary?.overtimeHours ?? '—'}h</div>
+              <div className="text-xs text-muted-foreground mt-1">Timesheets pending {summary?.overtimeHours ?? '—'}</div>
               <Link href="/hr/attendance" className="text-xs text-[#D4A017] hover:underline mt-3 inline-block">Open attendance</Link>
             </div>
             <div className="glass-panel rounded-2xl border border-border/50 p-5">
-              <div className="flex items-center gap-2 text-sm font-semibold mb-3"><BarChart3 size={16} className="text-[#D4A017]" /> Compliance</div>
-              <div className="text-2xl font-bold text-[#D4A017]">{visa.length}</div>
-              <div className="text-xs text-muted-foreground mt-1">Visa reminders in board</div>
+              <div className="flex items-center gap-2 text-sm font-semibold mb-3"><ShieldCheck size={16} className="text-[#D4A017]" /> Sponsor queue</div>
+              <div className="text-2xl font-bold text-[#D4A017]">{summary?.sponsorPending ?? '—'}</div>
+              <div className="text-xs text-muted-foreground mt-1">{summary?.sponsoredEmployees ?? 0} sponsored workers</div>
+              <Link href="/hr/sponsor" className="text-xs text-[#D4A017] hover:underline mt-3 inline-block">Sponsor compliance</Link>
+            </div>
+            <div className="glass-panel rounded-2xl border border-border/50 p-5">
+              <div className="flex items-center gap-2 text-sm font-semibold mb-3"><BarChart3 size={16} className="text-[#D4A017]" /> RTW / contracts</div>
+              <div className="text-2xl font-bold">{summary?.rtwChecks ?? '—'}</div>
+              <div className="text-xs text-muted-foreground mt-1">{summary?.contracts ?? '—'} contracts</div>
               <Link href="/hr/immigration" className="text-xs text-[#D4A017] hover:underline mt-3 inline-block">Immigration board</Link>
             </div>
           </div>
+
+          <section className="glass-panel rounded-2xl border border-border/50 p-5">
+            <div className="font-semibold text-sm mb-3 flex items-center gap-2"><Download size={16} className="text-[#D4A017]" /> CSV exports</div>
+            <div className="flex flex-wrap gap-2">
+              {EXPORTS.filter((e) => canSeeExport(e.roles)).map((e) => (
+                <button
+                  key={e.kind}
+                  type="button"
+                  onClick={() => downloadExport(e.kind)}
+                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-border/50 text-xs font-medium hover:bg-muted/40"
+                >
+                  <Download size={12} /> {e.label}
+                </button>
+              ))}
+            </div>
+          </section>
 
           <section className="glass-panel rounded-2xl border border-border/50 overflow-hidden">
             <div className="px-5 py-4 border-b border-border/50 font-semibold text-sm">Visa risk detail</div>

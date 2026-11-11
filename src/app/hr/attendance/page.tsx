@@ -9,12 +9,15 @@ import { useRoleCheck } from '@/hooks/use-role-check';
 import {
   listHrAttendance, upsertHrAttendance, listHrOvertime, createHrOvertime, updateHrOvertime,
   listEmployees, getHrAttendanceSettings, updateHrAttendanceSettings,
+  listTimesheetLines, approveTimesheetLine, rejectTimesheetLine,
+  listHrWorkSites, createHrWorkSite, generateHrWorkSiteQr,
+  type HrTimesheetLine,
 } from '@/lib/api';
-import { employeeName, formatDate, hrApiError, statusBadgeClass } from '@/lib/hr-utils';
+import { employeeName, formatDate, hrApiError, isApiMissing, statusBadgeClass } from '@/lib/hr-utils';
 import { HrModal, HrField, HrModalActions, hrInputClass, hrTextareaClass } from '@/components/hr/hr-modal';
 import { toast } from 'sonner';
 import { ColumnDef } from '@tanstack/react-table';
-import { Check, Clock, Plus, Sliders } from 'lucide-react';
+import { Check, Clock, Plus, Sliders, X } from 'lucide-react';
 
 type AttendanceRow = {
   id: string;
@@ -57,8 +60,43 @@ export default function AttendancePage() {
     status: 'present',
     notes: '',
   });
+  const [mainView, setMainView] = useState<'attendance' | 'payable' | 'sites'>('attendance');
+  const [pendingLines, setPendingLines] = useState<HrTimesheetLine[]>([]);
+  const [payableLoading, setPayableLoading] = useState(false);
+  const [payableApiNote, setPayableApiNote] = useState<string | null>(null);
+  const [sites, setSites] = useState<any[]>([]);
+  const [sitesLoading, setSitesLoading] = useState(false);
+  const [siteOpen, setSiteOpen] = useState(false);
+  const [siteForm, setSiteForm] = useState({
+    name: '',
+    code: '',
+    latitude: '',
+    longitude: '',
+    radiusM: '150',
+    requireGps: false,
+    requireQr: false,
+  });
+  const [qrPreview, setQrPreview] = useState<string | null>(null);
 
   const orgId = session?.user?.organizationId;
+
+  const loadPayable = useCallback(async () => {
+    setPayableLoading(true);
+    setPayableApiNote(null);
+    try {
+      const res = await listTimesheetLines({ approvalStatus: 'pending', limit: 200, organizationId: orgId });
+      setPendingLines(res.data || []);
+    } catch (err) {
+      setPendingLines([]);
+      if (isApiMissing(err)) {
+        setPayableApiNote('Payable timesheet lines API not live yet (GET /api/hr/timesheet-lines).');
+      } else {
+        toast.error(hrApiError(err, 'Failed to load payable hours queue'));
+      }
+    } finally {
+      setPayableLoading(false);
+    }
+  }, [orgId]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -120,7 +158,30 @@ export default function AttendancePage() {
       return;
     }
     void load();
-  }, [hydrated, hasAccess, session?.accessToken, router, load]);
+    void loadPayable();
+  }, [hydrated, hasAccess, session?.accessToken, router, load, loadPayable]);
+
+  const loadSites = useCallback(async () => {
+    setSitesLoading(true);
+    try {
+      const res = await listHrWorkSites({ organizationId: orgId, active: true, limit: 100 });
+      setSites(res.data || []);
+    } catch (err) {
+      toast.error(hrApiError(err, 'Failed to load work sites'));
+    } finally {
+      setSitesLoading(false);
+    }
+  }, [orgId]);
+
+  useEffect(() => {
+    if (mainView !== 'payable' || !session?.accessToken) return;
+    void loadPayable();
+  }, [mainView, session?.accessToken, loadPayable]);
+
+  useEffect(() => {
+    if (mainView !== 'sites' || !session?.accessToken) return;
+    void loadSites();
+  }, [mainView, session?.accessToken, loadSites]);
 
   async function onCreate(e: React.FormEvent) {
     e.preventDefault();
@@ -184,6 +245,27 @@ export default function AttendancePage() {
     }
   }
 
+  async function approvePayableLine(id: string) {
+    try {
+      await approveTimesheetLine(id);
+      toast.success('Payable hours approved');
+      setPendingLines((rows) => rows.filter((r) => r.id !== id));
+    } catch (err) {
+      toast.error(isApiMissing(err) ? 'Timesheet approval API not live yet' : hrApiError(err, 'Approve failed'));
+    }
+  }
+
+  async function rejectPayableLine(id: string) {
+    const rejectionReason = window.prompt('Rejection reason (optional)') || undefined;
+    try {
+      await rejectTimesheetLine(id, { rejectionReason: rejectionReason?.trim() });
+      toast.success('Payable hours rejected');
+      setPendingLines((rows) => rows.filter((r) => r.id !== id));
+    } catch (err) {
+      toast.error(isApiMissing(err) ? 'Timesheet approval API not live yet' : hrApiError(err, 'Reject failed'));
+    }
+  }
+
   const overtimeTotal = items.reduce((s, r) => s + (Number(r.overtimeHours) || 0), 0);
 
   const columns = useMemo<ColumnDef<AttendanceRow>[]>(() => [
@@ -239,6 +321,71 @@ export default function AttendancePage() {
     },
   ], []);
 
+  const payableColumns = useMemo<ColumnDef<HrTimesheetLine>[]>(() => [
+    {
+      id: 'employee',
+      accessorFn: (r) => employeeName(r.employee),
+      header: 'Employee',
+      cell: ({ row }) => employeeName(row.original.employee),
+    },
+    {
+      id: 'workDate',
+      header: 'Date',
+      cell: ({ row }) => formatDate(row.original.workDate),
+    },
+    {
+      id: 'rawHours',
+      header: 'Actual hours',
+      cell: ({ row }) => (
+        <span title="Clocked or entered hours before break adjustment">
+          {row.original.rawHours != null ? Number(row.original.rawHours).toFixed(2) : '—'}
+        </span>
+      ),
+    },
+    {
+      id: 'breakMinutesUnpaid',
+      header: 'Unpaid break',
+      cell: ({ row }) => (
+        <span className="text-muted-foreground text-xs">
+          {row.original.breakMinutesUnpaid != null ? `${row.original.breakMinutesUnpaid}m` : '—'}
+        </span>
+      ),
+    },
+    {
+      id: 'payableHours',
+      header: 'Payable hours',
+      cell: ({ row }) => (
+        <span className="font-medium text-[#D4A017]" title="Hours payable after unpaid break deduction">
+          {row.original.payableHours != null ? Number(row.original.payableHours).toFixed(2) : '—'}
+        </span>
+      ),
+    },
+    {
+      id: 'actions',
+      header: '',
+      cell: ({ row }) => (
+        <div className="flex gap-1">
+          <button
+            type="button"
+            onClick={() => void approvePayableLine(row.original.id)}
+            className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-500/10"
+            title="Approve payable hours"
+          >
+            <Check size={16} />
+          </button>
+          <button
+            type="button"
+            onClick={() => void rejectPayableLine(row.original.id)}
+            className="p-1.5 rounded-lg text-red-600 hover:bg-red-500/10"
+            title="Reject"
+          >
+            <X size={16} />
+          </button>
+        </div>
+      ),
+    },
+  ], []);
+
   return (
     <div className="min-h-screen app-surface">
       <Sidebar />
@@ -246,26 +393,200 @@ export default function AttendancePage() {
         <Header title="HR · Attendance & Overtime" />
         <main className="p-6 md:p-8 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="glass-panel rounded-xl border border-border/40 px-4 py-3 text-sm">
-              <span className="text-muted-foreground">Overtime (loaded rows): </span>
-              <span className="font-bold text-[#D4A017]">{overtimeTotal.toFixed(1)}h</span>
-              {loading && <span className="ml-2 text-muted-foreground text-xs">Loading…</span>}
-            </div>
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => setSettingsOpen(true)}
-                className="inline-flex items-center gap-2 h-10 px-4 rounded-xl border border-border bg-card hover:bg-muted text-sm font-medium transition-colors"
+                onClick={() => setMainView('attendance')}
+                className={`h-10 px-4 rounded-xl text-sm font-medium ${mainView === 'attendance' ? 'bg-[#D4A017]/15 ring-1 ring-[#D4A017]/30' : 'bg-muted'}`}
               >
-                <Sliders size={14} className="text-[#D4A017]" />
-                Shift & Auto Clock-Out ({settingsForm.autoClockOutHours}h)
+                Attendance & overtime
               </button>
-              <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white text-sm font-medium shadow-lg shadow-[#D4A017]/20">
-                <Plus size={14} /> Add attendance / overtime
+              <button
+                type="button"
+                onClick={() => setMainView('payable')}
+                className={`h-10 px-4 rounded-xl text-sm font-medium ${mainView === 'payable' ? 'bg-[#D4A017]/15 ring-1 ring-[#D4A017]/30' : 'bg-muted'}`}
+              >
+                Payable hours approval
+                {pendingLines.length > 0 && mainView !== 'payable' ? (
+                  <span className="ml-1.5 text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-[#D4A017]/20 text-[#D4A017]">
+                    {pendingLines.length}
+                  </span>
+                ) : null}
+              </button>
+              <button
+                type="button"
+                onClick={() => setMainView('sites')}
+                className={`h-10 px-4 rounded-xl text-sm font-medium ${mainView === 'sites' ? 'bg-[#D4A017]/15 ring-1 ring-[#D4A017]/30' : 'bg-muted'}`}
+              >
+                Work sites (GPS/QR)
               </button>
             </div>
+            {mainView === 'attendance' && (
+              <div className="flex flex-wrap items-center gap-2.5">
+                <div className="glass-panel rounded-xl border border-border/40 px-4 py-3 text-sm">
+                  <span className="text-muted-foreground">Overtime (loaded rows): </span>
+                  <span className="font-bold text-[#D4A017]">{overtimeTotal.toFixed(1)}h</span>
+                  {loading && <span className="ml-2 text-muted-foreground text-xs">Loading…</span>}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen(true)}
+                  className="inline-flex items-center gap-2 h-10 px-4 rounded-xl border border-border bg-card hover:bg-muted text-sm font-medium transition-colors"
+                >
+                  <Sliders size={14} className="text-[#D4A017]" />
+                  Shift & Auto Clock-Out ({settingsForm.autoClockOutHours}h)
+                </button>
+                <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white text-sm font-medium shadow-lg shadow-[#D4A017]/20">
+                  <Plus size={14} /> Add attendance / overtime
+                </button>
+              </div>
+            )}
           </div>
-          {!loading && items.length === 0 ? (
+
+          {mainView === 'sites' ? (
+            <>
+              <div className="glass-panel rounded-xl border border-border/40 px-4 py-3 text-sm text-muted-foreground flex flex-wrap items-center justify-between gap-3">
+                <p>
+                  Site geofences apply <strong className="text-foreground">only at clock-in/out</strong> (no continuous tracking).
+                  QR tokens are short-lived HMAC payloads. Biometric remains OFF unless DPIA-acknowledged in HR Settings.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setSiteOpen(true)}
+                  className="inline-flex items-center gap-2 h-9 px-3 rounded-xl bg-[#D4A017] text-white text-sm"
+                >
+                  <Plus size={14} /> Add site
+                </button>
+              </div>
+              {sitesLoading ? (
+                <p className="text-sm text-muted-foreground">Loading sites…</p>
+              ) : (
+                <div className="rounded-2xl border overflow-hidden">
+                  <table className="w-full text-sm">
+                    <thead className="bg-muted/50 text-left">
+                      <tr>
+                        <th className="p-3">Name</th>
+                        <th className="p-3">Geofence</th>
+                        <th className="p-3">Require GPS</th>
+                        <th className="p-3">Require QR</th>
+                        <th className="p-3" />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {sites.map((s) => (
+                        <tr key={s.id} className="border-t">
+                          <td className="p-3 font-medium">{s.name}{s.code ? ` (${s.code})` : ''}</td>
+                          <td className="p-3 text-xs text-muted-foreground">
+                            {s.latitude != null ? `${s.latitude}, ${s.longitude} · ${s.radiusM}m` : '—'}
+                          </td>
+                          <td className="p-3">{s.requireGps ? 'Yes' : 'No'}</td>
+                          <td className="p-3">{s.requireQr ? 'Yes' : 'No'}</td>
+                          <td className="p-3 text-right">
+                            <button
+                              type="button"
+                              className="text-xs text-[#D4A017] underline"
+                              onClick={async () => {
+                                try {
+                                  const res = await generateHrWorkSiteQr(s.id, { ttlSeconds: 600 });
+                                  setQrPreview(res.data.qrPayload);
+                                  toast.success(`QR token for ${s.name} (expires ${res.data.expiresAt})`);
+                                } catch (err) {
+                                  toast.error(hrApiError(err, 'QR generate failed'));
+                                }
+                              }}
+                            >
+                              Generate QR
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                      {sites.length === 0 && (
+                        <tr>
+                          <td colSpan={5} className="p-8 text-center text-muted-foreground">No work sites yet</td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              {qrPreview && (
+                <div className="rounded-xl border p-3 text-xs font-mono break-all bg-muted/30">
+                  QR payload: {qrPreview}
+                </div>
+              )}
+              <HrModal open={siteOpen} onClose={() => setSiteOpen(false)} title="Add work site">
+                <form
+                  className="space-y-3"
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    try {
+                      await createHrWorkSite({
+                        name: siteForm.name,
+                        code: siteForm.code || null,
+                        latitude: siteForm.latitude ? Number(siteForm.latitude) : null,
+                        longitude: siteForm.longitude ? Number(siteForm.longitude) : null,
+                        radiusM: Number(siteForm.radiusM) || 150,
+                        requireGps: siteForm.requireGps,
+                        requireQr: siteForm.requireQr,
+                        organizationId: orgId,
+                      });
+                      toast.success('Work site created');
+                      setSiteOpen(false);
+                      void loadSites();
+                    } catch (err) {
+                      toast.error(hrApiError(err, 'Failed to create site'));
+                    }
+                  }}
+                >
+                  <HrField label="Name">
+                    <input className={hrInputClass} required value={siteForm.name} onChange={(e) => setSiteForm({ ...siteForm, name: e.target.value })} />
+                  </HrField>
+                  <HrField label="Code">
+                    <input className={hrInputClass} value={siteForm.code} onChange={(e) => setSiteForm({ ...siteForm, code: e.target.value })} />
+                  </HrField>
+                  <div className="grid grid-cols-2 gap-3">
+                    <HrField label="Latitude">
+                      <input className={hrInputClass} value={siteForm.latitude} onChange={(e) => setSiteForm({ ...siteForm, latitude: e.target.value })} />
+                    </HrField>
+                    <HrField label="Longitude">
+                      <input className={hrInputClass} value={siteForm.longitude} onChange={(e) => setSiteForm({ ...siteForm, longitude: e.target.value })} />
+                    </HrField>
+                  </div>
+                  <HrField label="Radius (m)">
+                    <input className={hrInputClass} type="number" value={siteForm.radiusM} onChange={(e) => setSiteForm({ ...siteForm, radiusM: e.target.value })} />
+                  </HrField>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={siteForm.requireGps} onChange={(e) => setSiteForm({ ...siteForm, requireGps: e.target.checked })} />
+                    Require GPS at clock
+                  </label>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={siteForm.requireQr} onChange={(e) => setSiteForm({ ...siteForm, requireQr: e.target.checked })} />
+                    Require QR token
+                  </label>
+                  <HrModalActions onCancel={() => setSiteOpen(false)} submitLabel="Save site" />
+                </form>
+              </HrModal>
+            </>
+          ) : mainView === 'payable' ? (
+            <>
+              <div className="glass-panel rounded-xl border border-border/40 px-4 py-3 text-sm text-muted-foreground">
+                <strong className="text-foreground">Manager queue.</strong>{' '}
+                <span className="text-foreground">Actual hours</span> are clocked or entered time on the day.
+                <span className="text-foreground"> Payable hours</span> subtract unpaid break minutes before payroll approval.
+                {payableLoading && <span className="ml-2 text-xs">Loading…</span>}
+              </div>
+              {payableApiNote && (
+                <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-xs text-amber-800">{payableApiNote}</div>
+              )}
+              {!payableLoading && !payableApiNote && pendingLines.length === 0 ? (
+                <div className="glass-panel rounded-2xl border border-border/50 p-10 text-center">
+                  <p className="text-sm text-muted-foreground">No pending payable hours awaiting approval.</p>
+                </div>
+              ) : pendingLines.length > 0 ? (
+                <RichDataTable columns={payableColumns} data={pendingLines} searchPlaceholder="Search pending hours…" />
+              ) : null}
+            </>
+          ) : !loading && items.length === 0 ? (
             <div className="glass-panel rounded-2xl border border-border/50 p-10 text-center">
               <p className="text-sm text-muted-foreground mb-3">No attendance entries yet.</p>
               <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#D4A017] text-white text-sm font-medium">

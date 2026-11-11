@@ -10,17 +10,19 @@ import { useRoleCheck } from '@/hooks/use-role-check';
 import {
   listVisaExpiring, listComplianceAlerts, listImmigration, createImmigration,
   listEmployees, listRtwDocuments, createRtwDocument, createHrDocument,
-  listEmployeeDocuments,
+  listEmployeeDocuments, listRtwChecks, createRtwCheck, listUsers,
+  type HrRtwCheckMethod, type HrRtwCheckOutcome,
 } from '@/lib/api';
 import {
   daysUntil, employeeName, formatDate, hrApiError, isApiMissing,
-  resolveDocUrl, RTW_DOC_TYPES, statusBadgeClass, visaRiskClass, VISA_TYPES,
+  resolveDocUrl, RTW_CHECK_METHODS, RTW_CHECK_OUTCOMES, RTW_DOC_TYPES,
+  statusBadgeClass, visaRiskClass, VISA_TYPES,
 } from '@/lib/hr-utils';
 import { HrModal, HrField, HrModalActions, hrInputClass, hrTextareaClass } from '@/components/hr/hr-modal';
 import { FileUploadField } from '@/components/file-upload-field';
 import { toast } from 'sonner';
 import { ColumnDef } from '@tanstack/react-table';
-import { AlertTriangle, Clock, Eye, FileText, Pencil, Plus, ShieldCheck, Upload } from 'lucide-react';
+import { AlertTriangle, ClipboardCheck, Clock, Eye, FileText, Pencil, Plus, ShieldCheck, Upload } from 'lucide-react';
 
 export default function ImmigrationRtwPage() {
   const router = useRouter();
@@ -32,11 +34,15 @@ export default function ImmigrationRtwPage() {
   const [board, setBoard] = useState<any[]>([]);
   const [alerts, setAlerts] = useState<any[]>([]);
   const [employees, setEmployees] = useState<any[]>([]);
+  const [hrUsers, setHrUsers] = useState<any[]>([]);
   const [rtw, setRtw] = useState<any[]>([]);
+  const [rtwChecks, setRtwChecks] = useState<any[]>([]);
+  const [checksApiMissing, setChecksApiMissing] = useState(false);
   const [withinDays, setWithinDays] = useState(90);
-  const [activeTab, setActiveTab] = useState<'records' | 'board' | 'reminders' | 'documents'>('records');
+  const [activeTab, setActiveTab] = useState<'records' | 'board' | 'reminders' | 'documents' | 'checks'>('records');
   const [immOpen, setImmOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [checkOpen, setCheckOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const emptyImmForm = {
@@ -50,14 +56,61 @@ export default function ImmigrationRtwPage() {
   const [immForm, setImmForm] = useState(emptyImmForm);
   const emptyUploadForm = { employeeId: '', docType: 'passport', documentName: '', expiresAt: '', documentUrl: '' };
   const [uploadForm, setUploadForm] = useState(emptyUploadForm);
+  const emptyCheckForm = {
+    employeeId: '',
+    checkMethod: 'online_share_code' as HrRtwCheckMethod,
+    outcome: 'pending' as HrRtwCheckOutcome,
+    checkedAt: new Date().toISOString().slice(0, 10),
+    reviewerUserId: '',
+    reviewerNote: '',
+    homeOfficeReference: '',
+    conditions: '',
+    recheckDueDate: '',
+    notes: '',
+  };
+  const [checkForm, setCheckForm] = useState(emptyCheckForm);
 
   const orgId = session?.user?.organizationId;
+  const sessionUserId = session?.user?.id;
+  const sessionUserLabel = session?.user
+    ? [session.user.firstName, session.user.lastName].filter(Boolean).join(' ') || session.user.email
+    : 'Current user';
+
+  function userLabel(u?: { id?: string | number; firstName?: string; lastName?: string; email?: string; name?: string } | null) {
+    if (!u) return '';
+    if (u.name) return u.name;
+    const full = [u.firstName, u.lastName].filter(Boolean).join(' ').trim();
+    return full || u.email || '';
+  }
+
+  function resolveReviewerLabel(row: any): string {
+    if (row?.reviewerName) return String(row.reviewerName);
+    if (row?.reviewer?.name) return String(row.reviewer.name);
+    if (row?.reviewer?.email) return String(row.reviewer.email);
+    const id = row?.reviewerUserId || row?.reviewer?.id;
+    if (id != null) {
+      const match = hrUsers.find((u) => String(u.id) === String(id));
+      const label = userLabel(match);
+      if (label) return label;
+    }
+    return '—';
+  }
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const empRes = await listEmployees({ organizationId: orgId });
+      const [empRes, usersRes] = await Promise.all([
+        listEmployees({ organizationId: orgId }),
+        listUsers().catch(() => ({ data: [] as any[] })),
+      ]);
       setEmployees(empRes.data || []);
+      const users = Array.isArray(usersRes?.data) ? usersRes.data : Array.isArray(usersRes) ? usersRes : [];
+      const hrRole = /HR_|ADMIN|SUPER_ADMIN/i;
+      const filtered = users.filter((u: any) => {
+        const roles = (u.roles || u.roleNames || []).map((r: any) => String(r?.name || r || ''));
+        return roles.length === 0 || roles.some((r: string) => hrRole.test(r));
+      });
+      setHrUsers(filtered.length ? filtered : users);
 
       try {
         const [v, a, r, imm] = await Promise.all([
@@ -71,6 +124,19 @@ export default function ImmigrationRtwPage() {
         setRtw(r.data || []);
         setImmigrations(Array.isArray(imm.data) ? imm.data : []);
         setApiMissing(false);
+        try {
+          const checksRes = await listRtwChecks({ organizationId: orgId, limit: 200 });
+          setRtwChecks(checksRes.data || []);
+          setChecksApiMissing(false);
+        } catch (checkErr) {
+          if (isApiMissing(checkErr)) {
+            setChecksApiMissing(true);
+            setRtwChecks([]);
+          } else {
+            toast.error(hrApiError(checkErr, 'Failed to load formal RTW checks'));
+            setRtwChecks([]);
+          }
+        }
       } catch (err) {
         if (isApiMissing(err)) {
           setApiMissing(true);
@@ -128,6 +194,42 @@ export default function ImmigrationRtwPage() {
       void load();
     } catch (err) {
       toast.error(isApiMissing(err) ? 'Immigration API not live yet' : hrApiError(err, 'Save failed'));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function saveCheck(e: React.FormEvent) {
+    e.preventDefault();
+    if (!checkForm.employeeId) {
+      toast.error('Select an employee');
+      return;
+    }
+    setSaving(true);
+    const reviewerId = checkForm.reviewerUserId || sessionUserId;
+    const reviewerLabel =
+      userLabel(hrUsers.find((u) => String(u.id) === String(reviewerId))) || sessionUserLabel;
+    const mergedNotes = [checkForm.reviewerNote?.trim() && `Reviewer note (${reviewerLabel}): ${checkForm.reviewerNote.trim()}`, checkForm.notes?.trim()].filter(Boolean).join('\n\n') || null;
+    try {
+      await createRtwCheck({
+        employeeId: checkForm.employeeId,
+        checkMethod: checkForm.checkMethod,
+        outcome: checkForm.outcome,
+        checkedAt: checkForm.checkedAt || undefined,
+        reviewerUserId: reviewerId ? String(reviewerId) : undefined,
+        homeOfficeReference: checkForm.homeOfficeReference || null,
+        conditions: checkForm.conditions || null,
+        recheckDueDate: checkForm.recheckDueDate || null,
+        notes: mergedNotes,
+      });
+      toast.success('Formal RTW check recorded');
+      setCheckOpen(false);
+      setCheckForm({ ...emptyCheckForm, reviewerUserId: sessionUserId ? String(sessionUserId) : '' });
+      const checksRes = await listRtwChecks({ organizationId: orgId, limit: 200 });
+      setRtwChecks(checksRes.data || []);
+      setChecksApiMissing(false);
+    } catch (err) {
+      toast.error(isApiMissing(err) ? 'RTW checks API not live yet' : hrApiError(err, 'Save failed'));
     } finally {
       setSaving(false);
     }
@@ -386,6 +488,70 @@ export default function ImmigrationRtwPage() {
     },
   ], []);
 
+  const rtwCheckColumns = useMemo<ColumnDef<any>[]>(() => [
+    {
+      id: 'employee',
+      accessorFn: (d) => employeeName(d.employee),
+      header: 'Employee',
+      cell: ({ row }) => {
+        const eid = row.original.employeeId || row.original.employee?.id;
+        return eid ? (
+          <Link href={`/hr/employees/${eid}`} className="text-[#D4A017] hover:underline font-medium">
+            {employeeName(row.original.employee)}
+          </Link>
+        ) : employeeName(row.original.employee);
+      },
+    },
+    {
+      id: 'checkMethod',
+      header: 'Method',
+      cell: ({ row }) => <span className="capitalize">{String(row.original.checkMethod || '').replace(/_/g, ' ')}</span>,
+    },
+    {
+      id: 'outcome',
+      header: 'Outcome',
+      cell: ({ row }) => (
+        <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${statusBadgeClass(row.original.outcome)}`}>
+          {row.original.outcome || '—'}
+        </span>
+      ),
+    },
+    {
+      id: 'checkedAt',
+      header: 'Checked',
+      cell: ({ row }) => formatDate(row.original.checkedAt),
+    },
+    {
+      id: 'recheckDueDate',
+      header: 'Recheck due',
+      cell: ({ row }) => {
+        const due = row.original.recheckDueDate;
+        if (!due) return <span className="text-muted-foreground">—</span>;
+        const days = daysUntil(due);
+        return (
+          <div className="flex flex-col gap-0.5">
+            <span className="text-sm">{formatDate(due)}</span>
+            <span className={`self-start text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${visaRiskClass(days)}`}>
+              {days == null ? '—' : days < 0 ? `${Math.abs(days)}d overdue` : `${days}d left`}
+            </span>
+          </div>
+        );
+      },
+    },
+    {
+      id: 'reviewer',
+      header: 'Reviewer',
+      cell: ({ row }) => (
+        <span className="text-xs text-muted-foreground">{resolveReviewerLabel(row.original)}</span>
+      ),
+    },
+    {
+      id: 'homeOfficeReference',
+      header: 'HO reference',
+      cell: ({ row }) => row.original.homeOfficeReference || <span className="text-muted-foreground">—</span>,
+    },
+  ], [hrUsers]);
+
   const rtwColumns = useMemo<ColumnDef<any>[]>(() => [
     {
       id: 'employee',
@@ -539,6 +705,21 @@ export default function ImmigrationRtwPage() {
                 {rtw.length}
               </span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('checks')}
+              className={`inline-flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
+                activeTab === 'checks'
+                  ? 'border-[#D4A017] text-[#D4A017]'
+                  : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border'
+              }`}
+            >
+              <ClipboardCheck size={16} /> Formal RTW Checks
+              <span className="ml-1 text-xs px-2 py-0.5 rounded-full bg-white/10 text-foreground font-semibold">
+                {rtwChecks.length}
+              </span>
+            </button>
           </div>
 
           {/* TAB 1: ALL IMMIGRATION & RTW RECORDS */}
@@ -611,8 +792,56 @@ export default function ImmigrationRtwPage() {
               <div className="px-5 py-4 border-b border-border/50 font-semibold text-sm flex items-center gap-2">
                 <FileText size={16} className="text-[#D4A017]" /> Recent RTW / ID Documents
               </div>
+              <div className="px-5 py-3 border-b border-border/30 bg-muted/20 text-xs text-muted-foreground">
+                Uploading a passport or visa document <strong>does not</strong> complete a statutory Right to Work check. Record a formal check on the <strong>Formal RTW Checks</strong> tab with method, outcome, and reviewer.
+              </div>
               <div className="p-4">
                 <RichDataTable columns={rtwColumns} data={rtw} searchPlaceholder="Search RTW documents…" />
+              </div>
+            </section>
+          )}
+
+          {/* TAB 5: FORMAL RTW CHECKS */}
+          {activeTab === 'checks' && (
+            <section className="glass-panel rounded-2xl border border-border/50 overflow-hidden">
+              <div className="px-5 py-4 border-b border-border/50 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2 font-semibold text-sm">
+                  <ClipboardCheck size={16} className="text-[#D4A017]" /> Formal RTW Checks
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCheckForm({
+                      ...emptyCheckForm,
+                      reviewerUserId: sessionUserId ? String(sessionUserId) : '',
+                    });
+                    setCheckOpen(true);
+                  }}
+                  className="inline-flex items-center gap-2 h-9 px-3 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white text-sm font-medium shadow-lg shadow-[#D4A017]/20"
+                >
+                  <Plus size={14} /> Record RTW check
+                </button>
+              </div>
+              <div className="px-5 py-3 border-b border-border/30 bg-amber-500/5 text-xs text-amber-800 dark:text-amber-200">
+                A completed UK Right to Work check requires a recorded <strong>method</strong>, <strong>outcome</strong>, <strong>checked date</strong>, and <strong>reviewer</strong>. Document upload alone is <strong>not</strong> sufficient for compliance.
+              </div>
+              {checksApiMissing && (
+                <div className="flex items-start gap-3 mx-4 mt-4 rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-amber-700">
+                  <AlertTriangle size={18} className="mt-0.5 shrink-0" />
+                  <div className="text-sm">
+                    <div className="font-semibold">Formal RTW checks API not live yet</div>
+                    <div className="text-xs mt-0.5 opacity-80">Endpoint <code className="font-mono">GET /api/hr/rtw-checks</code> returns 404 until deployed. Forms will work once the API is available.</div>
+                  </div>
+                </div>
+              )}
+              <div className="p-4">
+                {rtwChecks.length === 0 ? (
+                  <div className="p-8 text-center text-muted-foreground text-sm">
+                    No formal RTW checks recorded. Click <strong>Record RTW check</strong> after completing a Home Office or manual verification — not when only uploading documents.
+                  </div>
+                ) : (
+                  <RichDataTable columns={rtwCheckColumns} data={rtwChecks} searchPlaceholder="Search RTW checks…" />
+                )}
               </div>
             </section>
           )}
@@ -651,6 +880,68 @@ export default function ImmigrationRtwPage() {
           <HrField label="Share code"><input className={hrInputClass} value={immForm.shareCode} onChange={(e) => setImmForm({ ...immForm, shareCode: e.target.value })} placeholder="Home Office share code" /></HrField>
           <HrField label="Notes"><textarea className={hrTextareaClass} value={immForm.notes} onChange={(e) => setImmForm({ ...immForm, notes: e.target.value })} placeholder="Additional notes or check references…" /></HrField>
           <HrModalActions onCancel={() => { setImmOpen(false); setEditingId(null); }} submitLabel={editingId ? 'Update' : 'Save'} submitting={saving} />
+        </form>
+      </HrModal>
+
+      <HrModal open={checkOpen} onClose={() => setCheckOpen(false)} title="Formal RTW check" icon={ClipboardCheck}>
+        <form onSubmit={saveCheck} className="space-y-4">
+          <p className="text-[11px] text-muted-foreground rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2">
+            This records a statutory check. Uploading documents on the Documents tab alone does <strong>not</strong> satisfy UK RTW requirements.
+          </p>
+          <HrField label="Employee">
+            <select className={hrInputClass} required value={checkForm.employeeId} onChange={(e) => setCheckForm({ ...checkForm, employeeId: e.target.value })}>
+              <option value="">Select…</option>
+              {employees.map((e) => <option key={e.id} value={e.id}>{employeeName(e)}</option>)}
+            </select>
+          </HrField>
+          <HrField label="Check method">
+            <select className={hrInputClass} value={checkForm.checkMethod} onChange={(e) => setCheckForm({ ...checkForm, checkMethod: e.target.value as HrRtwCheckMethod })}>
+              {RTW_CHECK_METHODS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+          </HrField>
+          <HrField label="Outcome">
+            <select className={hrInputClass} value={checkForm.outcome} onChange={(e) => setCheckForm({ ...checkForm, outcome: e.target.value as HrRtwCheckOutcome })}>
+              {RTW_CHECK_OUTCOMES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+          </HrField>
+          <div className="grid grid-cols-2 gap-3">
+            <HrField label="Checked date">
+              <input type="date" className={hrInputClass} value={checkForm.checkedAt} onChange={(e) => setCheckForm({ ...checkForm, checkedAt: e.target.value })} />
+            </HrField>
+            <HrField label="Recheck due">
+              <input type="date" className={hrInputClass} value={checkForm.recheckDueDate} onChange={(e) => setCheckForm({ ...checkForm, recheckDueDate: e.target.value })} />
+            </HrField>
+          </div>
+          <HrField label="Reviewer">
+            <select
+              className={hrInputClass}
+              required
+              value={checkForm.reviewerUserId || (sessionUserId ? String(sessionUserId) : '')}
+              onChange={(e) => setCheckForm({ ...checkForm, reviewerUserId: e.target.value })}
+            >
+              {!hrUsers.some((u) => String(u.id) === String(sessionUserId)) && sessionUserId && (
+                <option value={String(sessionUserId)}>{sessionUserLabel}</option>
+              )}
+              {hrUsers.map((u) => (
+                <option key={u.id} value={String(u.id)}>
+                  {userLabel(u) || u.email || `User ${u.id}`}
+                </option>
+              ))}
+            </select>
+          </HrField>
+          <HrField label="Reviewer note">
+            <textarea className={hrTextareaClass} value={checkForm.reviewerNote} onChange={(e) => setCheckForm({ ...checkForm, reviewerNote: e.target.value })} placeholder="Verification notes from the reviewer" />
+          </HrField>
+          <HrField label="Home Office / share-code reference">
+            <input className={hrInputClass} value={checkForm.homeOfficeReference} onChange={(e) => setCheckForm({ ...checkForm, homeOfficeReference: e.target.value })} />
+          </HrField>
+          <HrField label="Conditions / restrictions">
+            <textarea className={hrTextareaClass} value={checkForm.conditions} onChange={(e) => setCheckForm({ ...checkForm, conditions: e.target.value })} />
+          </HrField>
+          <HrField label="Notes">
+            <textarea className={hrTextareaClass} value={checkForm.notes} onChange={(e) => setCheckForm({ ...checkForm, notes: e.target.value })} />
+          </HrField>
+          <HrModalActions onCancel={() => setCheckOpen(false)} submitLabel="Save check" submitting={saving} />
         </form>
       </HrModal>
 

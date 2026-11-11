@@ -178,6 +178,24 @@ export const NAV_MODULES: NavModule[] = [
         ]
       },
       {
+        "key": "catalog.wordpress-channels",
+        "path": "/catalog/wordpress-channels",
+        "label": "WordPress Channels",
+        "roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ]
+      },
+      {
+        "key": "catalog.epos-channels",
+        "path": "/catalog/epos-channels",
+        "label": "EPOS / GoodTill",
+        "roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ]
+      },
+      {
         "key": "catalog.channel-mappings",
         "path": "/catalog/channel-mappings",
         "label": "Channel Mappings",
@@ -192,24 +210,6 @@ export const NAV_MODULES: NavModule[] = [
         "key": "catalog.import-channels",
         "path": "/catalog/import-channels",
         "label": "Import Channels",
-        "roles": [
-          "ADMIN",
-          "SUPER_ADMIN"
-        ]
-      },
-      {
-        "key": "catalog.wordpress-channels",
-        "path": "/catalog/wordpress-channels",
-        "label": "WordPress Channels",
-        "roles": [
-          "ADMIN",
-          "SUPER_ADMIN"
-        ]
-      },
-      {
-        "key": "catalog.epos-channels",
-        "path": "/catalog/epos-channels",
-        "label": "EPOS / GoodTill",
         "roles": [
           "ADMIN",
           "SUPER_ADMIN"
@@ -279,6 +279,16 @@ export const NAV_MODULES: NavModule[] = [
         ]
       },
       {
+        "key": "inventory.stock-transfers",
+        "path": "/inventory/stock-transfers",
+        "label": "Stock Transfers",
+        "roles": [
+          "ADMIN",
+          "SUPER_ADMIN",
+          "WAREHOUSE_MANAGER"
+        ]
+      },
+      {
         "key": "inventory.suppliers",
         "path": "/inventory/suppliers",
         "label": "Suppliers",
@@ -320,16 +330,6 @@ export const NAV_MODULES: NavModule[] = [
           "SUPER_ADMIN",
           "WAREHOUSE_MANAGER"
         ]
-      },
-      {
-        "key": "inventory.stock-transfers",
-        "path": "/inventory/stock-transfers",
-        "label": "Stock Transfers",
-        "roles": [
-          "ADMIN",
-          "SUPER_ADMIN",
-          "WAREHOUSE_MANAGER"
-        ]
       }
     ]
   },
@@ -340,17 +340,6 @@ export const NAV_MODULES: NavModule[] = [
         "key": "orders.dashboard",
         "path": "/orders/dashboard",
         "label": "Overview",
-        "roles": [
-          "ADMIN",
-          "SUPER_ADMIN",
-          "SALES_REP",
-          "CUSTOMER_SERVICE"
-        ]
-      },
-      {
-        "key": "orders.customers",
-        "path": "/orders/customers",
-        "label": "Customers",
         "roles": [
           "ADMIN",
           "SUPER_ADMIN",
@@ -374,6 +363,17 @@ export const NAV_MODULES: NavModule[] = [
         "key": "orders.returns",
         "path": "/orders/returns",
         "label": "Returns",
+        "roles": [
+          "ADMIN",
+          "SUPER_ADMIN",
+          "SALES_REP",
+          "CUSTOMER_SERVICE"
+        ]
+      },
+      {
+        "key": "orders.customers",
+        "path": "/orders/customers",
+        "label": "Customers",
         "roles": [
           "ADMIN",
           "SUPER_ADMIN",
@@ -409,9 +409,52 @@ export const NAV_MODULES: NavModule[] = [
         ]
       },
       {
+        "key": "b2b.popular-categories",
+        "path": "/b2b/popular-categories",
+        "label": "Popular Categories",
+        "roles": [
+          "ADMIN",
+          "SUPER_ADMIN",
+          "SALES_REP",
+          "B2B_M"
+        ]
+      },
+      {
+        "key": "b2b.pricing",
+        "path": "/b2b/pricing",
+        "label": "Pricing",
+        "roles": [
+          "ADMIN",
+          "SUPER_ADMIN",
+          "SALES_REP",
+          "B2B_M"
+        ]
+      },
+      {
         "key": "b2b.retailers",
         "path": "/b2b/retailers",
         "label": "Retailers",
+        "roles": [
+          "ADMIN",
+          "SUPER_ADMIN",
+          "SALES_REP",
+          "B2B_M"
+        ]
+      },
+      {
+        "key": "marketing.affiliates",
+        "path": "/marketing/affiliates",
+        "label": "Affiliates & Referrals",
+        "roles": [
+          "ADMIN",
+          "SUPER_ADMIN",
+          "B2B_M"
+        ]
+      },
+      {
+        "key": "b2b.notifications",
+        "path": "/b2b/notifications",
+        "label": "Alerts & Promos",
         "roles": [
           "ADMIN",
           "SUPER_ADMIN",
@@ -456,49 +499,6 @@ export const NAV_MODULES: NavModule[] = [
         "key": "b2b.credit",
         "path": "/b2b/credit",
         "label": "Credit",
-        "roles": [
-          "ADMIN",
-          "SUPER_ADMIN",
-          "SALES_REP",
-          "B2B_M"
-        ]
-      },
-      {
-        "key": "marketing.affiliates",
-        "path": "/marketing/affiliates",
-        "label": "Affiliates & Referrals",
-        "roles": [
-          "ADMIN",
-          "SUPER_ADMIN",
-          "B2B_M"
-        ]
-      },
-      {
-        "key": "b2b.notifications",
-        "path": "/b2b/notifications",
-        "label": "Alerts & Promos",
-        "roles": [
-          "ADMIN",
-          "SUPER_ADMIN",
-          "SALES_REP",
-          "B2B_M"
-        ]
-      },
-      {
-        "key": "b2b.popular-categories",
-        "path": "/b2b/popular-categories",
-        "label": "Popular Categories",
-        "roles": [
-          "ADMIN",
-          "SUPER_ADMIN",
-          "SALES_REP",
-          "B2B_M"
-        ]
-      },
-      {
-        "key": "b2b.pricing",
-        "path": "/b2b/pricing",
-        "label": "Pricing",
         "roles": [
           "ADMIN",
           "SUPER_ADMIN",
@@ -883,6 +883,17 @@ export const NAV_MODULES: NavModule[] = [
         ]
       },
       {
+        "key": "hr.messages",
+        "path": "/hr/messages",
+        "label": "Messages",
+        "roles": [
+          "ADMIN",
+          "SUPER_ADMIN",
+          "HR_MANAGER",
+          "HR_ADMIN"
+        ]
+      },
+      {
         "key": "hr.attendance",
         "path": "/hr/attendance",
         "label": "Attendance & Clocking",
@@ -905,9 +916,54 @@ export const NAV_MODULES: NavModule[] = [
         ]
       },
       {
+        "key": "hr.training",
+        "path": "/hr/training",
+        "label": "Training",
+        "roles": [
+          "ADMIN",
+          "SUPER_ADMIN",
+          "HR_MANAGER",
+          "HR_ADMIN"
+        ]
+      },
+      {
+        "key": "hr.performance",
+        "path": "/hr/performance",
+        "label": "Performance & KPI",
+        "roles": [
+          "ADMIN",
+          "SUPER_ADMIN",
+          "HR_MANAGER",
+          "HR_ADMIN"
+        ]
+      },
+      {
+        "key": "hr.cases",
+        "path": "/hr/cases",
+        "label": "ER Cases",
+        "roles": [
+          "ADMIN",
+          "SUPER_ADMIN",
+          "HR_MANAGER",
+          "HR_ADMIN"
+        ]
+      },
+      {
         "key": "hr.payroll",
         "path": "/hr/payroll",
         "label": "Payroll Runs & Slips",
+        "roles": [
+          "ADMIN",
+          "SUPER_ADMIN",
+          "FINANCE",
+          "HR_MANAGER",
+          "HR_ADMIN"
+        ]
+      },
+      {
+        "key": "hr.payroll.settings",
+        "path": "/hr/payroll/settings",
+        "label": "Payroll Provider",
         "roles": [
           "ADMIN",
           "SUPER_ADMIN",
@@ -939,6 +995,17 @@ export const NAV_MODULES: NavModule[] = [
         ]
       },
       {
+        "key": "hr.sponsor",
+        "path": "/hr/sponsor",
+        "label": "Sponsor licence",
+        "roles": [
+          "ADMIN",
+          "SUPER_ADMIN",
+          "HR_MANAGER",
+          "HR_ADMIN"
+        ]
+      },
+      {
         "key": "hr.reports",
         "path": "/hr/reports",
         "label": "Reports & Analytics",
@@ -948,6 +1015,17 @@ export const NAV_MODULES: NavModule[] = [
           "HR_MANAGER",
           "HR_ADMIN",
           "FINANCE"
+        ]
+      },
+      {
+        "key": "hr.settings",
+        "path": "/hr/settings",
+        "label": "HR Settings",
+        "roles": [
+          "ADMIN",
+          "SUPER_ADMIN",
+          "HR_MANAGER",
+          "HR_ADMIN"
         ]
       },
       {
@@ -1401,6 +1479,16 @@ export const NAV_MODULES: NavModule[] = [
         ]
       },
       {
+        "key": "social.creators",
+        "path": "/social/creators",
+        "label": "Creators",
+        "roles": [
+          "ADMIN",
+          "SUPER_ADMIN",
+          "SOCIAL_MANAGER"
+        ]
+      },
+      {
         "key": "social.insights",
         "path": "/social/insights",
         "label": "Insights",
@@ -1414,16 +1502,6 @@ export const NAV_MODULES: NavModule[] = [
         "key": "social.accounts",
         "path": "/social/accounts",
         "label": "Accounts",
-        "roles": [
-          "ADMIN",
-          "SUPER_ADMIN",
-          "SOCIAL_MANAGER"
-        ]
-      },
-      {
-        "key": "social.creators",
-        "path": "/social/creators",
-        "label": "Creators",
         "roles": [
           "ADMIN",
           "SUPER_ADMIN",

@@ -18,16 +18,23 @@ import {
   toRtwDocType, visaRiskClass, VISA_TYPES,
 } from '@/lib/hr-utils';
 import { HrModal, HrField, HrModalActions, hrInputClass, hrTextareaClass } from '@/components/hr/hr-modal';
+import { Employee360Phase1Panel, type Phase1Tab } from '@/components/hr/employee-360-phase1';
 import { FileUploadField } from '@/components/file-upload-field';
 import { toast } from 'sonner';
 import {
   ArrowLeft, User, Briefcase, ShieldCheck, Calendar, FileText, Pencil, Plus,
+  FileSignature, Wallet, Clock, BadgeCheck, PiggyBank, MessageSquare, History, LogOut,
 } from 'lucide-react';
 
 const GOLD_BTN =
   'inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white text-sm font-medium shadow-lg shadow-[#D4A017]/20';
 
-type Tab = 'personal' | 'job' | 'immigration' | 'leave' | 'documents';
+type LegacyTab = 'personal' | 'job' | 'immigration' | 'leave' | 'documents';
+type Tab = LegacyTab | Phase1Tab;
+
+const PHASE1_TABS: Phase1Tab[] = [
+  'contracts', 'pay', 'time', 'rtw_checks', 'pension', 'sponsor', 'messages', 'history', 'offboarding',
+];
 
 export default function Employee360Page() {
   const { id } = useParams<{ id: string }>();
@@ -47,6 +54,7 @@ export default function Employee360Page() {
   const [balances, setBalances] = useState<any[]>([]);
   const [immigration, setImmigration] = useState<any[]>([]);
   const [rtw, setRtw] = useState<any[]>([]);
+  const [phase1Bundle, setPhase1Bundle] = useState<any>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [immOpen, setImmOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
@@ -81,9 +89,20 @@ export default function Employee360Page() {
     try {
       const res = await getEmployee360(id);
       const data = res.data;
-      setEmp(data?.employee || data);
+      setEmp(data?.employee || data?.profile || data);
+      setPhase1Bundle({
+        payRates: data?.payRates || data?.payRateVersions || undefined,
+        rtwChecks: data?.rtwChecks || undefined,
+        contracts: data?.contracts || undefined,
+        timesheets: data?.timesheets || data?.timesheetLines || data?.pendingTimesheets || undefined,
+        pension: data?.pension || undefined,
+        messages: data?.messages || data?.messageThreads || undefined,
+        profileHistory: data?.profileHistory || undefined,
+        profileHistoryCount: data?.profileHistoryCount,
+        offboarding: data?.offboarding || data?.offboardingChecklist || undefined,
+      });
 
-      if (data?.contracts) setContracts(data.contracts);
+      if (data?.contracts?.length) setContracts(data.contracts);
       else {
         try {
           const c = await listEmploymentContracts({ employeeId: id });
@@ -306,9 +325,18 @@ export default function Employee360Page() {
   const tabs: { id: Tab; label: string; icon: typeof User }[] = [
     { id: 'personal', label: 'Personal', icon: User },
     { id: 'job', label: 'Job', icon: Briefcase },
+    { id: 'contracts', label: 'Contracts', icon: FileSignature },
+    { id: 'pay', label: 'Pay & Hours', icon: Wallet },
+    { id: 'time', label: 'Time', icon: Clock },
     { id: 'immigration', label: 'Immigration', icon: ShieldCheck },
+    { id: 'rtw_checks', label: 'RTW Checks', icon: BadgeCheck },
     { id: 'leave', label: 'Leave', icon: Calendar },
     { id: 'documents', label: 'Documents', icon: FileText },
+    { id: 'pension', label: 'Pension', icon: PiggyBank },
+    { id: 'sponsor', label: 'Sponsor', icon: ShieldCheck },
+    { id: 'messages', label: 'Messages', icon: MessageSquare },
+    { id: 'history', label: 'History', icon: History },
+    { id: 'offboarding', label: 'Offboarding', icon: LogOut },
   ];
 
   const currentContract = contracts.find((c) => c.isCurrent || c.status === 'active') || contracts[0];
@@ -525,6 +553,19 @@ export default function Employee360Page() {
                       </div>
                     ))}
                   </div>
+                </div>
+              )}
+
+              {PHASE1_TABS.includes(tab as Phase1Tab) && id && (
+                <div className="glass-panel rounded-2xl border border-border/50 p-5">
+                  <Employee360Phase1Panel
+                    employeeId={id}
+                    tab={tab as Phase1Tab}
+                    canWrite={canEdit}
+                    sessionUserId={session?.user?.id}
+                    bundle={phase1Bundle}
+                    onChanged={() => void load()}
+                  />
                 </div>
               )}
 

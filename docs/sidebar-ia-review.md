@@ -68,17 +68,21 @@ Categorized into logical workflow subheaders using `<NavSubHeader />`:
 - **Customer Service**: Tickets, Canned Responses
 - **Settings & Configuration**: Customer Tiers, Integrations, Settings
 
-### Catalog (trimmed)
+### All Other Modules (categorized)
 
-Overview, Catalog Items, Classifications, Variants, Product Media, Price Lists, Tax Codes, Compliance Documents.
-
-### Inventory (gained)
-
-…existing stock/warehouse/purchasing items **+ Inventory Import** (`/catalog/inventory-import`).
-
-### B2B
-
-Payment Dashboard cross-link removed; payments remain under Payments & Invoicing.
+Fully structured with `<NavSubHeader />` workflow categories across all remaining modules:
+- **Identity & Access**: `Directory & Access` (Orgs, Users, Roles), `Security & Governance` (Audit Logs, API Keys)
+- **Product & Catalog**: `Core Catalog` (Items, Variants, Classifications, Media), `Pricing & Tax` (Price Lists, Tax Codes), `Compliance` (Documents)
+- **Channels & Integrations**: `Connected Channels` (WordPress, EPOS), `Mappings & Ingestion` (Mappings, Import), `Sync Operations` (Order Sync)
+- **Inventory**: `Warehouse Setup` (Warehouses, Bins), `Stock Control` (Stock Items, Import, Transfers), `Inbound & Purchasing` (Suppliers, POs, ASN, GRN)
+- **Orders & Customers**: `Sales & Processing` (Orders, Returns), `Customer Base` (Customers)
+- **B2B Sale Channel**: `Wholesale Catalog` (Products, Categories, Pricing), `Retailers & Growth` (Retailers, Affiliates, Alerts), `Orders & Fulfillment` (Orders, Shipments, Shipping Methods), `Finance & Config` (Credit, Settings)
+- **Project Management**: `Jobs & Execution` (Projects, Work Orders, Tasks), `Timeline & Planning` (Schedule, Milestones)
+- **Marketing & Affiliates**: `Audience & Connectors` (Segments, Connectors), `Campaigns & Outreach` (Campaigns, Email Campaigns), `Promotions & Growth` (Coupons, Affiliates)
+- **Social Media**: `Publishing & Inbox` (Composer, Posts, Inbox), `Advertising & Creators` (Ads, Creators), `Performance & Accounts` (Insights, Accounts)
+- **Fulfillment & 3PL**: `Warehouse Operations` (Pick/Pack), `Dispatch & Tracking` (Shipments, Tracking)
+- **Analytics & Reporting**: `Reporting & Automation` (Reports, Scheduled), `Data Exports` (Data Exports)
+- **System & Config**: `Administration` (Settings, Templates, Webhooks)
 
 ## Rationale (short)
 

@@ -13,6 +13,9 @@ import { useApiAccess } from '@/hooks/use-api-access';
 import {
   listEmployees, listLeaveRequests, listPayrollRuns, listTimeEntries,
   getHrReportsSummary, listVisaBoard, listAllComplianceAlerts,
+  listEmploymentContracts, listRtwChecksDue, listTimesheetLines,
+  listOffboardingChecklists, listHrMessageThreads,
+  listHrTrainingRecords,
 } from '@/lib/api';
 import {
   employeeName, flattenHrSummary, formatDate, hrApiError, isApiMissing, visaRiskClass, daysUntil,
@@ -27,6 +30,7 @@ function severityClass(severity?: string): string {
 import {
   Users, Calendar, Clock, DollarSign, AlertTriangle, ShieldCheck,
   FileText, Briefcase, UserCheck, ClipboardList, PiggyBank, BarChart3,
+  FileSignature, Timer, LogOut, MessageSquare, Settings,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -40,6 +44,11 @@ const QUICK_LINKS = [
   { href: '/hr/documents', label: 'Documents', icon: FileText, hint: 'Contracts & RTW' },
   { href: '/hr/recruitment', label: 'Recruitment', icon: Briefcase, hint: 'Jobs & applicants' },
   { href: '/hr/onboarding', label: 'Onboarding', icon: ClipboardList, hint: 'Checklists' },
+  { href: '/hr/messages', label: 'Messages', icon: MessageSquare, hint: 'Threads & announcements' },
+  { href: '/hr/training', label: 'Training', icon: ClipboardList, hint: 'Certificates & expiry' },
+  { href: '/hr/performance', label: 'Performance', icon: BarChart3, hint: 'KPI cycles & reviews' },
+  { href: '/hr/cases', label: 'ER cases', icon: ShieldCheck, hint: 'Restricted HR only' },
+  { href: '/hr/settings', label: 'HR settings', icon: Settings, hint: 'Org defaults' },
   { href: '/hr/self-service', label: 'Self-service', icon: UserCheck, hint: 'My HR' },
   { href: '/hr/reports', label: 'Reports', icon: BarChart3, hint: 'Compliance' },
 ];
@@ -56,6 +65,88 @@ export default function HRDashboard() {
   const [visaRisk, setVisaRisk] = useState<any[]>([]);
   const [alerts, setAlerts] = useState<any[]>([]);
   const [fallbackReady, setFallbackReady] = useState(false);
+  const [queueCounts, setQueueCounts] = useState({
+    unsignedContracts: null as number | null,
+    rtwDue: null as number | null,
+    pendingTimesheets: null as number | null,
+    openOffboarding: null as number | null,
+    unreadMessages: null as number | null,
+    trainingExpiring: null as number | null,
+  });
+  const [queuesApiMissing, setQueuesApiMissing] = useState(false);
+
+  function queueFromSummary(flat: Record<string, any>) {
+    const q = flat.queues || flat.actionQueues || flat.dashboardQueues || {};
+    return {
+      unsignedContracts:
+        q.unsignedContracts ?? flat.unsignedContracts ?? flat.contractsAwaitingSignature ?? null,
+      rtwDue: q.rtwRechecksDue ?? q.rtwDue ?? flat.rtwRechecksDue ?? flat.rtwChecksDue ?? null,
+      pendingTimesheets:
+        q.pendingTimesheetLines ?? q.pendingTimesheets ?? flat.pendingTimesheetApprovals ?? flat.unapprovedTime ?? null,
+      openOffboarding: q.openOffboarding ?? q.offboardingOpen ?? flat.openOffboardingTasks ?? null,
+      unreadMessages: q.unreadMessages ?? q.unreadThreads ?? flat.unreadMessageThreads ?? null,
+      trainingExpiring:
+        q.trainingExpiring ?? q.trainingExpiringSoon ?? flat.trainingExpiring ?? flat.trainingExpiringSoon ?? null,
+    };
+  }
+
+  async function loadQueueFallbacks(orgId?: string) {
+    const next = {
+      unsignedContracts: null as number | null,
+      rtwDue: null as number | null,
+      pendingTimesheets: null as number | null,
+      openOffboarding: null as number | null,
+      unreadMessages: null as number | null,
+      trainingExpiring: null as number | null,
+    };
+    let anyMissing = false;
+    try {
+      const res = await listEmploymentContracts({ limit: 500 });
+      next.unsignedContracts = (res.data || []).filter((c: any) =>
+        ['sent', 'viewed'].includes(String(c.status || '').toLowerCase())
+      ).length;
+    } catch (err) {
+      if (isApiMissing(err)) anyMissing = true;
+    }
+    try {
+      const res = await listRtwChecksDue({ organizationId: orgId, limit: 200 });
+      next.rtwDue = (res.data || []).length;
+    } catch (err) {
+      if (isApiMissing(err)) anyMissing = true;
+    }
+    try {
+      const res = await listTimesheetLines({ organizationId: orgId, approvalStatus: 'pending', limit: 500 });
+      next.pendingTimesheets = (res.data || []).length;
+    } catch (err) {
+      if (isApiMissing(err)) anyMissing = true;
+    }
+    try {
+      const res = await listOffboardingChecklists({ organizationId: orgId, limit: 500 });
+      const rows = res.data || [];
+      const openByEmployee = new Set(
+        rows.filter((r: any) => !r.isDone && String(r.status || '').toLowerCase() !== 'completed').map((r: any) => r.employeeId)
+      );
+      next.openOffboarding = openByEmployee.size || (rows.some((r: any) => !r.isDone) ? rows.filter((r: any) => !r.isDone).length : 0);
+    } catch (err) {
+      if (isApiMissing(err)) anyMissing = true;
+    }
+    try {
+      const res = await listHrMessageThreads({ organizationId: orgId, limit: 200 });
+      const threads = res.data || [];
+      const fromUnread = threads.reduce((s: number, t: any) => s + (Number(t.unreadCount) || 0), 0);
+      next.unreadMessages = fromUnread > 0 ? fromUnread : threads.filter((t: any) => Number(t.unreadCount) > 0).length;
+    } catch (err) {
+      if (isApiMissing(err)) anyMissing = true;
+    }
+    try {
+      const res = await listHrTrainingRecords({ organizationId: orgId, expiringWithinDays: 60, limit: 200 });
+      next.trainingExpiring = (res.data || []).length;
+    } catch (err) {
+      if (isApiMissing(err)) anyMissing = true;
+    }
+    setQueueCounts(next);
+    setQueuesApiMissing(anyMissing);
+  }
 
   const visaColumns = useMemo<ColumnDef<any>[]>(
     () => [
@@ -159,9 +250,25 @@ export default function HRDashboard() {
     const orgId = session?.user?.organizationId;
     (async () => {
       try {
+        let flatSummary: Record<string, any> = {};
         try {
           const res = await getHrReportsSummary({ organizationId: orgId });
-          setSummary(flattenHrSummary(res.data || {}));
+          flatSummary = flattenHrSummary(res.data || {});
+          setSummary(flatSummary);
+          const fromSummary = queueFromSummary(flatSummary);
+          const hasSummaryQueues = Object.values(fromSummary).some((v) => v != null && v !== '—');
+          if (hasSummaryQueues) {
+            setQueueCounts({
+              unsignedContracts: fromSummary.unsignedContracts != null ? Number(fromSummary.unsignedContracts) : null,
+              rtwDue: fromSummary.rtwDue != null ? Number(fromSummary.rtwDue) : null,
+              pendingTimesheets: fromSummary.pendingTimesheets != null ? Number(fromSummary.pendingTimesheets) : null,
+              openOffboarding: fromSummary.openOffboarding != null ? Number(fromSummary.openOffboarding) : null,
+              unreadMessages: fromSummary.unreadMessages != null ? Number(fromSummary.unreadMessages) : null,
+              trainingExpiring: fromSummary.trainingExpiring != null ? Number(fromSummary.trainingExpiring) : null,
+            });
+          } else {
+            await loadQueueFallbacks(orgId);
+          }
         } catch (err) {
           if (!isApiMissing(err)) throw err;
           const [emp, leave, payroll, time] = await Promise.all([
@@ -180,6 +287,7 @@ export default function HRDashboard() {
             visaAtRisk: 0,
           });
           setFallbackReady(true);
+          await loadQueueFallbacks(orgId);
         }
 
         try {
@@ -277,6 +385,65 @@ export default function HRDashboard() {
             <StatCard title="Pending leave" value={String(pendingLeave)} hint="Awaiting approval" icon={<Calendar size={20} />} />
             <StatCard title="Visa risk (90d)" value={String(visaAtRisk)} hint="Expiring soon" icon={<AlertTriangle size={20} />} />
           </div>
+
+          <section className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-muted-foreground">Action queues</h2>
+              {queuesApiMissing && (
+                <span className="text-[11px] text-amber-700 dark:text-amber-400">Some queue APIs unavailable — counts may be partial</span>
+              )}
+            </div>
+            <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 xl:grid-cols-5">
+              <Link href="/hr/employment-contracts" className="block">
+                <StatCard
+                  title="Unsigned contracts"
+                  value={queueCounts.unsignedContracts != null ? String(queueCounts.unsignedContracts) : '—'}
+                  hint="Sent or viewed, not signed"
+                  icon={<FileSignature size={20} />}
+                />
+              </Link>
+              <Link href="/hr/immigration" className="block">
+                <StatCard
+                  title="RTW rechecks due"
+                  value={queueCounts.rtwDue != null ? String(queueCounts.rtwDue) : '—'}
+                  hint="Right to work follow-ups"
+                  icon={<ShieldCheck size={20} />}
+                />
+              </Link>
+              <Link href="/hr/time-entries" className="block">
+                <StatCard
+                  title="Unapproved time"
+                  value={queueCounts.pendingTimesheets != null ? String(queueCounts.pendingTimesheets) : '—'}
+                  hint="Timesheet lines pending"
+                  icon={<Timer size={20} />}
+                />
+              </Link>
+              <Link href="/hr/onboarding" className="block">
+                <StatCard
+                  title="Open offboarding"
+                  value={queueCounts.openOffboarding != null ? String(queueCounts.openOffboarding) : '—'}
+                  hint="Employees with open tasks"
+                  icon={<LogOut size={20} />}
+                />
+              </Link>
+              <Link href="/hr/messages" className="block">
+                <StatCard
+                  title="Unread messages"
+                  value={queueCounts.unreadMessages != null ? String(queueCounts.unreadMessages) : '—'}
+                  hint="Threads needing attention"
+                  icon={<MessageSquare size={20} />}
+                />
+              </Link>
+              <Link href="/hr/training" className="block">
+                <StatCard
+                  title="Training expiring"
+                  value={queueCounts.trainingExpiring != null ? String(queueCounts.trainingExpiring) : '—'}
+                  hint="Certificates within 60 days"
+                  icon={<ClipboardList size={20} />}
+                />
+              </Link>
+            </div>
+          </section>
 
           <div>
             <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-muted-foreground mb-3">Modules</h2>

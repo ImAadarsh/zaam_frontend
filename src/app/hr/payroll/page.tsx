@@ -10,6 +10,7 @@ import { useApiAccess } from '@/hooks/use-api-access';
 import {
   listPayrollRuns, createPayrollRun, listPayrollLines, listPayslips,
   listTaxDocuments, createTaxDocument, listEmployees, listBusinessUnits,
+  calculatePayrollRun, getPayrollRunReconciliation,
 } from '@/lib/api';
 import { employeeName, formatDate, formatMoney, hrApiError, isApiMissing, statusBadgeClass } from '@/lib/hr-utils';
 import { HrModal, HrField, HrModalActions, hrInputClass } from '@/components/hr/hr-modal';
@@ -33,9 +34,11 @@ export default function PayrollPage() {
   const [employees, setEmployees] = useState<any[]>([]);
   const [bus, setBus] = useState<any[]>([]);
   const [selectedRun, setSelectedRun] = useState<string | null>(null);
+  const [recon, setRecon] = useState<any>(null);
   const [open, setOpen] = useState(false);
   const [taxOpen, setTaxOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const canCalculate = can('POST', '/api/hr/payroll-runs/:id/calculate');
   const [form, setForm] = useState({
     organizationId: '',
     businessUnitId: '',
@@ -114,6 +117,7 @@ export default function PayrollPage() {
   useEffect(() => {
     if (!selectedRun) {
       setLines([]);
+      setRecon(null);
       return;
     }
     (async () => {
@@ -123,8 +127,31 @@ export default function PayrollPage() {
       } catch {
         setLines([]);
       }
+      try {
+        const r = await getPayrollRunReconciliation(selectedRun);
+        setRecon(r.data || null);
+      } catch {
+        setRecon(null);
+      }
     })();
   }, [selectedRun]);
+
+  async function onCalculate(runId: string) {
+    setSaving(true);
+    try {
+      const res = await calculatePayrollRun(runId, { createPayslips: true });
+      toast.success(res?.data?.note || 'Illustrative calculate complete (not HMRC-certified)');
+      if (res?.data?.skipped?.length) {
+        toast.message(`${res.data.skipped.length} employee(s) skipped — missing rate or hours`);
+      }
+      void load();
+      setSelectedRun(runId);
+    } catch (err) {
+      toast.error(hrApiError(err, 'Calculate failed'));
+    } finally {
+      setSaving(false);
+    }
+  }
 
   async function onCreate(e: React.FormEvent) {
     e.preventDefault();
@@ -191,12 +218,24 @@ export default function PayrollPage() {
       id: 'open',
       header: '',
       cell: ({ row }) => (
-        <button type="button" className="text-xs text-[#D4A017] hover:underline" onClick={() => setSelectedRun(row.original.id)}>
-          Lines
-        </button>
+        <div className="flex items-center gap-2">
+          <button type="button" className="text-xs text-[#D4A017] hover:underline" onClick={() => setSelectedRun(row.original.id)}>
+            Lines / recon
+          </button>
+          {canCalculate && ['draft', 'calculated'].includes(String(row.original.status || 'draft')) && (
+            <button
+              type="button"
+              disabled={saving}
+              className="text-xs text-muted-foreground hover:text-foreground underline-offset-2 hover:underline disabled:opacity-50"
+              onClick={() => void onCalculate(row.original.id)}
+            >
+              Calculate
+            </button>
+          )}
+        </div>
       ),
     },
-  ], []);
+  ], [canCalculate, saving]);
 
   return (
     <div className="min-h-screen app-surface">
@@ -234,24 +273,65 @@ export default function PayrollPage() {
             )}
           </div>
 
-          <p className="text-xs text-muted-foreground">
-            PAYE / NI figures are operational support for UK payroll — not a certified HMRC RTI submission.
-          </p>
+          <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-xs text-amber-800 dark:text-amber-200 flex flex-wrap items-center justify-between gap-3">
+            <p>
+              <strong>Illustrative / manual until a provider is configured.</strong> Gross uses approved
+              payable hours × employee pay rates. Do not claim certified UK payroll compliance unless a
+              real provider returns FPS/EPS success.
+            </p>
+            <div className="flex gap-3 shrink-0">
+              <a href="/hr/payroll-runs" className="font-medium text-[#D4A017] hover:underline">
+                Phase 2 workflow →
+              </a>
+              <a href="/hr/payroll/settings" className="font-medium text-[#D4A017] hover:underline">
+                Provider settings
+              </a>
+            </div>
+          </div>
 
           {tab === 'runs' && (
             <>
               <RichDataTable columns={runColumns} data={runs} searchPlaceholder="Search runs…" />
               {selectedRun && (
                 <section className="glass-panel rounded-2xl border border-border/50 overflow-hidden mt-6">
-                  <div className="px-5 py-4 border-b border-border/40 flex items-center justify-between">
+                  <div className="px-5 py-4 border-b border-border/40 flex items-center justify-between gap-3 flex-wrap">
                     <div>
                       <span className="font-semibold text-sm">Payroll Run Breakdown</span>
                       <span className="text-xs text-muted-foreground ml-2">({lines.length} employee lines)</span>
                     </div>
-                    <button type="button" className="text-xs text-muted-foreground hover:text-foreground font-medium" onClick={() => setSelectedRun(null)}>Close</button>
+                    <div className="flex items-center gap-3">
+                      {canCalculate && (
+                        <button
+                          type="button"
+                          disabled={saving}
+                          className="text-xs font-medium text-[#D4A017] hover:underline disabled:opacity-50"
+                          onClick={() => void onCalculate(selectedRun)}
+                        >
+                          Run illustrative calculate
+                        </button>
+                      )}
+                      <button type="button" className="text-xs text-muted-foreground hover:text-foreground font-medium" onClick={() => setSelectedRun(null)}>Close</button>
+                    </div>
                   </div>
+                  {recon && (
+                    <div className="px-5 py-3 border-b border-border/30 bg-muted/20 text-xs space-y-1">
+                      <div className="font-semibold text-sm">Hours × rate reconciliation (Phase 1 prep)</div>
+                      <div className="text-muted-foreground">
+                        OK {recon.totals?.okLines ?? 0} · Blocked {recon.totals?.blockedLines ?? 0} · Approved hours{' '}
+                        {recon.totals?.totalApprovedHours ?? 0} · Gross preview {formatMoney(recon.totals?.totalGrossPreview)}
+                      </div>
+                      {(recon.blocked || []).length > 0 && (
+                        <div className="text-rose-600">
+                          Blocked: {(recon.blocked as any[]).slice(0, 5).map((b) => `${b.employeeId}: ${b.reason}`).join(' · ')}
+                          {(recon.blocked as any[]).length > 5 ? '…' : ''}
+                        </div>
+                      )}
+                    </div>
+                  )}
                   {lines.length === 0 ? (
-                    <div className="p-6 text-sm text-muted-foreground">No lines for this run.</div>
+                    <div className="p-6 text-sm text-muted-foreground">
+                      No lines for this run yet. Use calculate after pay rates and approved payable hours are in place.
+                    </div>
                   ) : (
                     <div className="overflow-x-auto">
                       <table className="w-full text-left text-sm">
