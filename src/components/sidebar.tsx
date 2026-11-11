@@ -287,7 +287,7 @@ function ModuleNavSections({ pathname, hasRole }: NavCtx) {
       {isAnalytics && (
         <>
           <SectionHeader label="Analytics & Reporting" />
-          <Item href="/analytics/dashboard" icon={<BarChart3 size={18} />} label="Overview" active={pathname === '/analytics/dashboard'} />
+          <Item href="/analytics/dashboard" icon={<BarChart3 size={18} />} label="Sales Dashboard" active={pathname === '/analytics/dashboard'} />
           {hasRole(['ADMIN', 'SUPER_ADMIN', 'FINANCE']) && (
             <>
               <Item href="/analytics/reports" icon={<FileText size={18} />} label="Reports" active={pathname?.startsWith('/analytics/reports')} />

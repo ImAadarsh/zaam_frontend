@@ -19,7 +19,7 @@ export default function ReportsPage() {
   const [loading, setLoading] = useState(true);
   const [items, setItems] = useState<any[]>([]);
   const [showCreate, setShowCreate] = useState(false);
-  const emptyForm = { reportName: '', reportCode: '', reportCategory: 'executive', outputFormat: 'pdf', isPublic: false, description: '', dataset: '' };
+  const emptyForm = { reportName: '', reportCode: '', reportCategory: 'sales', outputFormat: 'csv', isPublic: false, description: '', dataset: 'sales_by_day' };
   const [form, setForm] = useState(emptyForm);
   const [datasets, setDatasets] = useState<Array<{ key: string; label: string; category: string; supportsDateRange: boolean }>>([]);
   const [runTarget, setRunTarget] = useState<any>(null);
@@ -328,11 +328,15 @@ export default function ReportsPage() {
                       className="w-full h-10 px-3 rounded-md border border-input bg-background/50 focus:ring-1 focus:ring-primary outline-none"
                     >
                       <option value="">Category default</option>
-                      {datasets.map((d) => (
-                        <option key={d.key} value={d.key}>{d.label} ({d.category})</option>
-                      ))}
+                      {[...datasets]
+                        .sort((a, b) => Number(b.category === 'sales') - Number(a.category === 'sales') || a.label.localeCompare(b.label))
+                        .map((d) => (
+                          <option key={d.key} value={d.key}>{d.label} ({d.category})</option>
+                        ))}
                     </select>
-                    <p className="text-xs text-muted-foreground">Runs against live data for your organization.</p>
+                    <p className="text-xs text-muted-foreground">
+                      Prefer sales datasets (sales by day, top products, orders) for the sales command center.
+                    </p>
                   </div>
 
                   <div className="space-y-2">

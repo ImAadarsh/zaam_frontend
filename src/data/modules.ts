@@ -62,7 +62,7 @@ export const modules = [
   },
   {
     slug: 'analytics', name: 'Reporting & Analytics', icon: BarChart3, color: '#0A0A0A',
-    description: 'Reports, Dashboards, Exports'
+    description: 'Sales KPIs, reports, scheduled deliveries, exports'
   },
   {
     slug: 'system', name: 'System & Config', icon: Settings, color: '#0A0A0A',

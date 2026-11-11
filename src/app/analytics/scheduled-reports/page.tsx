@@ -268,7 +268,7 @@ export default function ScheduledReportsPage() {
           <div className="flex justify-between items-center mb-6">
             <div>
               <h1 className="text-2xl font-bold">Scheduled Reports</h1>
-              <p className="text-muted-foreground text-sm">Automate recurring report generation and distribution</p>
+              <p className="text-muted-foreground text-sm">Automate sales and ops packs — weekly store/channel digests recommended</p>
             </div>
             {canCreate && (
             <button
@@ -318,9 +318,16 @@ export default function ScheduledReportsPage() {
                       className="w-full h-10 px-3 rounded-md border border-input bg-background/50 focus:ring-1 focus:ring-primary outline-none"
                     >
                       <option value="">-- Choose Report --</option>
-                      {reports.map((r: any) => (
-                        <option key={r.id} value={r.id}>{r.reportName} ({r.reportCode})</option>
-                      ))}
+                      {[...reports]
+                        .sort((a: any, b: any) =>
+                          Number(b.reportCategory === 'sales') - Number(a.reportCategory === 'sales') ||
+                          String(a.reportName || '').localeCompare(String(b.reportName || ''))
+                        )
+                        .map((r: any) => (
+                          <option key={r.id} value={r.id}>
+                            {r.reportName} ({r.reportCode}){r.reportCategory === 'sales' ? ' · sales' : ''}
+                          </option>
+                        ))}
                     </select>
                   </div>
 

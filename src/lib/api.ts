@@ -633,6 +633,8 @@ export async function createCatalogItem(payload: {
   countryOfOrigin?: string;
   taxCodeId?: string;
   status?: 'active' | 'inactive' | 'discontinued';
+  /** Sales analytics impulse SKU flag (`catalog_items.is_impulse`). */
+  isImpulse?: boolean;
 }) {
   const { data } = await axios.post(`${API_BASE}/api/catalog/items`, payload, { headers: authHeaders() });
   return data as { data: any };
@@ -663,6 +665,8 @@ export async function updateCatalogItem(id: string, payload: {
   countryOfOrigin?: string;
   taxCodeId?: string;
   status?: 'active' | 'inactive' | 'discontinued';
+  /** Sales analytics impulse SKU flag (`catalog_items.is_impulse`). */
+  isImpulse?: boolean;
 }) {
   const { data } = await axios.patch(`${API_BASE}/api/catalog/items/${id}`, payload, { headers: authHeaders() });
   return data as { data: any };
@@ -4023,8 +4027,21 @@ export async function deleteEmployee(id: string) {
 }
 
 // EMPLOYMENT CONTRACTS
+export type EmploymentContractStatus =
+  | 'draft'
+  | 'pending_approval'
+  | 'sent'
+  | 'viewed'
+  | 'signed'
+  | 'declined'
+  | 'expired'
+  | 'superseded'
+  | 'active'
+  | 'terminated';
+
 export async function listEmploymentContracts(params?: {
   employeeId?: string;
+  organizationId?: string;
   status?: string;
   page?: number;
   limit?: number;
@@ -4056,7 +4073,7 @@ export async function createEmploymentContract(payload: {
   noticePeriodDays?: number;
   contractDocumentUrl?: string;
   isCurrent?: boolean;
-  status?: 'draft' | 'active' | 'expired' | 'terminated';
+  status?: EmploymentContractStatus;
 }) {
   const { data } = await axios.post(`${API_BASE}/api/hr/employment-contracts`, payload, { headers: authHeaders() });
   return data as { data: any };
@@ -4080,7 +4097,7 @@ export async function updateEmploymentContract(id: string, payload: {
   noticePeriodDays?: number;
   contractDocumentUrl?: string;
   isCurrent?: boolean;
-  status?: 'draft' | 'active' | 'expired' | 'terminated';
+  status?: EmploymentContractStatus;
 }) {
   const { data } = await axios.patch(`${API_BASE}/api/hr/employment-contracts/${id}`, payload, { headers: authHeaders() });
   return data as { data: any };
@@ -4333,6 +4350,139 @@ export async function updatePayrollRun(id: string, payload: {
 export async function deletePayrollRun(id: string) {
   const { status } = await axios.delete(`${API_BASE}/api/hr/payroll-runs/${id}`, { headers: authHeaders() });
   return status === 204;
+}
+
+/** Illustrative PAYE/NI calc from approved hours × effective rates (not HMRC-certified). */
+export async function calculatePayrollRun(
+  id: string,
+  payload?: { createPayslips?: boolean; taxYear?: string }
+) {
+  const { data } = await axios.post(
+    `${API_BASE}/api/hr/payroll-runs/${id}/calculate`,
+    payload || {},
+    { headers: authHeaders() }
+  );
+  return data as { data: any };
+}
+
+/** Phase 1 UAT-12 reconciliation preview: approved payable hours × rate. */
+export async function getPayrollRunReconciliation(id: string) {
+  const { data } = await axios.get(`${API_BASE}/api/hr/payroll-runs/${id}/reconciliation`, {
+    headers: authHeaders(),
+  });
+  return data as { data: any };
+}
+
+/** Phase 2 payroll provider settings (manual/stub/generic_http). */
+export async function getHrPayrollProvider(params?: { organizationId?: string }) {
+  const { data } = await axios.get(`${API_BASE}/api/hr/payroll-provider${hrQuery(params || {})}`, {
+    headers: authHeaders(),
+  });
+  return data as { data: any };
+}
+
+export async function updateHrPayrollProvider(payload: {
+  organizationId?: string;
+  providerKey?: 'stub' | 'manual' | 'generic_http';
+  displayName?: string;
+  enabled?: boolean;
+  configJson?: Record<string, unknown> | null;
+  credentials?: { url?: string; apiKey?: string } | null;
+  clearCredentials?: boolean;
+  useEnvCredentials?: boolean;
+  notes?: string | null;
+}) {
+  const { data } = await axios.patch(`${API_BASE}/api/hr/payroll-provider`, payload, {
+    headers: authHeaders(),
+  });
+  return data as { data: any };
+}
+
+/** Prepare run from approved hours × rates + leave/sick flags (illustrative). */
+export async function preparePayrollRun(id: string, payload?: { createLines?: boolean }) {
+  const { data } = await axios.post(
+    `${API_BASE}/api/hr/payroll-runs/${id}/prepare`,
+    payload || {},
+    { headers: authHeaders() }
+  );
+  return data as { data: any };
+}
+
+/** Dual-control approve (preparer ≠ sole approver unless admin force). */
+export async function approvePayrollRun(id: string, payload?: { force?: boolean }) {
+  const { data } = await axios.post(
+    `${API_BASE}/api/hr/payroll-runs/${id}/approve`,
+    payload || {},
+    { headers: authHeaders() }
+  );
+  return data as { data: any };
+}
+
+/** Submit FPS/EPS — honest status only (never fabricated HMRC success). */
+export async function submitPayrollRti(id: string, payload: { type: 'FPS' | 'EPS' }) {
+  const { data } = await axios.post(
+    `${API_BASE}/api/hr/payroll-runs/${id}/submit-rti`,
+    payload,
+    { headers: authHeaders() }
+  );
+  return data as { data: any };
+}
+
+export async function listPayrollSubmissions(id: string) {
+  const { data } = await axios.get(`${API_BASE}/api/hr/payroll-runs/${id}/submissions`, {
+    headers: authHeaders(),
+  });
+  return data as { data: any[] };
+}
+
+export async function generatePayrollPaymentFile(
+  id: string,
+  payload?: { format?: 'csv' | 'aba_style' }
+) {
+  const { data } = await axios.post(
+    `${API_BASE}/api/hr/payroll-runs/${id}/payment-file`,
+    payload || {},
+    { headers: authHeaders() }
+  );
+  return data as { data: any };
+}
+
+export async function postPayrollFinance(id: string) {
+  const { data } = await axios.post(
+    `${API_BASE}/api/hr/payroll-runs/${id}/post-finance`,
+    {},
+    { headers: authHeaders() }
+  );
+  return data as { data: any };
+}
+
+export async function reversePayrollRun(
+  id: string,
+  payload: { reason: string; createAdjustmentDraft?: boolean }
+) {
+  const { data } = await axios.post(
+    `${API_BASE}/api/hr/payroll-runs/${id}/reverse`,
+    payload,
+    { headers: authHeaders() }
+  );
+  return data as { data: any };
+}
+
+export async function getPayrollPaymentReconciliation(id: string) {
+  const { data } = await axios.get(
+    `${API_BASE}/api/hr/payroll-runs/${id}/payment-reconciliation`,
+    { headers: authHeaders() }
+  );
+  return data as { data: any };
+}
+
+export async function rebuildPayrollPaymentReconciliation(id: string) {
+  const { data } = await axios.post(
+    `${API_BASE}/api/hr/payroll-runs/${id}/payment-reconciliation`,
+    {},
+    { headers: authHeaders() }
+  );
+  return data as { data: any };
 }
 
 // PAYROLL LINES
@@ -5973,6 +6123,209 @@ export type GlobalDashboardPayload = {
     { available: boolean; data?: any; error?: string }
   >;
 };
+
+// ==========================================
+// SALES ANALYTICS (/api/analytics/sales/*)
+// ==========================================
+
+export type SalesAnalyticsGrain = 'day' | 'week' | 'month';
+export type SalesImpulseFilter = 'all' | 'true' | 'false' | boolean;
+
+export type SalesAnalyticsQuery = {
+  from?: string;
+  to?: string;
+  organizationId?: string;
+  /** Prefer locationId; storeId is accepted as an alias by the API. */
+  locationId?: string | string[];
+  storeId?: string | string[];
+  channel?: string | string[];
+  categoryId?: string | string[];
+  productId?: string | string[];
+  impulse?: SalesImpulseFilter;
+  grain?: SalesAnalyticsGrain;
+  limit?: number;
+  offset?: number;
+  page?: number;
+  sort?: string;
+  order?: 'asc' | 'desc';
+  q?: string;
+};
+
+export type SalesKpiDeltas = {
+  revenueMom?: number | null;
+  revenueWow?: number | null;
+  transactionsMom?: number | null;
+  transactionsWow?: number | null;
+  unitsMom?: number | null;
+  unitsWow?: number | null;
+  aovMom?: number | null;
+  aovWow?: number | null;
+  impulseShareMom?: number | null;
+  impulseShareWow?: number | null;
+  /** Loose aliases the API may return. */
+  mom?: number | null;
+  wow?: number | null;
+  revenueChangePct?: number | null;
+  [key: string]: number | null | undefined;
+};
+
+export type SalesOverview = {
+  revenue?: number | null;
+  gmv?: number | null;
+  transactions?: number | null;
+  orders?: number | null;
+  units?: number | null;
+  aov?: number | null;
+  impulseShare?: number | null;
+  impulsePct?: number | null;
+  impulseRevenue?: number | null;
+  refunds?: number | null;
+  currency?: string;
+  range?: { from?: string; to?: string };
+  deltas?: SalesKpiDeltas | null;
+  mom?: SalesKpiDeltas | null;
+  wow?: SalesKpiDeltas | null;
+  asOf?: string;
+  [key: string]: unknown;
+};
+
+export type SalesTimeseriesPoint = {
+  period?: string;
+  date?: string;
+  label?: string;
+  revenue?: number;
+  transactions?: number;
+  orders?: number;
+  units?: number;
+  aov?: number;
+  impulseRevenue?: number;
+  impulseShare?: number;
+  [key: string]: unknown;
+};
+
+export type SalesBreakdownRow = {
+  id?: string;
+  key?: string;
+  name?: string;
+  label?: string;
+  storeId?: string;
+  locationId?: string;
+  channel?: string;
+  categoryId?: string;
+  productId?: string;
+  sku?: string;
+  revenue?: number;
+  transactions?: number;
+  orders?: number;
+  units?: number;
+  quantity?: number;
+  aov?: number;
+  impulseShare?: number;
+  share?: number;
+  [key: string]: unknown;
+};
+
+export type SalesImpulsePayload = {
+  impulseRevenue?: number;
+  nonImpulseRevenue?: number;
+  impulseUnits?: number;
+  nonImpulseUnits?: number;
+  impulseShare?: number;
+  impulsePct?: number;
+  impulseTransactions?: number;
+  nonImpulseTransactions?: number;
+  series?: SalesTimeseriesPoint[];
+  mix?: Array<{ name: string; revenue?: number; units?: number; value?: number }>;
+  [key: string]: unknown;
+};
+
+export type SalesFilterOption = { id: string; name: string; code?: string; [key: string]: unknown };
+
+export type SalesFiltersPayload = {
+  stores?: SalesFilterOption[];
+  locations?: SalesFilterOption[];
+  channels?: Array<string | SalesFilterOption>;
+  categories?: SalesFilterOption[];
+  products?: SalesFilterOption[];
+  grains?: SalesAnalyticsGrain[];
+  [key: string]: unknown;
+};
+
+function salesAnalyticsParams(params?: SalesAnalyticsQuery) {
+  if (!params) return undefined;
+  const out: Record<string, string | number | boolean> = {};
+  const setMulti = (key: string, value: string | string[] | undefined) => {
+    if (value == null || value === '') return;
+    out[key] = Array.isArray(value) ? value.filter(Boolean).join(',') : value;
+  };
+  if (params.from) out.from = params.from;
+  if (params.to) out.to = params.to;
+  if (params.organizationId) out.organizationId = params.organizationId;
+  setMulti('locationId', params.locationId);
+  setMulti('storeId', params.storeId);
+  setMulti('channel', params.channel);
+  setMulti('categoryId', params.categoryId);
+  setMulti('productId', params.productId);
+  if (params.impulse !== undefined && params.impulse !== 'all') {
+    out.impulse = params.impulse === true || params.impulse === 'true' ? 'true' : 'false';
+  }
+  if (params.grain) out.grain = params.grain;
+  if (params.limit != null) out.limit = params.limit;
+  if (params.offset != null) out.offset = params.offset;
+  if (params.page != null) out.page = params.page;
+  if (params.sort) out.sort = params.sort;
+  if (params.order) out.order = params.order;
+  if (params.q) out.q = params.q;
+  return out;
+}
+
+/** Soft GET: returns null on 404/501 so parallel dashboard loads degrade gracefully. */
+async function softSalesGet<T>(path: string, params?: SalesAnalyticsQuery): Promise<{ data: T } | null> {
+  try {
+    const { data } = await axios.get(`${API_BASE}${path}`, {
+      params: salesAnalyticsParams(params),
+      headers: authHeaders()
+    });
+    return data as { data: T };
+  } catch (e: any) {
+    const status = e?.response?.status;
+    if (status === 404 || status === 501 || status === 502 || status === 503) return null;
+    throw e;
+  }
+}
+
+export async function getSalesAnalyticsOverview(params?: SalesAnalyticsQuery) {
+  return softSalesGet<SalesOverview>('/api/analytics/sales/overview', params);
+}
+
+export async function getSalesAnalyticsTimeseries(params?: SalesAnalyticsQuery) {
+  return softSalesGet<SalesTimeseriesPoint[] | { points?: SalesTimeseriesPoint[]; series?: SalesTimeseriesPoint[] }>(
+    '/api/analytics/sales/timeseries',
+    params
+  );
+}
+
+export async function getSalesAnalyticsByStore(params?: SalesAnalyticsQuery) {
+  return softSalesGet<SalesBreakdownRow[] | { rows?: SalesBreakdownRow[] }>('/api/analytics/sales/by-store', params);
+}
+
+export async function getSalesAnalyticsByChannel(params?: SalesAnalyticsQuery) {
+  return softSalesGet<SalesBreakdownRow[] | { rows?: SalesBreakdownRow[] }>('/api/analytics/sales/by-channel', params);
+}
+
+export async function getSalesAnalyticsByProduct(params?: SalesAnalyticsQuery) {
+  return softSalesGet<
+    SalesBreakdownRow[] | { rows?: SalesBreakdownRow[]; data?: SalesBreakdownRow[]; total?: number; pagination?: any }
+  >('/api/analytics/sales/by-product', params);
+}
+
+export async function getSalesAnalyticsImpulse(params?: SalesAnalyticsQuery) {
+  return softSalesGet<SalesImpulsePayload>('/api/analytics/sales/impulse', params);
+}
+
+export async function getSalesAnalyticsFilters(params?: SalesAnalyticsQuery) {
+  return softSalesGet<SalesFiltersPayload>('/api/analytics/sales/filters', params);
+}
 export async function getB2bSettings(organizationId: string) {
   const { data } = await axios.get(`${API_BASE}/api/b2b/admin/settings`, { params: { organizationId }, headers: authHeaders() });
   return data as { data: any };
@@ -7259,6 +7612,138 @@ export async function updatePension(id: string, payload: Record<string, any>) {
   }
 }
 
+/** Phase 2 pension schemes / assessment / contribution export */
+export async function listPensionSchemes(params?: { organizationId?: string }) {
+  const { data } = await axios.get(`${API_BASE}/api/hr/pension/schemes${hrQuery(params)}`, { headers: authHeaders() });
+  return data as { data: any[] };
+}
+
+export async function createPensionScheme(payload: Record<string, any>) {
+  const { data } = await axios.post(`${API_BASE}/api/hr/pension/schemes`, payload, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+export async function updatePensionScheme(id: string, payload: Record<string, any>) {
+  const { data } = await axios.patch(`${API_BASE}/api/hr/pension/schemes/${id}`, payload, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+export async function listPensionAssessments(params?: {
+  organizationId?: string;
+  employeeId?: string;
+  outcome?: string;
+  page?: number;
+  limit?: number;
+}) {
+  const { data } = await axios.get(`${API_BASE}/api/hr/pension/assessments${hrQuery(params)}`, { headers: authHeaders() });
+  return data as { data: any[]; meta?: any };
+}
+
+export async function assessPension(payload: Record<string, any>) {
+  const { data } = await axios.post(`${API_BASE}/api/hr/pension/assess`, payload, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+export async function enrolPension(payload: Record<string, any>) {
+  const { data } = await axios.post(`${API_BASE}/api/hr/pension/enrol`, payload, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+export async function optOutPension(payload: Record<string, any>) {
+  const { data } = await axios.post(`${API_BASE}/api/hr/pension/opt-out`, payload, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+export async function listPensionContributionExports(params?: { organizationId?: string }) {
+  const { data } = await axios.get(
+    `${API_BASE}/api/hr/pension/contribution-export${hrQuery(params)}`,
+    { headers: authHeaders() }
+  );
+  return data as { data: any[] };
+}
+
+export async function createPensionContributionExport(payload: Record<string, any>) {
+  const { data } = await axios.post(`${API_BASE}/api/hr/pension/contribution-export`, payload, {
+    headers: authHeaders(),
+  });
+  return data as { data: any; meta?: any };
+}
+
+export function pensionContributionExportDownloadUrl(id: string, organizationId?: string) {
+  return `${API_BASE}/api/hr/pension/contribution-export/${id}${hrQuery({ organizationId })}`;
+}
+
+/** Phase 2 sponsor licence compliance */
+export async function getSponsorProfile(params?: { organizationId?: string }) {
+  const { data } = await axios.get(`${API_BASE}/api/hr/sponsor/profile${hrQuery(params)}`, { headers: authHeaders() });
+  return data as { data: any; meta?: any };
+}
+
+export async function updateSponsorProfile(payload: Record<string, any>) {
+  const { data } = await axios.patch(`${API_BASE}/api/hr/sponsor/profile`, payload, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+export async function listSponsorAssignments(params?: {
+  organizationId?: string;
+  employeeId?: string;
+  page?: number;
+  limit?: number;
+}) {
+  const { data } = await axios.get(`${API_BASE}/api/hr/sponsor/assignments${hrQuery(params)}`, { headers: authHeaders() });
+  return data as { data: any[]; meta?: any };
+}
+
+export async function upsertSponsorAssignment(payload: Record<string, any>) {
+  const { data } = await axios.post(`${API_BASE}/api/hr/sponsor/assignments`, payload, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+export async function listSponsorEvents(params?: {
+  organizationId?: string;
+  status?: string;
+  employeeId?: string;
+  page?: number;
+  limit?: number;
+}) {
+  const { data } = await axios.get(`${API_BASE}/api/hr/sponsor/events${hrQuery(params)}`, { headers: authHeaders() });
+  return data as { data: any[]; meta?: any };
+}
+
+export async function assignSponsorEvent(id: string, payload: { ownerUserId: string; organizationId?: string }) {
+  const { data } = await axios.post(`${API_BASE}/api/hr/sponsor/events/${id}/assign`, payload, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+export async function resolveSponsorEvent(
+  id: string,
+  payload: {
+    status: 'submitted' | 'exempt' | 'dismissed';
+    resolveReason: string;
+    smsReference?: string | null;
+    evidenceNotes?: string | null;
+    organizationId?: string;
+  }
+) {
+  const { data } = await axios.post(`${API_BASE}/api/hr/sponsor/events/${id}/resolve`, payload, { headers: authHeaders() });
+  return data as { data: any; meta?: any };
+}
+
+export async function getEmployeeSponsorPanel(employeeId: string, params?: { organizationId?: string }) {
+  const { data } = await axios.get(
+    `${API_BASE}/api/hr/sponsor/employees/${employeeId}${hrQuery(params)}`,
+    { headers: authHeaders() }
+  );
+  return data as { data: { assignment: any; events: any[] } };
+}
+
+export function hrReportExportUrl(
+  kind: 'staffing' | 'attendance' | 'leave-balances' | 'rtw-register' | 'pay-input' | 'contract-history' | 'sponsor-queue',
+  params?: { organizationId?: string; from?: string; to?: string }
+) {
+  return `${API_BASE}/api/hr/reports/export/${kind}${hrQuery(params)}`;
+}
+
 export async function listPayslips(params?: {
   employeeId?: string;
   payrollRunId?: string;
@@ -7437,6 +7922,14 @@ export async function getHrMeImmigration() {
   return data as { data: any };
 }
 
+export async function getHrMePension() {
+  const { data } = await axios.get(
+    `${API_BASE}/api/hr/me/pension`,
+    { headers: authHeaders() }
+  );
+  return data as { data: any };
+}
+
 export async function getHrMeOnboarding() {
   const { data } = await axios.get(
     `${API_BASE}/api/hr/me/onboarding`,
@@ -7462,7 +7955,19 @@ export async function getHrMeAttendance() {
   return data as { data: any[]; settings?: { autoClockOutHours: number; standardShiftHours: number; autoClockOutEnabled: boolean; gracePeriodMinutes: number } };
 }
 
-export async function clockHrMeAttendance(payload?: { action?: 'clock_in' | 'clock_out'; autoClockOut?: boolean }) {
+export async function clockHrMeAttendance(payload?: {
+  action?: 'clock_in' | 'clock_out';
+  autoClockOut?: boolean;
+  method?: 'web' | 'pin' | 'qr' | 'gps' | 'biometric_stub';
+  siteId?: string;
+  latitude?: number;
+  longitude?: number;
+  qrToken?: string;
+  pin?: string;
+  biometricTemplateRef?: string;
+  offlineSyncedAt?: string;
+  deviceInfo?: string;
+}) {
   const { data } = await axios.post(
     `${API_BASE}/api/hr/me/attendance/clock`,
     payload || {},
@@ -7570,6 +8075,742 @@ export async function updateHrDocument(id: string, payload: Record<string, any>)
 export async function deleteHrDocument(id: string) {
   const { status } = await axios.delete(`${API_BASE}/api/hr/documents/${id}`, { headers: authHeaders() });
   return status === 204;
+}
+
+// ============================================================================
+// UK HR PHASE 1 — settings, pay rates, RTW checks, e-sign, timesheets, leave policies,
+// messages, offboarding. Paths align with migration 025 / HR_API.md Phase 1.
+// ============================================================================
+
+export type HrPayBasis = 'hourly' | 'annual' | 'daily' | 'variable';
+export type HrRtwCheckMethod = 'online_share_code' | 'manual_docs' | 'dvs' | 'ecs' | 'other';
+export type HrRtwCheckOutcome = 'verified' | 'not_verified' | 'pending' | 'concern';
+export type HrTimesheetApprovalStatus = 'pending' | 'approved' | 'rejected';
+
+export type HrOrgSettings = {
+  defaultPayFrequency?: string | null;
+  holidayYearStartMonth?: number | null;
+  unpaidBreakDefaultMinutes?: number | null;
+  rtwReminderDaysJson?: number[] | string | null;
+  approvalHierarchyJson?: Record<string, unknown> | unknown[] | string | null;
+  overtimePolicyJson?: Record<string, unknown> | string | null;
+  /** Phase 3 privacy — biometric OFF by default */
+  biometricEnabled?: boolean;
+  biometricDpiaAcknowledged?: boolean;
+  gpsClockEnabled?: boolean;
+  gpsPurposeNotice?: string;
+  gpsRetentionDays?: number;
+  defaultAttendanceMethod?: 'web' | 'pin' | 'qr' | 'gps' | 'biometric_stub';
+  autoDisciplineFromAttendance?: boolean;
+  [key: string]: unknown;
+};
+
+export type HrPayRateVersion = {
+  id: string;
+  employeeId: string;
+  organizationId?: string;
+  amount: number;
+  payBasis: HrPayBasis;
+  currency?: string;
+  contractualHoursPerWeek?: number | null;
+  workingDaysJson?: unknown;
+  effectiveFrom: string;
+  effectiveTo?: string | null;
+  reason?: string | null;
+  previousAmount?: number | null;
+  supersedesId?: string | null;
+  changedBy?: string | null;
+  approvedBy?: string | null;
+  createdAt?: string;
+};
+
+export type HrRtwCheck = {
+  id: string;
+  employeeId: string;
+  checkMethod: HrRtwCheckMethod;
+  outcome: HrRtwCheckOutcome;
+  checkedAt?: string | null;
+  reviewerUserId?: string | null;
+  reviewerName?: string | null;
+  reviewer?: { id: string; name?: string | null; email?: string | null } | null;
+  evidenceDocumentIds?: string[] | null;
+  homeOfficeReference?: string | null;
+  conditions?: string | null;
+  restrictions?: string | null;
+  recheckDueDate?: string | null;
+  notes?: string | null;
+  employee?: { id: string; firstName?: string; lastName?: string; employeeNumber?: string };
+  createdAt?: string;
+};
+
+export type HrTimesheetLine = {
+  id: string;
+  employeeId: string;
+  workDate?: string;
+  rawHours?: number | null;
+  breakMinutesUnpaid?: number | null;
+  payableHours?: number | null;
+  approvalStatus?: HrTimesheetApprovalStatus;
+  approvedBy?: string | null;
+  approvedAt?: string | null;
+  rejectionReason?: string | null;
+  lockedForPayroll?: boolean;
+  notes?: string | null;
+  employee?: { id: string; firstName?: string; lastName?: string; employeeNumber?: string };
+};
+
+export type HrLeavePolicy = {
+  id: string;
+  name: string;
+  leaveType: string;
+  entitlementDays: number;
+  accrualBasis?: 'days' | 'hours' | string;
+  fullTimeHoursPerWeek?: number | null;
+  holidayYearStartMonth?: number | null;
+  carriesOver?: boolean;
+  maxCarryDays?: number | null;
+  isActive?: boolean;
+  notes?: string | null;
+};
+
+export type HrMessageThread = {
+  id: string;
+  subject?: string | null;
+  employeeId?: string | null;
+  announcementId?: string | null;
+  requiresAck?: boolean;
+  acknowledgedAt?: string | null;
+  unreadCount?: number;
+  lastMessageAt?: string | null;
+  lastBody?: string | null;
+  employee?: { id: string; firstName?: string; lastName?: string };
+  messages?: HrMessage[];
+  createdAt?: string;
+};
+
+export type HrMessage = {
+  id: string;
+  threadId: string;
+  senderUserId?: string | null;
+  body: string;
+  createdAt?: string;
+};
+
+export type HrAnnouncement = {
+  id: string;
+  title: string;
+  body: string;
+  requiresAck?: boolean;
+  createdBy?: string | null;
+  createdAt?: string;
+  acknowledgedAt?: string | null;
+};
+
+export type HrOffboardingChecklist = {
+  id: string;
+  employeeId: string;
+  itemKey?: string;
+  itemLabel: string;
+  isDone?: boolean;
+  dueDate?: string | null;
+  sortOrder?: number;
+  finalWorkingDay?: string | null;
+  employmentEndDate?: string | null;
+  finalPayDate?: string | null;
+  checklistType?: string;
+  status?: string;
+  notes?: string | null;
+  employee?: { id: string; firstName?: string; lastName?: string };
+};
+
+/** Org HR settings (pay frequency, holiday year, RTW thresholds, approval notes). */
+export async function getHrSettings(params?: { organizationId?: string }) {
+  const { data } = await axios.get(
+    `${API_BASE}/api/hr/settings${hrQuery(params)}`,
+    { headers: authHeaders() }
+  );
+  return data as { data: HrOrgSettings };
+}
+
+export async function updateHrSettings(payload: Partial<HrOrgSettings> & { organizationId?: string }) {
+  const { data } = await axios.patch(`${API_BASE}/api/hr/settings`, payload, { headers: authHeaders() });
+  return data as { data: HrOrgSettings };
+}
+
+/** Effective-dated pay rate versions — no hard-coded wage defaults. */
+export async function listPayRateVersions(params?: {
+  employeeId?: string;
+  organizationId?: string;
+  page?: number;
+  limit?: number;
+}) {
+  const { data } = await axios.get(
+    `${API_BASE}/api/hr/pay-rates${hrQuery(params)}`,
+    { headers: authHeaders() }
+  );
+  return data as { data: HrPayRateVersion[]; meta?: any };
+}
+
+export async function createPayRateVersion(payload: {
+  employeeId: string;
+  amount: number;
+  payBasis: HrPayBasis;
+  currency?: string;
+  contractualHoursPerWeek?: number | null;
+  workingDaysJson?: unknown;
+  effectiveFrom: string;
+  effectiveTo?: string | null;
+  reason?: string | null;
+  /** API field is setAsCurrent; setCurrent accepted as alias. */
+  setAsCurrent?: boolean;
+  setCurrent?: boolean;
+}) {
+  const { setCurrent, setAsCurrent, ...rest } = payload;
+  const body = {
+    ...rest,
+    setAsCurrent: setAsCurrent ?? setCurrent ?? true,
+  };
+  const { data } = await axios.post(`${API_BASE}/api/hr/pay-rates`, body, { headers: authHeaders() });
+  return data as { data: HrPayRateVersion };
+}
+
+export async function getPayRateAsOf(params: { employeeId: string; date?: string; asOf?: string }) {
+  const asOf = params.asOf || params.date;
+  try {
+    const { data } = await axios.get(
+      `${API_BASE}/api/hr/pay-rates/resolve${hrQuery({ employeeId: params.employeeId, asOf, date: asOf })}`,
+      { headers: authHeaders() }
+    );
+    return data as { data: HrPayRateVersion | null };
+  } catch (err: any) {
+    if (err?.response?.status !== 404) throw err;
+    const { data } = await axios.get(
+      `${API_BASE}/api/hr/pay-rates/as-of${hrQuery({ employeeId: params.employeeId, date: asOf })}`,
+      { headers: authHeaders() }
+    );
+    return data as { data: HrPayRateVersion | null };
+  }
+}
+
+/** Prefer createPayRateVersion({ setAsCurrent: true }). This posts a full amendment body. */
+export async function setCurrentPayRate(payload: {
+  employeeId: string;
+  amount: number;
+  payBasis: HrPayBasis;
+  currency?: string;
+  contractualHoursPerWeek?: number | null;
+  workingDaysJson?: unknown;
+  effectiveFrom: string;
+  reason?: string | null;
+}) {
+  const { data } = await axios.post(
+    `${API_BASE}/api/hr/pay-rates/set-current`,
+    { ...payload, setAsCurrent: true },
+    { headers: authHeaders() }
+  );
+  return data as { data: HrPayRateVersion };
+}
+
+/** Employer-only profile field change history. */
+export async function listEmployeeProfileHistory(
+  employeeId: string,
+  params?: { page?: number; limit?: number }
+) {
+  const { data } = await axios.get(
+    `${API_BASE}/api/hr/employees/${employeeId}/profile-history${hrQuery(params)}`,
+    { headers: authHeaders() }
+  );
+  return data as { data: any[]; meta?: any };
+}
+
+/** Formal Right to Work checks (method + outcome + reviewer — upload alone is not enough). */
+export async function listRtwChecks(params?: {
+  employeeId?: string;
+  organizationId?: string;
+  outcome?: string;
+  dueBefore?: string;
+  page?: number;
+  limit?: number;
+}) {
+  const { data } = await axios.get(
+    `${API_BASE}/api/hr/rtw-checks${hrQuery(params)}`,
+    { headers: authHeaders() }
+  );
+  return data as { data: HrRtwCheck[]; meta?: any };
+}
+
+export async function listRtwChecksDue(params?: {
+  organizationId?: string;
+  withinDays?: number;
+  page?: number;
+  limit?: number;
+}) {
+  try {
+    const { data } = await axios.get(
+      `${API_BASE}/api/hr/rtw-checks/due${hrQuery(params)}`,
+      { headers: authHeaders() }
+    );
+    return data as { data: HrRtwCheck[]; meta?: any };
+  } catch (err: any) {
+    if (err?.response?.status !== 404) throw err;
+    return listRtwChecks({
+      organizationId: params?.organizationId,
+      dueBefore: undefined,
+      page: params?.page,
+      limit: params?.limit,
+    });
+  }
+}
+
+export async function createRtwCheck(payload: {
+  employeeId: string;
+  checkMethod: HrRtwCheckMethod;
+  outcome: HrRtwCheckOutcome;
+  checkedAt?: string;
+  reviewerUserId?: string;
+  evidenceDocumentIds?: string[];
+  homeOfficeReference?: string | null;
+  /** Preferred API field */
+  conditionsRestrictions?: string | null;
+  conditions?: string | null;
+  restrictions?: string | null;
+  recheckDueDate?: string | null;
+  notes?: string | null;
+}) {
+  const { conditions, restrictions, conditionsRestrictions, ...rest } = payload;
+  const mergedConditions =
+    conditionsRestrictions ??
+    ([conditions, restrictions].filter(Boolean).join('\n') || null);
+  const body = {
+    ...rest,
+    conditionsRestrictions: mergedConditions,
+  };
+  const { data } = await axios.post(`${API_BASE}/api/hr/rtw-checks`, body, { headers: authHeaders() });
+  return data as { data: HrRtwCheck };
+}
+
+export async function updateRtwCheck(id: string, payload: Record<string, any>) {
+  const { data } = await axios.patch(`${API_BASE}/api/hr/rtw-checks/${id}`, payload, { headers: authHeaders() });
+  return data as { data: HrRtwCheck };
+}
+
+export async function deleteRtwCheck(id: string) {
+  const { status } = await axios.delete(`${API_BASE}/api/hr/rtw-checks/${id}`, { headers: authHeaders() });
+  return status === 204;
+}
+
+/** Contract e-sign workflow actions. */
+export async function sendEmploymentContract(id: string, payload?: { notes?: string }) {
+  const { data } = await axios.post(
+    `${API_BASE}/api/hr/employment-contracts/${id}/send`,
+    payload || {},
+    { headers: authHeaders() }
+  );
+  return data as { data: any };
+}
+
+export async function markEmploymentContractViewed(id: string) {
+  const { data } = await axios.post(
+    `${API_BASE}/api/hr/employment-contracts/${id}/mark-viewed`,
+    {},
+    { headers: authHeaders() }
+  );
+  return data as { data: any };
+}
+
+export async function signEmploymentContract(id: string, payload?: { signatureName?: string; notes?: string }) {
+  const { data } = await axios.post(
+    `${API_BASE}/api/hr/employment-contracts/${id}/sign`,
+    payload || {},
+    { headers: authHeaders() }
+  );
+  return data as { data: any };
+}
+
+export async function declineEmploymentContract(id: string, payload?: { reason?: string }) {
+  const { data } = await axios.post(
+    `${API_BASE}/api/hr/employment-contracts/${id}/decline`,
+    payload || {},
+    { headers: authHeaders() }
+  );
+  return data as { data: any };
+}
+
+export async function supersedeEmploymentContract(id: string, payload?: Record<string, any>) {
+  const { data } = await axios.post(
+    `${API_BASE}/api/hr/employment-contracts/${id}/supersede`,
+    payload || {},
+    { headers: authHeaders() }
+  );
+  return data as { data: any };
+}
+
+/**
+ * Payable timesheet lines (actual/raw hours vs payable after unpaid break).
+ * Phase 1 uses extended /time-entries; /timesheet-lines alias tried first.
+ */
+export async function listTimesheetLines(params?: {
+  employeeId?: string;
+  organizationId?: string;
+  approvalStatus?: HrTimesheetApprovalStatus | string;
+  page?: number;
+  limit?: number;
+}) {
+  const normalize = (rows: any[]): HrTimesheetLine[] =>
+    (rows || []).map((r: any) => ({
+      id: r.id,
+      employeeId: r.employeeId || r.employee?.id,
+      workDate: r.workDate || r.date || (r.clockIn ? String(r.clockIn).slice(0, 10) : undefined),
+      rawHours: r.rawHours ?? r.hoursWorked ?? r.totalHours ?? r.hours,
+      breakMinutesUnpaid: r.breakMinutesUnpaid ?? r.breakMinutes ?? null,
+      payableHours: r.payableHours ?? r.rawHours ?? r.hoursWorked ?? r.totalHours ?? r.hours,
+      approvalStatus: r.approvalStatus || r.status,
+      approvedBy: r.approvedBy,
+      approvedAt: r.approvedAt,
+      rejectionReason: r.rejectionReason,
+      lockedForPayroll: r.lockedForPayroll,
+      notes: r.notes,
+      employee: r.employee,
+    }));
+
+  try {
+    const { data } = await axios.get(
+      `${API_BASE}/api/hr/timesheet-lines${hrQuery(params)}`,
+      { headers: authHeaders() }
+    );
+    return { data: normalize(data?.data || []), meta: data?.meta };
+  } catch (err: any) {
+    if (err?.response?.status !== 404) throw err;
+    const { data } = await axios.get(
+      `${API_BASE}/api/hr/time-entries${hrQuery({
+        employeeId: params?.employeeId,
+        approvalStatus: params?.approvalStatus,
+        status: params?.approvalStatus,
+        page: params?.page,
+        limit: params?.limit,
+      })}`,
+      { headers: authHeaders() }
+    );
+    let rows = normalize(data?.data || []);
+    if (params?.approvalStatus) {
+      const want = String(params.approvalStatus).toLowerCase();
+      rows = rows.filter((r) => String(r.approvalStatus || '').toLowerCase() === want);
+    }
+    return { data: rows, meta: data?.meta };
+  }
+}
+
+export async function approveTimesheetLine(id: string, payload?: { notes?: string }) {
+  try {
+    const { data } = await axios.post(
+      `${API_BASE}/api/hr/time-entries/${id}/approve`,
+      payload || {},
+      { headers: authHeaders() }
+    );
+    return data as { data: HrTimesheetLine };
+  } catch (err: any) {
+    if (err?.response?.status !== 404) throw err;
+    const { data } = await axios.post(
+      `${API_BASE}/api/hr/timesheet-lines/${id}/approve`,
+      payload || {},
+      { headers: authHeaders() }
+    );
+    return data as { data: HrTimesheetLine };
+  }
+}
+
+export async function rejectTimesheetLine(id: string, payload?: { rejectionReason?: string; notes?: string }) {
+  try {
+    const { data } = await axios.post(
+      `${API_BASE}/api/hr/time-entries/${id}/reject`,
+      payload || {},
+      { headers: authHeaders() }
+    );
+    return data as { data: HrTimesheetLine };
+  } catch (err: any) {
+    if (err?.response?.status !== 404) throw err;
+    const { data } = await axios.post(
+      `${API_BASE}/api/hr/timesheet-lines/${id}/reject`,
+      payload || {},
+      { headers: authHeaders() }
+    );
+    return data as { data: HrTimesheetLine };
+  }
+}
+
+/** Leave policies (entitlement, accrual basis, full-time hours for pro-rating). */
+export async function listLeavePolicies(params?: {
+  organizationId?: string;
+  isActive?: boolean;
+  page?: number;
+  limit?: number;
+}) {
+  const { data } = await axios.get(
+    `${API_BASE}/api/hr/leave-policies${hrQuery(params)}`,
+    { headers: authHeaders() }
+  );
+  return data as { data: HrLeavePolicy[]; meta?: any };
+}
+
+export async function createLeavePolicy(payload: {
+  name: string;
+  leaveType: string;
+  entitlementDays: number;
+  accrualBasis?: 'days' | 'hours';
+  fullTimeHoursPerWeek?: number | null;
+  holidayYearStartMonth?: number | null;
+  carriesOver?: boolean;
+  maxCarryDays?: number | null;
+  isActive?: boolean;
+  notes?: string | null;
+  organizationId?: string;
+}) {
+  const { data } = await axios.post(`${API_BASE}/api/hr/leave-policies`, payload, { headers: authHeaders() });
+  return data as { data: HrLeavePolicy };
+}
+
+export async function updateLeavePolicy(id: string, payload: Partial<HrLeavePolicy>) {
+  const { data } = await axios.patch(`${API_BASE}/api/hr/leave-policies/${id}`, payload, { headers: authHeaders() });
+  return data as { data: HrLeavePolicy };
+}
+
+export async function deleteLeavePolicy(id: string) {
+  const { status } = await axios.delete(`${API_BASE}/api/hr/leave-policies/${id}`, { headers: authHeaders() });
+  return status === 204;
+}
+
+/** Staff communications hub (`/message-threads`, `/announcements`). */
+export async function listHrMessageThreads(params?: {
+  employeeId?: string;
+  organizationId?: string;
+  page?: number;
+  limit?: number;
+}) {
+  try {
+    const { data } = await axios.get(
+      `${API_BASE}/api/hr/message-threads${hrQuery(params)}`,
+      { headers: authHeaders() }
+    );
+    return data as { data: HrMessageThread[]; meta?: any };
+  } catch (err: any) {
+    if (err?.response?.status !== 404) throw err;
+    const { data } = await axios.get(
+      `${API_BASE}/api/hr/messages/threads${hrQuery(params)}`,
+      { headers: authHeaders() }
+    );
+    return data as { data: HrMessageThread[]; meta?: any };
+  }
+}
+
+export async function getHrMessageThread(id: string) {
+  try {
+    const { data } = await axios.get(`${API_BASE}/api/hr/message-threads/${id}`, { headers: authHeaders() });
+    return data as { data: HrMessageThread };
+  } catch (err: any) {
+    if (err?.response?.status !== 404) throw err;
+    const { data } = await axios.get(`${API_BASE}/api/hr/messages/threads/${id}`, { headers: authHeaders() });
+    return data as { data: HrMessageThread };
+  }
+}
+
+export async function createHrMessageThread(payload: {
+  subject: string;
+  employeeId?: string;
+  body: string;
+  organizationId?: string;
+}) {
+  try {
+    const { data } = await axios.post(
+      `${API_BASE}/api/hr/message-threads`,
+      payload,
+      { headers: authHeaders() }
+    );
+    return data as { data: HrMessageThread };
+  } catch (err: any) {
+    if (err?.response?.status !== 404) throw err;
+    const { data } = await axios.post(
+      `${API_BASE}/api/hr/messages/threads`,
+      payload,
+      { headers: authHeaders() }
+    );
+    return data as { data: HrMessageThread };
+  }
+}
+
+export async function postHrMessage(threadId: string, payload: { body: string }) {
+  try {
+    const { data } = await axios.post(
+      `${API_BASE}/api/hr/message-threads/${threadId}/messages`,
+      payload,
+      { headers: authHeaders() }
+    );
+    return data as { data: HrMessage };
+  } catch (err: any) {
+    if (err?.response?.status !== 404) throw err;
+    const { data } = await axios.post(
+      `${API_BASE}/api/hr/messages/threads/${threadId}/messages`,
+      payload,
+      { headers: authHeaders() }
+    );
+    return data as { data: HrMessage };
+  }
+}
+
+export async function createHrAnnouncement(payload: {
+  title: string;
+  body: string;
+  requiresAck?: boolean;
+  organizationId?: string;
+}) {
+  const { data } = await axios.post(`${API_BASE}/api/hr/announcements`, payload, { headers: authHeaders() });
+  return data as { data: HrAnnouncement };
+}
+
+export async function listHrAnnouncements(params?: { organizationId?: string; page?: number; limit?: number }) {
+  const { data } = await axios.get(
+    `${API_BASE}/api/hr/announcements${hrQuery(params)}`,
+    { headers: authHeaders() }
+  );
+  return data as { data: HrAnnouncement[]; meta?: any };
+}
+
+export async function acknowledgeHrAnnouncement(id: string) {
+  try {
+    const { data } = await axios.post(
+      `${API_BASE}/api/hr/me/announcements/${id}/ack`,
+      {},
+      { headers: authHeaders() }
+    );
+    return data as { data: HrAnnouncement };
+  } catch (err: any) {
+    if (err?.response?.status !== 404) throw err;
+    const { data } = await axios.post(
+      `${API_BASE}/api/hr/announcements/${id}/ack`,
+      {},
+      { headers: authHeaders() }
+    );
+    return data as { data: HrAnnouncement };
+  }
+}
+
+export async function listHrMeMessages(params?: { page?: number; limit?: number }) {
+  const { data } = await axios.get(
+    `${API_BASE}/api/hr/me/messages${hrQuery(params)}`,
+    { headers: authHeaders() }
+  );
+  // API may return `{ data: HrMessageThread[] }` or `{ data: { threads, announcements } }`
+  const payload = data?.data;
+  if (Array.isArray(payload)) {
+    return { data: payload as HrMessageThread[], announcements: (data as any)?.announcements as HrAnnouncement[] | undefined };
+  }
+  return {
+    data: (payload?.threads || []) as HrMessageThread[],
+    announcements: (payload?.announcements || []) as HrAnnouncement[],
+    meta: data?.meta,
+  };
+}
+
+export async function listHrMeContracts(params?: { page?: number; limit?: number; status?: string }) {
+  try {
+    const { data } = await axios.get(
+      `${API_BASE}/api/hr/me/contracts${hrQuery(params)}`,
+      { headers: authHeaders() }
+    );
+    return data as { data: any[]; meta?: any };
+  } catch (err: any) {
+    if (err?.response?.status !== 404) throw err;
+    return { data: [] as any[] };
+  }
+}
+
+export async function signHrMeContract(id: string, payload?: { signatureName?: string; notes?: string }) {
+  // Self-service only — never fall back to staff `/employment-contracts/:id/sign` (403 for employees).
+  const { data } = await axios.post(
+    `${API_BASE}/api/hr/me/contracts/${id}/sign`,
+    payload || {},
+    { headers: authHeaders() }
+  );
+  return data as { data: any };
+}
+
+export async function declineHrMeContract(id: string, payload?: { reason?: string }) {
+  // Self-service only — never fall back to staff decline path.
+  const { data } = await axios.post(
+    `${API_BASE}/api/hr/me/contracts/${id}/decline`,
+    payload || {},
+    { headers: authHeaders() }
+  );
+  return data as { data: any };
+}
+
+/** Complete all offboarding tasks for the case linked to this checklist item. */
+export async function completeOffboardingChecklist(id: string, payload?: { notes?: string }) {
+  const { data } = await axios.post(
+    `${API_BASE}/api/hr/offboarding/${id}/complete`,
+    payload || {},
+    { headers: authHeaders() }
+  );
+  return data as { data: HrOffboardingChecklist[]; employee?: any };
+}
+
+/** Offboarding checklists. */
+export async function startEmployeeOffboarding(
+  employeeId: string,
+  payload?: {
+    finalWorkingDay?: string;
+    employmentEndDate?: string;
+    finalPayDate?: string;
+    notes?: string;
+  }
+) {
+  const { data } = await axios.post(
+    `${API_BASE}/api/hr/employees/${employeeId}/offboard`,
+    payload || {},
+    { headers: authHeaders() }
+  );
+  return data as { data: HrOffboardingChecklist[] | HrOffboardingChecklist };
+}
+
+export async function listOffboardingChecklists(params?: {
+  employeeId?: string;
+  organizationId?: string;
+  status?: string;
+  page?: number;
+  limit?: number;
+}) {
+  try {
+    const { data } = await axios.get(
+      `${API_BASE}/api/hr/offboarding${hrQuery(params)}`,
+      { headers: authHeaders() }
+    );
+    return data as { data: HrOffboardingChecklist[]; meta?: any };
+  } catch (err: any) {
+    if (err?.response?.status !== 404) throw err;
+    const { data } = await axios.get(
+      `${API_BASE}/api/hr/onboarding${hrQuery({ ...params, checklistType: 'offboarding' })}`,
+      { headers: authHeaders() }
+    );
+    return data as { data: HrOffboardingChecklist[]; meta?: any };
+  }
+}
+
+export async function updateOffboardingChecklist(id: string, payload: { isDone?: boolean; status?: string; notes?: string }) {
+  try {
+    const { data } = await axios.patch(
+      `${API_BASE}/api/hr/offboarding/${id}`,
+      payload,
+      { headers: authHeaders() }
+    );
+    return data as { data: HrOffboardingChecklist };
+  } catch (err: any) {
+    if (err?.response?.status !== 404) throw err;
+    const { data } = await axios.patch(
+      `${API_BASE}/api/hr/onboarding/${id}`,
+      payload,
+      { headers: authHeaders() }
+    );
+    return data as { data: HrOffboardingChecklist };
+  }
 }
 
 /** Soft-deletes an organization (SUPER_ADMIN). `confirmName` must equal the organization name. */
@@ -7781,4 +9022,226 @@ export async function listAllComplianceAlerts(params: { organizationId?: string;
     if (!rows.length || all.length >= Number(data?.meta?.total ?? all.length)) break;
   }
   return { data: all };
+}
+
+// ——— UK HR Phase 3: sites / training / ER cases / performance / incidents ———
+
+export async function listHrWorkSites(params?: { organizationId?: string; active?: boolean; page?: number; limit?: number }) {
+  const { data } = await axios.get(`${API_BASE}/api/hr/work-sites${hrQuery(params)}`, { headers: authHeaders() });
+  return data as { data: any[]; meta?: any };
+}
+
+export async function createHrWorkSite(payload: Record<string, any>) {
+  const { data } = await axios.post(`${API_BASE}/api/hr/work-sites`, payload, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+export async function updateHrWorkSite(id: string, payload: Record<string, any>) {
+  const { data } = await axios.patch(`${API_BASE}/api/hr/work-sites/${id}`, payload, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+export async function deleteHrWorkSite(id: string) {
+  const { status } = await axios.delete(`${API_BASE}/api/hr/work-sites/${id}`, { headers: authHeaders() });
+  return status === 204;
+}
+
+export async function generateHrWorkSiteQr(id: string, payload?: { rotateSecret?: boolean; ttlSeconds?: number }) {
+  const { data } = await axios.post(`${API_BASE}/api/hr/work-sites/${id}/qr`, payload || {}, { headers: authHeaders() });
+  return data as { data: { siteId: string; siteName: string; token: string; ttlSeconds: number; expiresAt: string; qrPayload: string } };
+}
+
+export async function getHrMeAttendancePin() {
+  const { data } = await axios.get(`${API_BASE}/api/hr/me/attendance/pin`, { headers: authHeaders() });
+  return data as { data: { hasPin: boolean; pinUpdatedAt?: string | null } };
+}
+
+export async function setHrMeAttendancePin(pin: string) {
+  const { data } = await axios.post(`${API_BASE}/api/hr/me/attendance/pin`, { pin }, { headers: authHeaders() });
+  return data as { data: { hasPin: boolean } };
+}
+
+export async function clearHrMeAttendancePin() {
+  const { data } = await axios.delete(`${API_BASE}/api/hr/me/attendance/pin`, { headers: authHeaders() });
+  return data as { data: { hasPin: boolean } };
+}
+
+export async function resetEmployeeAttendancePin(employeeId: string, payload?: { pin?: string; clear?: boolean }) {
+  const { data } = await axios.post(
+    `${API_BASE}/api/hr/employees/${employeeId}/attendance-pin/reset`,
+    payload || { clear: true },
+    { headers: authHeaders() }
+  );
+  return data as { data: any };
+}
+
+export async function listHrMeWorkSites() {
+  const { data } = await axios.get(`${API_BASE}/api/hr/me/work-sites`, { headers: authHeaders() });
+  return data as { data: any[] };
+}
+
+export async function listHrTrainingCourses(params?: { organizationId?: string }) {
+  const { data } = await axios.get(`${API_BASE}/api/hr/training/courses${hrQuery(params)}`, { headers: authHeaders() });
+  return data as { data: any[] };
+}
+
+export async function createHrTrainingCourse(payload: Record<string, any>) {
+  const { data } = await axios.post(`${API_BASE}/api/hr/training/courses`, payload, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+/** Idempotent UK starter courses (Food Hygiene, Fire Safety, GDPR, …). */
+export async function seedHrTrainingCourseDefaults(payload?: { organizationId?: string }) {
+  const { data } = await axios.post(`${API_BASE}/api/hr/training/courses/seed-defaults`, payload || {}, {
+    headers: authHeaders(),
+  });
+  return data as { data: { created: number; total: number; courses: any[] } };
+}
+
+export async function updateHrTrainingCourse(id: string, payload: Record<string, any>) {
+  const { data } = await axios.patch(`${API_BASE}/api/hr/training/courses/${id}`, payload, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+export async function listHrTrainingRecords(params?: {
+  organizationId?: string;
+  employeeId?: string;
+  expiringWithinDays?: number;
+  page?: number;
+  limit?: number;
+}) {
+  const { data } = await axios.get(`${API_BASE}/api/hr/training/records${hrQuery(params)}`, { headers: authHeaders() });
+  return data as { data: any[]; meta?: any };
+}
+
+export async function createHrTrainingRecord(payload: Record<string, any>) {
+  const { data } = await axios.post(`${API_BASE}/api/hr/training/records`, payload, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+export async function updateHrTrainingRecord(id: string, payload: Record<string, any>) {
+  const { data } = await axios.patch(`${API_BASE}/api/hr/training/records/${id}`, payload, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+export async function syncHrTrainingExpiry(payload?: { withinDays?: number; organizationId?: string }) {
+  const { data } = await axios.post(`${API_BASE}/api/hr/training/sync-expiry`, payload || {}, { headers: authHeaders() });
+  return data as { data: { alertsCreated: number; tasksCreated: number; expiredMarked: number } };
+}
+
+export async function listHrMeTraining() {
+  const { data } = await axios.get(`${API_BASE}/api/hr/me/training`, { headers: authHeaders() });
+  return data as { data: any[] };
+}
+
+export async function listHrErCases(params?: {
+  organizationId?: string;
+  employeeId?: string;
+  status?: string;
+  caseType?: string;
+  page?: number;
+  limit?: number;
+}) {
+  const { data } = await axios.get(`${API_BASE}/api/hr/cases${hrQuery(params)}`, { headers: authHeaders() });
+  return data as { data: any[]; meta?: any };
+}
+
+export async function getHrErCase(id: string) {
+  const { data } = await axios.get(`${API_BASE}/api/hr/cases/${id}`, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+export async function createHrErCase(payload: Record<string, any>) {
+  const { data } = await axios.post(`${API_BASE}/api/hr/cases`, payload, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+export async function updateHrErCase(id: string, payload: Record<string, any>) {
+  const { data } = await axios.patch(`${API_BASE}/api/hr/cases/${id}`, payload, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+export async function addHrErCaseEvent(id: string, payload: { body: string; eventType?: string; isRestricted?: boolean }) {
+  const { data } = await axios.post(`${API_BASE}/api/hr/cases/${id}/events`, payload, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+export async function listHrKpiCycles(params?: { organizationId?: string }) {
+  const { data } = await axios.get(`${API_BASE}/api/hr/kpi-cycles${hrQuery(params)}`, { headers: authHeaders() });
+  return data as { data: any[] };
+}
+
+export async function createHrKpiCycle(payload: Record<string, any>) {
+  const { data } = await axios.post(`${API_BASE}/api/hr/kpi-cycles`, payload, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+export async function updateHrKpiCycle(id: string, payload: Record<string, any>) {
+  const { data } = await axios.patch(`${API_BASE}/api/hr/kpi-cycles/${id}`, payload, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+export async function listHrPerformanceReviews(params?: {
+  organizationId?: string;
+  employeeId?: string;
+  cycleId?: string;
+  page?: number;
+  limit?: number;
+}) {
+  const { data } = await axios.get(`${API_BASE}/api/hr/performance-reviews${hrQuery(params)}`, { headers: authHeaders() });
+  return data as { data: any[]; meta?: any };
+}
+
+export async function createHrPerformanceReview(payload: Record<string, any>) {
+  const { data } = await axios.post(`${API_BASE}/api/hr/performance-reviews`, payload, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+export async function updateHrPerformanceReview(id: string, payload: Record<string, any>) {
+  const { data } = await axios.patch(`${API_BASE}/api/hr/performance-reviews/${id}`, payload, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+export async function shareHrPerformanceReview(id: string, payload?: { employeeVisibleSummary?: string }) {
+  const { data } = await axios.post(`${API_BASE}/api/hr/performance-reviews/${id}/share`, payload || {}, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+export async function listHrMePerformanceReviews() {
+  const { data } = await axios.get(`${API_BASE}/api/hr/me/performance-reviews`, { headers: authHeaders() });
+  return data as { data: any[] };
+}
+
+export async function acknowledgeHrMePerformanceReview(id: string, payload?: { comment?: string }) {
+  const { data } = await axios.post(
+    `${API_BASE}/api/hr/me/performance-reviews/${id}/acknowledge`,
+    payload || {},
+    { headers: authHeaders() }
+  );
+  return data as { data: any };
+}
+
+export async function listHrMeKpiRecords() {
+  const { data } = await axios.get(`${API_BASE}/api/hr/me/kpi-records`, { headers: authHeaders() });
+  return data as { data: any[] };
+}
+
+export async function setKpiRecordVisibility(id: string, payload: { employeeVisible?: boolean; cycleId?: string | null }) {
+  const { data } = await axios.post(`${API_BASE}/api/hr/kpi-records/${id}/visibility`, payload, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+export async function listHrIncidents(params?: { organizationId?: string; status?: string; page?: number; limit?: number }) {
+  const { data } = await axios.get(`${API_BASE}/api/hr/incidents${hrQuery(params)}`, { headers: authHeaders() });
+  return data as { data: any[]; meta?: any };
+}
+
+export async function createHrIncident(payload: Record<string, any>) {
+  const { data } = await axios.post(`${API_BASE}/api/hr/incidents`, payload, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+export async function updateHrIncident(id: string, payload: Record<string, any>) {
+  const { data } = await axios.patch(`${API_BASE}/api/hr/incidents/${id}`, payload, { headers: authHeaders() });
+  return data as { data: any };
 }

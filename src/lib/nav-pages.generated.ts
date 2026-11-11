@@ -963,7 +963,7 @@ export const NAV_MODULES: NavModule[] = [
       {
         "key": "analytics.dashboard",
         "path": "/analytics/dashboard",
-        "label": "Overview",
+        "label": "Sales Dashboard",
         "roles": [
           "ADMIN",
           "SUPER_ADMIN",

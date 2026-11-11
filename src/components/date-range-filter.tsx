@@ -3,13 +3,14 @@
 import React from 'react';
 
 export type DateRange = { from: string; to: string; preset: DatePreset };
-export type DatePreset = 'today' | '7d' | '30d' | 'mtd' | '90d' | 'ytd' | '12m' | 'custom';
+export type DatePreset = 'today' | '7d' | '30d' | 'mtd' | 'qtd' | '90d' | 'ytd' | '12m' | 'custom';
 
 const PRESETS: { id: Exclude<DatePreset, 'custom'>; label: string }[] = [
   { id: 'today', label: 'Today' },
   { id: '7d', label: '7 days' },
   { id: '30d', label: '30 days' },
   { id: 'mtd', label: 'MTD' },
+  { id: 'qtd', label: 'QTD' },
   { id: '90d', label: '90 days' },
   { id: 'ytd', label: 'Year to date' },
   { id: '12m', label: '12 months' },
@@ -21,6 +22,14 @@ export function rangeForPreset(preset: Exclude<DatePreset, 'custom'>, now = new 
   const to = iso(now);
   if (preset === 'today') return { from: to, to, preset };
   if (preset === 'mtd') return { from: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`, to, preset };
+  if (preset === 'qtd') {
+    const qStartMonth = Math.floor(now.getMonth() / 3) * 3;
+    return {
+      from: `${now.getFullYear()}-${String(qStartMonth + 1).padStart(2, '0')}-01`,
+      to,
+      preset
+    };
+  }
   if (preset === 'ytd') return { from: `${now.getFullYear()}-01-01`, to, preset };
   const start = new Date(now);
   if (preset === '12m') start.setFullYear(start.getFullYear() - 1);

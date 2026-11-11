@@ -64,6 +64,8 @@ type CatalogItem = {
   hsCode?: string | null;
   countryOfOrigin?: string | null;
   status: 'active' | 'inactive' | 'discontinued';
+  /** Sales analytics: counts toward impulse mix when true. */
+  isImpulse?: boolean;
   createdAt?: string;
   taxCode?: { id: string; code: string; name: string; rate: number } | null;
   organization?: { id: string; name: string };
@@ -122,6 +124,7 @@ type ProductForm = {
   hsCode: string;
   countryOfOrigin: string;
   status: 'active' | 'inactive' | 'discontinued';
+  isImpulse: boolean;
 };
 
 const emptyForm: ProductForm = {
@@ -144,7 +147,8 @@ const emptyForm: ProductForm = {
   remarks: '',
   hsCode: '',
   countryOfOrigin: '',
-  status: 'active'
+  status: 'active',
+  isImpulse: false
 };
 
 type WarehouseOption = {
@@ -180,7 +184,8 @@ function formFromItem(item: CatalogItem): ProductForm {
     remarks: str(item.remarks),
     hsCode: str(item.hsCode),
     countryOfOrigin: str(item.countryOfOrigin),
-    status: item.status
+    status: item.status,
+    isImpulse: Boolean(item.isImpulse)
   };
 }
 
@@ -404,6 +409,22 @@ function ProductFields({
               <option value="discontinued">Discontinued</option>
             </select>
           </label>
+          <div className="col-span-2 rounded-md border border-border bg-muted/30 px-3 py-3">
+            <label className="flex items-start gap-3 cursor-pointer">
+              <input
+                type="checkbox"
+                className="mt-1 h-4 w-4 accent-[#D4A017]"
+                checked={value.isImpulse}
+                onChange={(e) => set({ isImpulse: e.target.checked })}
+              />
+              <span className="text-sm">
+                <span className="font-medium">Impulse product</span>
+                <span className="mt-0.5 block text-xs text-muted-foreground">
+                  Marks this SKU for Sales Analytics impulse mix (checkout add-ons, confectionery, etc.).
+                </span>
+              </span>
+            </label>
+          </div>
           <label className="text-sm col-span-2">
             Product name <span className="text-destructive">*</span>
             <input
@@ -807,7 +828,8 @@ export default function CatalogItemsPage() {
         if (raw) return raw;
         return original && original.countryOfOrigin.trim() ? '' : undefined;
       })(),
-      status: f.status
+      status: f.status,
+      isImpulse: f.isImpulse
     };
   }
 
@@ -1017,8 +1039,13 @@ export default function CatalogItemsPage() {
         accessorKey: 'name',
         header: 'Name',
         cell: ({ row }) => (
-          <span className="font-medium block max-w-[240px] truncate" title={row.original.name}>
-            {row.original.name}
+          <span className="flex items-center gap-2 max-w-[280px]" title={row.original.name}>
+            <span className="font-medium truncate">{row.original.name}</span>
+            {row.original.isImpulse ? (
+              <span className="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-900">
+                Impulse
+              </span>
+            ) : null}
           </span>
         )
       },
@@ -1034,6 +1061,17 @@ export default function CatalogItemsPage() {
           };
           return <span className={`px-2 py-1 rounded text-xs font-medium ${colors[status]}`}>{status}</span>;
         }
+      },
+      {
+        id: 'isImpulse',
+        accessorFn: (row) => (row.isImpulse ? 'Yes' : 'No'),
+        header: 'Impulse',
+        cell: ({ row }) =>
+          row.original.isImpulse ? (
+            <span className="rounded bg-amber-100 px-2 py-1 text-xs font-medium text-amber-900">Yes</span>
+          ) : (
+            <span className="text-xs text-muted-foreground">No</span>
+          )
       },
       { accessorKey: 'category', header: 'Category', cell: ({ row }) => row.original.category || '—' },
       { accessorKey: 'subCategory', header: 'Sub-Category', cell: ({ row }) => row.original.subCategory || '—' },
@@ -1139,12 +1177,13 @@ export default function CatalogItemsPage() {
     [canUpdate, canDelete]
   );
 
-  // Default: SKU, Name, Status, Category, Brand, Total Qty (+ Actions). Listed extras toggle-only.
+  // Default: SKU, Name, Status, Impulse, Category, Brand, Total Qty (+ Actions). Listed extras toggle-only.
   const defaultColumnVisibility = useMemo(
     () => ({
       sku: true,
       name: true,
       status: true,
+      isImpulse: true,
       category: true,
       brand: true,
       totalQuantity: true,
@@ -1202,11 +1241,12 @@ export default function CatalogItemsPage() {
                   type="button"
                   className="btn btn-outline inline-flex items-center gap-2"
                   onClick={() => {
-                    const cols = ['SKU', 'Name', 'Status', 'Category', 'Brand', 'Manufacturer', 'Currency', 'Total Qty'];
+                    const cols = ['SKU', 'Name', 'Status', 'Impulse', 'Category', 'Brand', 'Manufacturer', 'Currency', 'Total Qty'];
                     const rows = items.map((it) => [
                       it.sku,
                       it.name,
                       it.status,
+                      it.isImpulse ? 'Yes' : 'No',
                       it.category || '',
                       it.brand || '',
                       it.manufacturer || '',
