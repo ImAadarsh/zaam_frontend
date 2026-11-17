@@ -630,7 +630,9 @@ export async function createCatalogItem(payload: {
   leadTimeDays?: number;
   remarks?: string;
   hsCode?: string;
-  countryOfOrigin?: string;
+  countryOfOriginId?: string | null;
+  /** Legacy code fallback — prefer countryOfOriginId. */
+  countryOfOrigin?: string | null;
   taxCodeId?: string;
   status?: 'active' | 'inactive' | 'discontinued';
   /** Sales analytics impulse SKU flag (`catalog_items.is_impulse`). */
@@ -662,7 +664,8 @@ export async function updateCatalogItem(id: string, payload: {
   leadTimeDays?: number;
   remarks?: string;
   hsCode?: string;
-  countryOfOrigin?: string;
+  countryOfOriginId?: string | null;
+  countryOfOrigin?: string | null;
   taxCodeId?: string;
   status?: 'active' | 'inactive' | 'discontinued';
   /** Sales analytics impulse SKU flag (`catalog_items.is_impulse`). */
@@ -898,6 +901,37 @@ export async function updateTaxCode(id: string, payload: {
 export async function deleteTaxCode(id: string) {
   const { status } = await axios.delete(`${API_BASE}/api/catalog/tax-codes/${id}`, { headers: authHeaders() });
   return status === 204;
+}
+
+// COUNTRIES (global ISO + custom master for Country of Origin)
+export type CatalogCountry = {
+  id: string;
+  code: string;
+  name: string;
+  isCustom?: boolean;
+  status: 'active' | 'inactive';
+};
+
+export async function listCountries(params?: { status?: string; q?: string }) {
+  const queryParams = new URLSearchParams();
+  if (params?.status) queryParams.append('status', params.status);
+  if (params?.q) queryParams.append('q', params.q);
+  const query = queryParams.toString() ? `?${queryParams.toString()}` : '';
+  const { data } = await axios.get(`${API_BASE}/api/catalog/countries${query}`, { headers: authHeaders() });
+  return data as { data: CatalogCountry[]; meta?: { count?: number } };
+}
+
+export async function createCountry(payload: { code: string; name: string; status?: 'active' | 'inactive' }) {
+  const { data } = await axios.post(`${API_BASE}/api/catalog/countries`, payload, { headers: authHeaders() });
+  return data as { data: CatalogCountry; restored?: boolean };
+}
+
+export async function updateCountry(
+  id: string,
+  payload: { code?: string; name?: string; status?: 'active' | 'inactive' }
+) {
+  const { data } = await axios.patch(`${API_BASE}/api/catalog/countries/${id}`, payload, { headers: authHeaders() });
+  return data as { data: CatalogCountry };
 }
 
 // CATALOG CLASSIFICATIONS (org-scoped category / sub_category / brand / uom / pack_size)

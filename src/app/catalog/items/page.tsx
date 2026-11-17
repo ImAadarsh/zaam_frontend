@@ -19,9 +19,12 @@ import {
   deleteProductMedia,
   listClassifications,
   createClassification,
+  listCountries,
+  createCountry,
   listVariants,
   type CatalogClassification,
-  type CatalogClassificationType
+  type CatalogClassificationType,
+  type CatalogCountry
 } from '@/lib/api';
 import { toast } from 'sonner';
 import { RichDataTable } from '@/components/rich-data-table';
@@ -62,7 +65,9 @@ type CatalogItem = {
   leadTimeDays?: number | null;
   remarks?: string | null;
   hsCode?: string | null;
+  countryOfOriginId?: string | null;
   countryOfOrigin?: string | null;
+  countryOfOriginName?: string | null;
   status: 'active' | 'inactive' | 'discontinued';
   /** Sales analytics: counts toward impulse mix when true. */
   isImpulse?: boolean;
@@ -122,7 +127,7 @@ type ProductForm = {
   leadTimeDays: string;
   remarks: string;
   hsCode: string;
-  countryOfOrigin: string;
+  countryOfOriginId: string;
   status: 'active' | 'inactive' | 'discontinued';
   isImpulse: boolean;
 };
@@ -146,7 +151,7 @@ const emptyForm: ProductForm = {
   leadTimeDays: '',
   remarks: '',
   hsCode: '',
-  countryOfOrigin: '',
+  countryOfOriginId: '',
   status: 'active',
   isImpulse: false
 };
@@ -183,7 +188,7 @@ function formFromItem(item: CatalogItem): ProductForm {
     leadTimeDays: numStr(item.leadTimeDays),
     remarks: str(item.remarks),
     hsCode: str(item.hsCode),
-    countryOfOrigin: str(item.countryOfOrigin),
+    countryOfOriginId: str(item.countryOfOriginId),
     status: item.status,
     isImpulse: Boolean(item.isImpulse)
   };
@@ -288,8 +293,11 @@ function ProductFields({
   taxCodes,
   onReloadTaxCodes,
   classifications,
+  countries,
   orphanLabels,
-  onQuickCreateClassification
+  orphanCountryLabel,
+  onQuickCreateClassification,
+  onQuickCreateCountry
 }: {
   value: ProductForm;
   onChange: (next: ProductForm) => void;
@@ -299,10 +307,17 @@ function ProductFields({
   taxCodes: any[];
   onReloadTaxCodes?: () => void;
   classifications: ClassificationBuckets;
+  countries: CatalogCountry[];
   orphanLabels?: Partial<Record<'category' | 'subCategory' | 'brand' | 'uom' | 'packSize', string>>;
+  orphanCountryLabel?: string;
   onQuickCreateClassification?: (type: CatalogClassificationType, name: string) => Promise<string | null>;
+  onQuickCreateCountry?: (code: string, name: string) => Promise<string | null>;
 }) {
   const set = (patch: Partial<ProductForm>) => onChange({ ...value, ...patch });
+  const [showAddCountry, setShowAddCountry] = useState(false);
+  const [newCountryCode, setNewCountryCode] = useState('');
+  const [newCountryName, setNewCountryName] = useState('');
+  const [addingCountry, setAddingCountry] = useState(false);
 
   const field = (
     label: string,
@@ -573,7 +588,110 @@ function ProductFields({
           {field('Supplier SKU', 'supplierSku')}
           {field('Lead Time (Days)', 'leadTimeDays', { type: 'number' })}
           {field('HS Code', 'hsCode', { maxLength: 20, placeholder: 'Customs / tariff code' })}
-          {field('Country of Origin', 'countryOfOrigin', { maxLength: 2, placeholder: 'ISO-2 e.g. GB' })}
+          <div className="text-sm">
+            <div className="flex items-center justify-between">
+              <span>Country of Origin</span>
+              {onQuickCreateCountry && (
+                <button
+                  type="button"
+                  className="text-xs text-primary hover:underline"
+                  onClick={() => {
+                    setNewCountryCode('');
+                    setNewCountryName('');
+                    setShowAddCountry(true);
+                  }}
+                >
+                  + Add new country
+                </button>
+              )}
+            </div>
+            <div className="mt-1">
+              <SearchableSelect
+                value={value.countryOfOriginId}
+                onChange={(next) => set({ countryOfOriginId: next })}
+                placeholder="Search country or code…"
+                emptyLabel="None"
+                options={[
+                  ...(value.countryOfOriginId &&
+                  !countries.some((c) => String(c.id) === String(value.countryOfOriginId))
+                    ? [
+                        {
+                          value: value.countryOfOriginId,
+                          label: orphanCountryLabel
+                            ? `${orphanCountryLabel} (current)`
+                            : `${value.countryOfOriginId} (current)`,
+                          searchText: orphanCountryLabel || value.countryOfOriginId
+                        }
+                      ]
+                    : []),
+                  ...countries.map((c) => ({
+                    value: String(c.id),
+                    label: `${c.name} (${c.code})`,
+                    searchText: `${c.name} ${c.code}`
+                  }))
+                ]}
+              />
+            </div>
+            {showAddCountry && onQuickCreateCountry && (
+              <div className="mt-2 rounded-lg border border-border bg-muted/30 p-3 space-y-2">
+                <p className="text-xs font-medium">Add custom country</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="text-xs">
+                    Code
+                    <input
+                      className="mt-1 input w-full"
+                      value={newCountryCode}
+                      maxLength={10}
+                      placeholder="e.g. XX"
+                      onChange={(e) => setNewCountryCode(e.target.value.toUpperCase())}
+                    />
+                  </label>
+                  <label className="text-xs">
+                    Name
+                    <input
+                      className="mt-1 input w-full"
+                      value={newCountryName}
+                      maxLength={255}
+                      placeholder="Display name"
+                      onChange={(e) => setNewCountryName(e.target.value)}
+                    />
+                  </label>
+                </div>
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    className="btn btn-outline text-xs"
+                    onClick={() => setShowAddCountry(false)}
+                    disabled={addingCountry}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-primary text-xs inline-flex items-center gap-1"
+                    disabled={addingCountry || !newCountryCode.trim() || !newCountryName.trim()}
+                    onClick={async () => {
+                      setAddingCountry(true);
+                      try {
+                        const created = await onQuickCreateCountry(
+                          newCountryCode.trim(),
+                          newCountryName.trim()
+                        );
+                        if (created) {
+                          set({ countryOfOriginId: created });
+                          setShowAddCountry(false);
+                        }
+                      } finally {
+                        setAddingCountry(false);
+                      }
+                    }}
+                  >
+                    {addingCountry && <Loader2 size={12} className="animate-spin" />} Save
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
           <div className="text-sm">
             <div className="flex items-center justify-between">
               <span>Tax / VAT</span>
@@ -655,9 +773,11 @@ export default function CatalogItemsPage() {
   const [businessUnits, setBusinessUnits] = useState<any[]>([]);
   const [taxCodes, setTaxCodes] = useState<any[]>([]);
   const [classifications, setClassifications] = useState<ClassificationBuckets>(emptyClassificationBuckets());
+  const [countries, setCountries] = useState<CatalogCountry[]>([]);
   const [editOrphanLabels, setEditOrphanLabels] = useState<
     Partial<Record<'category' | 'subCategory' | 'brand' | 'uom' | 'packSize', string>>
   >({});
+  const [editOrphanCountryLabel, setEditOrphanCountryLabel] = useState<string | undefined>();
   const [warehouses, setWarehouses] = useState<WarehouseOption[]>([]);
   const [editing, setEditing] = useState<CatalogItem | null>(null);
   const [editForm, setEditForm] = useState<ProductForm>(emptyForm);
@@ -694,7 +814,7 @@ export default function CatalogItemsPage() {
     (async () => {
       try {
         const orgId = session?.user?.organizationId;
-        const [itemsRes, orgsRes, taxCodesRes, warehousesRes, classRes] = await Promise.all([
+        const [itemsRes, orgsRes, taxCodesRes, warehousesRes, classRes, countriesRes] = await Promise.all([
           loadAllCatalogItems(orgId).then((data) => ({ data })),
           listOrganizations(),
           listTaxCodes({ organizationId: orgId }),
@@ -703,13 +823,15 @@ export default function CatalogItemsPage() {
             limit: 200,
             status: 'active'
           }).catch(() => ({ data: [] as WarehouseOption[] })),
-          listClassifications({ organizationId: orgId, status: 'active' }).catch(() => ({ data: [] as CatalogClassification[] }))
+          listClassifications({ organizationId: orgId, status: 'active' }).catch(() => ({ data: [] as CatalogClassification[] })),
+          listCountries({ status: 'active' }).catch(() => ({ data: [] as CatalogCountry[] }))
         ]);
         setItems(itemsRes.data || []);
         setOrganizations(orgsRes.data || []);
         setTaxCodes(taxCodesRes.data || []);
         setWarehouses(warehousesRes.data || []);
         setClassifications(groupClassificationOptions(classRes.data || []));
+        setCountries(countriesRes.data || []);
         if (orgId) {
           setForm((prev) => ({ ...prev, organizationId: orgId }));
           const busRes = await listBusinessUnits(orgId, { activeOnly: true }).catch(() => ({ data: [] }));
@@ -786,6 +908,27 @@ export default function CatalogItemsPage() {
     }
   }
 
+  async function reloadCountries() {
+    try {
+      const res = await listCountries({ status: 'active' });
+      setCountries(res.data || []);
+    } catch {
+      toast.error('Failed to load countries');
+    }
+  }
+
+  async function quickCreateCountry(code: string, name: string): Promise<string | null> {
+    try {
+      const res = await createCountry({ code, name });
+      await reloadCountries();
+      toast.success(`${name} (${res.data.code}) added`);
+      return String(res.data.id);
+    } catch (e: any) {
+      toast.error(e?.response?.data?.error?.message ?? 'Could not add country');
+      return null;
+    }
+  }
+
   async function loadMedia(catalogItemId: string) {
     try {
       const res = await listProductMedia({ catalogItemId, type: 'image' });
@@ -801,7 +944,7 @@ export default function CatalogItemsPage() {
       if (v) return v;
       return original && (original[key] as string).trim() ? '' : undefined;
     };
-    const idField = (key: 'categoryId' | 'subCategoryId' | 'brandId' | 'uomId' | 'packSizeId') => {
+    const idField = (key: 'categoryId' | 'subCategoryId' | 'brandId' | 'uomId' | 'packSizeId' | 'countryOfOriginId') => {
       const v = f[key].trim();
       if (v) return v;
       return original && original[key].trim() ? '' : undefined;
@@ -823,11 +966,7 @@ export default function CatalogItemsPage() {
       leadTimeDays: int(f.leadTimeDays),
       remarks: text('remarks'),
       hsCode: text('hsCode'),
-      countryOfOrigin: (() => {
-        const raw = f.countryOfOrigin.trim().toUpperCase();
-        if (raw) return raw;
-        return original && original.countryOfOrigin.trim() ? '' : undefined;
-      })(),
+      countryOfOriginId: idField('countryOfOriginId'),
       status: f.status,
       isImpulse: f.isImpulse
     };
@@ -841,11 +980,6 @@ export default function CatalogItemsPage() {
     e.preventDefault();
     if (!session || !form.organizationId || !form.sku || !form.name) {
       toast.error('Organization, SKU and Name are required');
-      return;
-    }
-    const coo = form.countryOfOrigin.trim();
-    if (coo && coo.length !== 2) {
-      toast.error('Country of Origin must be a 2-letter ISO code (e.g. GB)');
       return;
     }
     setSaving(true);
@@ -879,11 +1013,6 @@ export default function CatalogItemsPage() {
   async function onUpdate(e: React.FormEvent) {
     e.preventDefault();
     if (!editing) return;
-    const coo = editForm.countryOfOrigin.trim();
-    if (coo && coo.length !== 2) {
-      toast.error('Country of Origin must be a 2-letter ISO code (e.g. GB)');
-      return;
-    }
     setSaving(true);
     try {
       const payload = buildPayload(editForm, editOriginal);
@@ -964,6 +1093,7 @@ export default function CatalogItemsPage() {
     setEditingVariant(null);
     setMedia([]);
     setPendingMediaDeletes([]);
+    setEditOrphanCountryLabel(undefined);
   }
 
   async function refreshEditVariants(catalogItemId: string) {
@@ -988,11 +1118,20 @@ export default function CatalogItemsPage() {
     };
   }
 
+  function orphanCountryFromItem(item: CatalogItem) {
+    if (!item.countryOfOriginId) return undefined;
+    if (item.countryOfOriginName && item.countryOfOrigin) {
+      return `${item.countryOfOriginName} (${item.countryOfOrigin})`;
+    }
+    return item.countryOfOriginName || item.countryOfOrigin || undefined;
+  }
+
   async function openEdit(item: CatalogItem) {
     setPendingMediaDeletes([]);
     setEditingVariant(null);
     setEditing(item);
     setEditOrphanLabels(orphanLabelsFromItem(item));
+    setEditOrphanCountryLabel(orphanCountryFromItem(item));
     const initial = formFromItem(item);
     setEditForm(initial);
     setEditOriginal(initial);
@@ -1015,6 +1154,7 @@ export default function CatalogItemsPage() {
       const hydratedForm = formFromItem(fresh);
       setEditing(fresh);
       setEditOrphanLabels(orphanLabelsFromItem(fresh));
+      setEditOrphanCountryLabel(orphanCountryFromItem(fresh));
       setEditForm(hydratedForm);
       setEditOriginal(hydratedForm);
       setEditVariantStock(fresh.variantStock ?? []);
@@ -1114,9 +1254,18 @@ export default function CatalogItemsPage() {
       },
       { accessorKey: 'hsCode', header: 'HS Code', cell: ({ row }) => row.original.hsCode || '—' },
       {
-        accessorKey: 'countryOfOrigin',
+        id: 'countryOfOrigin',
+        accessorFn: (row) =>
+          row.countryOfOriginName
+            ? `${row.countryOfOriginName}${row.countryOfOrigin ? ` (${row.countryOfOrigin})` : ''}`
+            : row.countryOfOrigin || '',
         header: 'Country of Origin',
-        cell: ({ row }) => row.original.countryOfOrigin || '—'
+        cell: ({ row }) => {
+          const name = row.original.countryOfOriginName;
+          const code = row.original.countryOfOrigin;
+          if (name && code) return `${name} (${code})`;
+          return name || code || '—';
+        }
       },
       {
         id: 'tax',
@@ -1400,7 +1549,9 @@ export default function CatalogItemsPage() {
                       taxCodes={taxCodes}
                       onReloadTaxCodes={reloadTaxCodes}
                       classifications={classifications}
+                      countries={countries}
                       onQuickCreateClassification={quickCreateClassification}
+                      onQuickCreateCountry={quickCreateCountry}
                     />
                     <div className="border-t pt-4 space-y-2">
                       <div className="flex items-center justify-between">
@@ -1479,12 +1630,15 @@ export default function CatalogItemsPage() {
                       value={editForm}
                       onChange={setEditForm}
                       orphanLabels={editOrphanLabels}
+                      orphanCountryLabel={editOrphanCountryLabel}
                       organizations={organizations}
                       businessUnits={businessUnits}
                       taxCodes={taxCodes}
                       onReloadTaxCodes={reloadTaxCodes}
                       classifications={classifications}
+                      countries={countries}
                       onQuickCreateClassification={quickCreateClassification}
+                      onQuickCreateCountry={quickCreateCountry}
                     />
 
                     <div className="border-t pt-4 space-y-2">
