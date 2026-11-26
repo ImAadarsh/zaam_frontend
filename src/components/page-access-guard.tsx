@@ -5,7 +5,6 @@ import { useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ShieldOff } from 'lucide-react';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { useSession } from '@/hooks/use-session';
 import { getSession, setSession } from '@/lib/auth';
@@ -45,8 +44,7 @@ export function PageAccessGuard({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="No access" />
         <main className="flex-1 p-4 md:p-6">
           <div className="max-w-xl mx-auto mt-16 rounded-2xl border border-border bg-card p-8 text-center shadow-sm">

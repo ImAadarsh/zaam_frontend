@@ -3,7 +3,6 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { useSession } from '@/hooks/use-session';
 import { useRoleCheck } from '@/hooks/use-role-check';
@@ -95,8 +94,7 @@ export default function AccountingTaxPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="Corporation Tax worksheet" />
         <main className="p-6 md:p-8 space-y-4 max-w-3xl">
           <MtdBanner>
@@ -138,7 +136,7 @@ export default function AccountingTaxPage() {
               <textarea className={accTextareaClass} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
             </AccField>
 
-            <div className="rounded-xl bg-[#D4A017]/10 border border-[#D4A017]/25 px-4 py-3 flex items-center justify-between">
+            <div className="rounded-xl bg-zaam-500/10 border border-zaam-500/25 px-4 py-3 flex items-center justify-between">
               <span className="text-sm font-medium">Estimated taxable profit</span>
               <span className="text-lg font-bold tabular-nums">{formatMoney(taxable)}</span>
             </div>

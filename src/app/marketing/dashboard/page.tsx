@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { StatCard } from '@/components/stat-card';
 import { useSession } from '@/hooks/use-session';
@@ -38,8 +37,7 @@ export default function MarketingDashboard() {
   if (!hydrated || loading) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Marketing · Dashboard" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-40 text-muted-foreground">Loading...</div>
@@ -52,8 +50,7 @@ export default function MarketingDashboard() {
   if (!hasAccess) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Marketing · Dashboard" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="text-center py-20">
@@ -72,8 +69,7 @@ export default function MarketingDashboard() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Marketing · Dashboard" />
         <main className="flex-1 overflow-auto p-4 md:p-6">
           <div className="space-y-6">

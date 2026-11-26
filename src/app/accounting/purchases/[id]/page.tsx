@@ -4,7 +4,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { useSession } from '@/hooks/use-session';
 import { useRoleCheck } from '@/hooks/use-role-check';
@@ -17,7 +16,7 @@ import { toast } from 'sonner';
 type Action = 'submit' | 'approve' | 'post';
 
 const btn = 'inline-flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm hover:bg-muted disabled:opacity-50';
-const primaryBtn = 'inline-flex items-center gap-2 rounded-lg bg-[#D4A017] px-3 py-2 text-sm font-medium text-white hover:bg-[#B89015] disabled:opacity-50';
+const primaryBtn = 'inline-flex items-center gap-2 rounded-lg bg-zaam-500 px-3 py-2 text-sm font-medium text-white hover:bg-zaam-600 disabled:opacity-50';
 
 /** Reverse-charge VAT is in the VAT figure but not in the amount owed to the supplier. */
 function reverseChargeVat(bill: any) {
@@ -145,8 +144,7 @@ export default function AccountingBillDetailPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="Purchases · Bill" />
         <main className="p-6 md:p-8 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -300,7 +298,7 @@ export default function AccountingBillDetailPage() {
                   {(bill.documents || []).length === 0 ? (
                     <p className="text-sm text-muted-foreground">
                       No documents yet.{' '}
-                      <Link href={`/accounting/documents?entityType=bill&entityId=${bill.id}`} className="text-[#D4A017] hover:underline">Attach one</Link>
+                      <Link href={`/accounting/documents?entityType=bill&entityId=${bill.id}`} className="text-zaam-500 hover:underline">Attach one</Link>
                     </p>
                   ) : (
                     <ul className="divide-y divide-border/40 text-sm">
@@ -315,7 +313,7 @@ export default function AccountingBillDetailPage() {
                             <span className="text-muted-foreground"> · {formatDate(d.createdAt)}</span>
                           </span>
                           {d.documentUrl ? (
-                            <a href={d.documentUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[#D4A017] text-xs hover:underline shrink-0">
+                            <a href={d.documentUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-zaam-500 text-xs hover:underline shrink-0">
                               Open <ExternalLink size={12} />
                             </a>
                           ) : null}
@@ -330,7 +328,7 @@ export default function AccountingBillDetailPage() {
                 <div className="flex items-center justify-between gap-3">
                   <h2 className="font-semibold">Ledger journal</h2>
                   {journal ? (
-                    <Link href={`/finance/journal-entries/${journal.id}`} className="text-xs text-[#D4A017] hover:underline">
+                    <Link href={`/finance/journal-entries/${journal.id}`} className="text-xs text-zaam-500 hover:underline">
                       Open journal
                     </Link>
                   ) : null}

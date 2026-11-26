@@ -1,7 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { useSession } from '@/hooks/use-session';
@@ -24,6 +23,7 @@ import { CheckCircle2, ExternalLink, Eye, FileText, MapPin, Plus, RefreshCw, Tru
 import Link from 'next/link';
 import { CrmModal, CrmField, CrmModalActions, crmInputClass } from '@/components/crm/crm-modal';
 
+import { SearchableSelect } from '@/components/searchable-select';
 const DEFAULT_CARRIERS = [
   { code: 'DHL', name: 'DHL Express', api: true },
   { code: 'Royal Mail', name: 'Royal Mail', api: false },
@@ -297,8 +297,7 @@ export default function FulfillmentShipmentsPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header
           title="Fulfillment · Shipments"
           actions={[
@@ -357,7 +356,7 @@ export default function FulfillmentShipmentsPage() {
                 <button
                   type="button"
                   onClick={() => void openCreate()}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#D4A017] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#B89015]"
+                  className="inline-flex items-center gap-2 rounded-xl bg-zaam-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-zaam-600"
                 >
                   <Plus className="h-4 w-4" />
                   Create shipment
@@ -379,21 +378,7 @@ export default function FulfillmentShipmentsPage() {
       <CrmModal open={showCreate} onClose={() => setShowCreate(false)} title="Create shipment" icon={Truck} wide>
         <form onSubmit={onCreate} className="space-y-4">
           <CrmField label="Order">
-            <select
-              value={form.orderId}
-              onChange={(e) => setForm({ ...form, orderId: e.target.value })}
-              className={crmInputClass}
-            >
-              <option value="">Select order…</option>
-              {orders.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.packed ? 'Packed · ' : ''}
-                  {o.orderNumber || o.id}
-                  {o.customerName || o.customerEmail ? ` · ${o.customerName || o.customerEmail}` : ''}
-                  {o.status ? ` · ${o.status}` : ''}
-                </option>
-              ))}
-            </select>
+            <SearchableSelect value={(form.orderId) == null ? '' : String(form.orderId)} onChange={(v: string) => setForm({ ...form, orderId: v })} options={orders.map((o) => ({ value: String(o.id), label: `${o.packed ? 'Packed · ' : ''}${o.orderNumber || o.id}${o.customerName || o.customerEmail ? ` · ${o.customerName || o.customerEmail}` : ''}${o.status ? ` · ${o.status}` : ''}` }))} emptyLabel={"Select order…"} />
           </CrmField>
           <CrmField label="Or paste order ID">
             <input
@@ -405,15 +390,7 @@ export default function FulfillmentShipmentsPage() {
           </CrmField>
           <div className="grid grid-cols-2 gap-4">
             <CrmField label="Carrier">
-              <select
-                value={form.carrier}
-                onChange={(e) => setForm({ ...form, carrier: e.target.value, useDhlApi: e.target.value === 'DHL' && dhlReady })}
-                className={crmInputClass}
-              >
-                {carriers.map((c) => (
-                  <option key={c.code} value={c.code}>{c.name}</option>
-                ))}
-              </select>
+              <SearchableSelect value={(form.carrier) == null ? '' : String(form.carrier)} onChange={(v: string) => setForm({ ...form, carrier: v, useDhlApi: v === 'DHL' && dhlReady })} options={carriers.map((c) => ({ value: String(c.code), label: `${c.name}` }))} />
             </CrmField>
             {form.carrier === 'Other' ? (
               <CrmField label="Carrier name">

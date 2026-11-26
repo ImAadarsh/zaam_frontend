@@ -3,7 +3,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { useSession } from '@/hooks/use-session';
@@ -185,7 +184,7 @@ export default function AccountingFixedAssetsPage() {
               <button
                 type="button"
                 disabled={pending !== null}
-                className="text-xs font-semibold text-[#D4A017] hover:underline disabled:opacity-50 disabled:no-underline"
+                className="text-xs font-semibold text-zaam-500 hover:underline disabled:opacity-50 disabled:no-underline"
                 onClick={() => onDepreciate(row.original)}
               >
                 {busy && pending?.action === 'depreciate' ? 'Posting…' : 'Depreciate'}
@@ -208,8 +207,7 @@ export default function AccountingFixedAssetsPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="Fixed Assets" />
         <main className="p-6 md:p-8 space-y-4">
           {stub ? (

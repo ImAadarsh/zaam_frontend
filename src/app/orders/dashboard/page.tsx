@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { StatCard } from '@/components/stat-card';
 import { DateRangeFilter, rangeForPreset, inRange, bucketsForRange, bucketKey, type DateRange } from '@/components/date-range-filter';
@@ -14,7 +13,8 @@ import {
   AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
 } from 'recharts';
 
-const COLORS = ['#D4A017', '#10b981', '#3b82f6', '#8b5cf6', '#ef4444', '#E5B84A', '#64748b', '#f97316'];
+import { SearchableSelect } from '@/components/searchable-select';
+const COLORS = ['#3D5CF5', '#10b981', '#3b82f6', '#8b5cf6', '#ef4444', '#7489F8', '#64748b', '#f97316'];
 const tooltipStyle = { backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', borderRadius: '8px' };
 const gbp = (n: number) => `£${n.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const isRevenue = (o: any) => !['cancelled', 'refunded'].includes(o.status);
@@ -106,8 +106,7 @@ export default function OrdersDashboard() {
   if (!hydrated || loading) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Orders · Dashboard" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -122,8 +121,7 @@ export default function OrdersDashboard() {
   if (!hasAccess) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Orders · Dashboard" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -140,8 +138,7 @@ export default function OrdersDashboard() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Orders · Dashboard" />
         <main className="flex-1 overflow-auto p-4 md:p-6">
           <div className="space-y-6">
@@ -151,14 +148,8 @@ export default function OrdersDashboard() {
                 <p className="text-muted-foreground">Sales, channels and returns for the selected period</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <select className="input !h-9 !w-auto text-xs" value={channel} onChange={(e) => setChannel(e.target.value)}>
-                  <option value="">All channels</option>
-                  {channels.map((c) => <option key={c} value={c}>{c}</option>)}
-                </select>
-                <select className="input !h-9 !w-auto text-xs" value={status} onChange={(e) => setStatus(e.target.value)}>
-                  <option value="">All statuses</option>
-                  {statuses.map((s) => <option key={s} value={s}>{s}</option>)}
-                </select>
+                <SearchableSelect value={(channel) == null ? '' : String(channel)} onChange={(v: string) => setChannel(v)} options={channels.map((c) => ({ value: String(c), label: `${c}` }))} emptyLabel={"All channels"} className="!h-9 !w-auto" />
+                <SearchableSelect value={(status) == null ? '' : String(status)} onChange={(v: string) => setStatus(v)} options={statuses.map((s) => ({ value: String(s), label: `${s}` }))} emptyLabel={"All statuses"} className="!h-9 !w-auto" />
                 <DateRangeFilter value={range} onChange={setRange} />
               </div>
             </div>
@@ -180,7 +171,7 @@ export default function OrdersDashboard() {
               </Link>
             </div>
 
-            <div className="p-6 rounded-2xl border border-border/50 bg-card/50">
+            <div className="p-6 rounded-2xl border border-border/50 bg-card">
               <div className="mb-4">
                 <h2 className="text-lg font-semibold tracking-tight">Revenue over time</h2>
                 <p className="text-sm text-muted-foreground">{range.from} to {range.to}</p>
@@ -190,22 +181,22 @@ export default function OrdersDashboard() {
                   <AreaChart data={view.timeline} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
                     <defs>
                       <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#D4A017" stopOpacity={0.35} />
-                        <stop offset="95%" stopColor="#D4A017" stopOpacity={0} />
+                        <stop offset="5%" stopColor="#3D5CF5" stopOpacity={0.35} />
+                        <stop offset="95%" stopColor="#3D5CF5" stopOpacity={0} />
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
                     <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }} />
                     <YAxis axisLine={false} tickLine={false} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }} />
                     <Tooltip contentStyle={tooltipStyle} formatter={(v: any) => gbp(Number(v))} />
-                    <Area type="monotone" dataKey="revenue" name="Revenue" stroke="#D4A017" strokeWidth={2} fill="url(#colorRevenue)" />
+                    <Area type="monotone" dataKey="revenue" name="Revenue" stroke="#3D5CF5" strokeWidth={2} fill="url(#colorRevenue)" />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-              <div className="p-6 rounded-2xl border border-border/50 bg-card/50">
+              <div className="p-6 rounded-2xl border border-border/50 bg-card">
                 <h2 className="text-lg font-semibold tracking-tight mb-4">Orders & returns per {view.timeline[0]?.label.length === 5 ? 'day' : 'month'}</h2>
                 <div className="h-[280px]">
                   <ResponsiveContainer width="100%" height="100%">
@@ -221,7 +212,7 @@ export default function OrdersDashboard() {
                   </ResponsiveContainer>
                 </div>
               </div>
-              <div className="p-6 rounded-2xl border border-border/50 bg-card/50">
+              <div className="p-6 rounded-2xl border border-border/50 bg-card">
                 <h2 className="text-lg font-semibold tracking-tight mb-4">Revenue by channel</h2>
                 <div className="h-[280px]">
                   {view.channels.length === 0 ? (
@@ -233,13 +224,13 @@ export default function OrdersDashboard() {
                         <XAxis type="number" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }} />
                         <YAxis type="category" dataKey="name" width={100} tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }} />
                         <Tooltip contentStyle={tooltipStyle} formatter={(v: any, n: any) => (n === 'Revenue' ? gbp(Number(v)) : v)} />
-                        <Bar dataKey="revenue" name="Revenue" fill="#D4A017" radius={[0, 4, 4, 0]} />
+                        <Bar dataKey="revenue" name="Revenue" fill="#3D5CF5" radius={[0, 4, 4, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
                   )}
                 </div>
               </div>
-              <div className="p-6 rounded-2xl border border-border/50 bg-card/50 xl:col-span-2">
+              <div className="p-6 rounded-2xl border border-border/50 bg-card xl:col-span-2">
                 <h2 className="text-lg font-semibold tracking-tight mb-4">Order status</h2>
                 <div className="h-[280px]">
                   {view.statuses.length === 0 ? (

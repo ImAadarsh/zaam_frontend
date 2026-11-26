@@ -3,7 +3,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { useSession } from '@/hooks/use-session';
 import { useRoleCheck } from '@/hooks/use-role-check';
@@ -257,8 +256,7 @@ export default function AccountingReportingPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="Reporting" />
         <main className="p-6 md:p-8 space-y-4">
           <div className="flex items-center gap-2 flex-wrap">
@@ -277,7 +275,7 @@ export default function AccountingReportingPage() {
                 key={k}
                 type="button"
                 onClick={() => setReport(k)}
-                className={`px-3 py-1.5 rounded-lg text-sm font-medium ${report === k ? 'bg-[#D4A017]/15 text-[#D4A017] ring-1 ring-[#D4A017]/30' : 'text-muted-foreground hover:bg-muted'}`}
+                className={`px-3 py-1.5 rounded-lg text-sm font-medium ${report === k ? 'bg-zaam-500/15 text-zaam-500 ring-1 ring-zaam-500/30' : 'text-muted-foreground hover:bg-muted'}`}
               >
                 {label}
               </button>
@@ -286,7 +284,7 @@ export default function AccountingReportingPage() {
             <button type="button" onClick={onPrint} disabled={loading || !data} className="inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm hover:bg-muted disabled:opacity-50">
               <Printer size={16} /> Print
             </button>
-            <button type="button" onClick={onCsv} disabled={loading || !data} className="inline-flex items-center gap-2 rounded-xl bg-[#D4A017] px-3 py-2 text-sm font-semibold text-white hover:bg-[#B89015] disabled:opacity-50">
+            <button type="button" onClick={onCsv} disabled={loading || !data} className="inline-flex items-center gap-2 rounded-xl bg-zaam-500 px-3 py-2 text-sm font-semibold text-white hover:bg-zaam-600 disabled:opacity-50">
               <Download size={16} /> CSV
             </button>
           </div>

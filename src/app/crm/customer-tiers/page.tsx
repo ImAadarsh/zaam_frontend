@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getSession } from '@/lib/auth';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import {
   listCustomerTiers,
@@ -190,8 +189,7 @@ export default function CustomerTiersPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header
           title="Customer Tiers"
           actions={[{ label: 'Create Tier', onClick: openCreate, icon: <Plus size={18} /> }]}
@@ -206,7 +204,7 @@ export default function CustomerTiersPage() {
 
           {!loading && items.length === 0 ? (
             <div className="rounded-2xl border border-border/60 bg-card p-10 text-center space-y-4">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#D4A017]/15 text-[#D4A017] ring-1 ring-[#D4A017]/25">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-zaam-500/15 text-zaam-500 ring-1 ring-zaam-500/25">
                 <Star size={22} />
               </div>
               <h2 className="text-lg font-semibold text-foreground">No customer tiers yet</h2>

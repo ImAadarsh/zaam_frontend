@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { 
   listPriceLists, createPriceList, updatePriceList, deletePriceList,
@@ -16,6 +15,7 @@ import { ColumnDef } from '@tanstack/react-table';
 import { Pencil, Trash2, Plus, X, DollarSign, Upload, ListOrdered } from 'lucide-react';
 import { PriceListImportModal } from '@/components/catalog/price-list-import-modal';
 
+import { SearchableSelect } from '@/components/searchable-select';
 type PriceList = {
   id: string;
   name: string;
@@ -227,7 +227,7 @@ export default function PriceListsPage() {
       cell: ({ row }) => (
         <button
           onClick={() => router.push(`/catalog/price-lists/${row.original.id}`)}
-          className="font-medium text-left text-[#8B6914] hover:underline"
+          className="font-medium text-left text-zaam-700 hover:underline"
           title="Manage prices"
         >
           {row.original.name}
@@ -292,7 +292,7 @@ export default function PriceListsPage() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => router.push(`/catalog/price-lists/${item.id}`)}
-              className="p-1 hover:bg-gray-100 rounded text-[#8B6914]"
+              className="p-1 hover:bg-gray-100 rounded text-zaam-700"
               title="Manage prices"
               aria-label="Manage prices"
             >
@@ -347,8 +347,7 @@ export default function PriceListsPage() {
   if (!hydrated || loading) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Catalog · Price Lists" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -363,8 +362,7 @@ export default function PriceListsPage() {
   if (!hasAccess) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Catalog · Price Lists" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -381,8 +379,7 @@ export default function PriceListsPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Catalog · Price Lists" />
         <main className="flex-1 overflow-auto p-4 md:p-6">
           <div className="max-w-7xl mx-auto">
@@ -399,7 +396,7 @@ export default function PriceListsPage() {
               {canCreate && (
               <button
                 onClick={() => setShowCreate(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-[#D4A017] text-white rounded hover:bg-[#B89015]"
+                className="flex items-center gap-2 px-4 py-2 bg-zaam-500 text-white rounded hover:bg-zaam-600"
               >
                 <Plus className="h-4 w-4" />
                 Add Price List
@@ -422,30 +419,11 @@ export default function PriceListsPage() {
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <label className="block text-sm font-medium mb-1.5">Organization *</label>
-                        <select
-                          value={form.organizationId}
-                          onChange={e => setForm(prev => ({ ...prev, organizationId: e.target.value }))}
-                          className="select"
-                          required
-                        >
-                          <option value="">Select...</option>
-                          {organizations.map(org => (
-                            <option key={org.id} value={org.id}>{org.name}</option>
-                          ))}
-                        </select>
+                        <SearchableSelect value={(form.organizationId) == null ? '' : String(form.organizationId)} onChange={(v: string) => setForm(prev => ({ ...prev, organizationId: v }))} options={organizations.map((org) => ({ value: String(org.id), label: `${org.name}` }))} emptyLabel={"Select..."} required />
                       </div>
                       <div>
                         <label className="block text-sm font-medium mb-1.5">Business Unit</label>
-                        <select
-                          value={form.businessUnitId}
-                          onChange={e => setForm(prev => ({ ...prev, businessUnitId: e.target.value }))}
-                          className="select"
-                        >
-                          <option value="">None</option>
-                          {businessUnits.map(bu => (
-                            <option key={bu.id} value={bu.id}>{bu.name}</option>
-                          ))}
-                        </select>
+                        <SearchableSelect value={(form.businessUnitId) == null ? '' : String(form.businessUnitId)} onChange={(v: string) => setForm(prev => ({ ...prev, businessUnitId: v }))} options={businessUnits.map((bu) => ({ value: String(bu.id), label: `${bu.name}` }))} emptyLabel={"None"} />
                       </div>
                       <div>
                         <label className="block text-sm font-medium mb-1.5">Name *</label>

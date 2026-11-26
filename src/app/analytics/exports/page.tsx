@@ -2,7 +2,6 @@
 import { useEffect, useState, useMemo } from 'react';
 import { rangeForPreset } from '@/components/date-range-filter';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { listDataExports, createDataExport, deleteDataExport, downloadDataExport } from '@/lib/api';
 import { toast } from 'sonner';
@@ -152,8 +151,7 @@ export default function ExportsPage() {
   if (!hydrated || loading) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Analytics · Data Exports" />
           <main className="flex-1 p-6 flex justify-center items-center">
             <div className="text-muted-foreground animate-pulse">Loading...</div>
@@ -166,8 +164,7 @@ export default function ExportsPage() {
   if (!hasAccess) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Analytics · Data Exports" />
           <main className="flex-1 p-6 flex justify-center items-center">
             <div className="text-center">
@@ -181,8 +178,7 @@ export default function ExportsPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Analytics · Data Exports" />
         <main className="flex-1 overflow-auto p-4 md:p-6 pb-24">
           <div className="flex justify-between items-center mb-6">

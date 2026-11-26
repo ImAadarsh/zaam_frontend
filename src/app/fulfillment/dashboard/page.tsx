@@ -2,7 +2,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { StatCard } from '@/components/stat-card';
 import { DateRangeFilter, rangeForPreset, inRange, bucketsForRange, bucketKey, type DateRange } from '@/components/date-range-filter';
@@ -14,7 +13,7 @@ import {
   BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
 } from 'recharts';
 
-const COLORS = ['#D4A017', '#10b981', '#3b82f6', '#8b5cf6', '#ef4444', '#E5B84A', '#64748b', '#f97316'];
+const COLORS = ['#3D5CF5', '#10b981', '#3b82f6', '#8b5cf6', '#ef4444', '#7489F8', '#64748b', '#f97316'];
 const tooltipStyle = { backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', borderRadius: '8px' };
 const ACTIVE = ['created', 'label_ready', 'in_transit'];
 
@@ -84,8 +83,7 @@ export default function FulfillmentDashboard() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Fulfillment & 3PL · Dashboard" />
         <main className="flex-1 overflow-auto p-4 md:p-6 space-y-6">
           {loading ? <div className="text-muted-foreground">Loading...</div> : (
@@ -126,7 +124,7 @@ export default function FulfillmentDashboard() {
                       <YAxis allowDecimals={false} stroke="hsl(var(--muted-foreground))" fontSize={11} />
                       <Tooltip contentStyle={tooltipStyle} />
                       <Legend />
-                      <Bar dataKey="dispatched" name="Dispatched" fill="#D4A017" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="dispatched" name="Dispatched" fill="#3D5CF5" radius={[4, 4, 0, 0]} />
                       <Bar dataKey="delivered" name="Delivered" fill="#10b981" radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>

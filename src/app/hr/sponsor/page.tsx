@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ColumnDef } from '@tanstack/react-table';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { useSession } from '@/hooks/use-session';
@@ -18,6 +17,7 @@ import { HrModal, HrField, HrModalActions, hrInputClass, hrTextareaClass } from 
 import { toast } from 'sonner';
 import { AlertTriangle, Shield, Plus } from 'lucide-react';
 
+import { SearchableSelect } from '@/components/searchable-select';
 type Tab = 'queue' | 'assignments' | 'profile';
 
 export default function SponsorCompliancePage() {
@@ -226,7 +226,7 @@ export default function SponsorCompliancePage() {
       accessorFn: (r) => employeeName(r.employee),
       header: 'Employee',
       cell: ({ row }) => (
-        <Link href={`/hr/employees/${row.original.employeeId}`} className="text-[#D4A017] hover:underline font-medium">
+        <Link href={`/hr/employees/${row.original.employeeId}`} className="text-zaam-500 hover:underline font-medium">
           {employeeName(row.original.employee)}
         </Link>
       ),
@@ -265,10 +265,10 @@ export default function SponsorCompliancePage() {
       enableSorting: false,
       cell: ({ row }) => row.original.status === 'pending' && canWrite ? (
         <div className="flex gap-2 whitespace-nowrap">
-          <button type="button" className="text-xs text-[#D4A017] hover:underline" onClick={() => onAssignSelf(row.original)}>Assign me</button>
+          <button type="button" className="text-xs text-zaam-500 hover:underline" onClick={() => onAssignSelf(row.original)}>Assign me</button>
           <button
             type="button"
-            className="text-xs text-[#D4A017] hover:underline"
+            className="text-xs text-zaam-500 hover:underline"
             onClick={() => {
               setActive(row.original);
               setResolveForm({ status: 'submitted', resolveReason: '', smsReference: '', evidenceNotes: '' });
@@ -286,8 +286,7 @@ export default function SponsorCompliancePage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="HR · Sponsor licence" />
         <main className="p-6 md:p-8 space-y-6">
           {apiMissing && (
@@ -312,7 +311,7 @@ export default function SponsorCompliancePage() {
                   key={t}
                   type="button"
                   onClick={() => setTab(t)}
-                  className={`px-3 py-1.5 rounded-lg text-sm font-medium capitalize ${tab === t ? 'bg-[#D4A017]/15 text-[#D4A017]' : 'text-muted-foreground hover:bg-muted/40'}`}
+                  className={`px-3 py-1.5 rounded-lg text-sm font-medium capitalize ${tab === t ? 'bg-zaam-500/15 text-zaam-500' : 'text-muted-foreground hover:bg-muted/40'}`}
                 >
                   {t}
                 </button>
@@ -328,7 +327,7 @@ export default function SponsorCompliancePage() {
                   });
                   setAssignOpen(true);
                 }}
-                className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#D4A017] text-white text-sm font-medium"
+                className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-zaam-500 text-white text-sm font-medium"
               >
                 <Plus size={14} /> Add sponsored worker
               </button>
@@ -365,7 +364,7 @@ export default function SponsorCompliancePage() {
               {assignments.map((a) => (
                 <div key={a.id} className="glass-panel rounded-xl border border-border/40 px-4 py-3 flex justify-between gap-3">
                   <div>
-                    <Link href={`/hr/employees/${a.employeeId}`} className="font-medium text-sm text-[#D4A017] hover:underline">
+                    <Link href={`/hr/employees/${a.employeeId}`} className="font-medium text-sm text-zaam-500 hover:underline">
                       {employeeName(a.employee)}
                     </Link>
                     <div className="text-xs text-muted-foreground mt-0.5">
@@ -382,7 +381,7 @@ export default function SponsorCompliancePage() {
 
           {!loading && tab === 'profile' && (
             <form onSubmit={onSaveProfile} className="glass-panel rounded-2xl border border-border/50 p-5 space-y-4 max-w-2xl">
-              <div className="flex items-center gap-2 text-sm font-semibold"><Shield size={16} className="text-[#D4A017]" /> Org sponsor profile</div>
+              <div className="flex items-center gap-2 text-sm font-semibold"><Shield size={16} className="text-zaam-500" /> Org sponsor profile</div>
               {!profileForm.licenceNumber && (
                 <div className="rounded-xl border border-border/50 bg-muted/20 px-4 py-3 text-sm text-muted-foreground">
                   No sponsor licence details configured yet. {canWrite ? 'Fill in the fields below and save to create your org profile.' : 'Ask an HR admin to configure the licence profile.'}
@@ -434,10 +433,7 @@ export default function SponsorCompliancePage() {
       <HrModal open={assignOpen} onClose={() => setAssignOpen(false)} title="Sponsored worker" icon={Shield}>
         <form onSubmit={onSaveAssignment} className="space-y-4">
           <HrField label="Employee">
-            <select className={hrInputClass} required value={assignForm.employeeId} onChange={(e) => setAssignForm({ ...assignForm, employeeId: e.target.value })}>
-              <option value="">Select…</option>
-              {employees.map((e) => <option key={e.id} value={e.id}>{employeeName(e)}</option>)}
-            </select>
+            <SearchableSelect value={(assignForm.employeeId) == null ? '' : String(assignForm.employeeId)} onChange={(v: string) => setAssignForm({ ...assignForm, employeeId: v })} options={employees.map((e) => ({ value: String(e.id), label: `${employeeName(e)}` }))} emptyLabel={"Select…"} required />
           </HrField>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={assignForm.isSponsored} onChange={(e) => setAssignForm({ ...assignForm, isSponsored: e.target.checked })} /> Currently sponsored

@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { listBins, createBin, updateBin, deleteBin, listWarehouses, listRacks, createRack } from '@/lib/api';
 import { toast } from 'sonner';
@@ -296,8 +295,7 @@ export default function BinsPage() {
   if (!hydrated || loading) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Inventory · Bins" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -312,8 +310,7 @@ export default function BinsPage() {
   if (!hasAccess) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Inventory · Bins" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -330,8 +327,7 @@ export default function BinsPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Inventory · Bins" />
         <main className="flex-1 overflow-auto p-4 md:p-6">
           <div className="max-w-7xl mx-auto">
@@ -343,7 +339,7 @@ export default function BinsPage() {
               {canCreate && (
               <button
                 onClick={() => setShowCreate(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-[#D4A017] text-white rounded hover:bg-[#B89015]"
+                className="flex items-center gap-2 px-4 py-2 bg-zaam-500 text-white rounded hover:bg-zaam-600"
               >
                 <Plus className="h-4 w-4" />
                 Add Bin
@@ -488,7 +484,7 @@ export default function BinsPage() {
                       </div>
                     </div>
                     <div className="flex gap-2 pt-4">
-                      <button type="submit" className="px-4 py-2 bg-[#D4A017] text-white rounded hover:bg-[#B89015]">
+                      <button type="submit" className="px-4 py-2 bg-zaam-500 text-white rounded hover:bg-zaam-600">
                         Create
                       </button>
                       <button type="button" onClick={() => setShowCreate(false)} className="px-4 py-2 bg-muted rounded hover:bg-muted/80">
@@ -585,7 +581,7 @@ export default function BinsPage() {
                       </div>
                     </div>
                     <div className="flex gap-2 pt-4">
-                      <button type="submit" className="px-4 py-2 bg-[#D4A017] text-white rounded hover:bg-[#B89015]">
+                      <button type="submit" className="px-4 py-2 bg-zaam-500 text-white rounded hover:bg-zaam-600">
                         Update
                       </button>
                       <button type="button" onClick={() => setEditing(null)} className="px-4 py-2 bg-muted rounded hover:bg-muted/80">

@@ -88,7 +88,7 @@ export function DateRangeFilter({
     : PRESETS;
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <div className="inline-flex flex-wrap rounded-xl border border-border bg-card/60 p-1">
+      <div className="inline-flex flex-wrap rounded-xl border border-border bg-card p-1">
         {list.map((p) => (
           <button
             key={p.id}

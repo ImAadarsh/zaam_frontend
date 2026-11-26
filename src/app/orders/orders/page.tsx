@@ -1,7 +1,6 @@
 'use client';
 import { Suspense, useEffect, useState, useMemo, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import {
   listOrders,
@@ -22,6 +21,9 @@ import { useApiAccess } from '@/hooks/use-api-access';
 import { ColumnDef } from '@tanstack/react-table';
 import { Pencil, Trash2, Plus, X, ShoppingCart, Eye, Store, Monitor, RefreshCw, Download } from 'lucide-react';
 import Link from 'next/link';
+import { SearchableSelect } from '@/components/searchable-select';
+import { RequiredMark } from '@/components/required-mark';
+import { getApiErrorMessage } from '@/lib/api-error';
 
 type Order = {
   id: string;
@@ -322,7 +324,7 @@ function OrdersPage() {
       setForm(emptyOrderForm());
       toast.success('Order created');
     } catch (e: any) {
-      toast.error(e?.response?.data?.error?.message || 'Failed to create order');
+      toast.error(getApiErrorMessage(e, 'Failed to create order'));
     }
   }
 
@@ -338,7 +340,7 @@ function OrdersPage() {
       setEditing(null);
       toast.success('Order updated');
     } catch (e: any) {
-      toast.error(e?.response?.data?.error?.message || 'Failed to update order');
+      toast.error(getApiErrorMessage(e, 'Failed to update order'));
     }
   }
 
@@ -350,7 +352,7 @@ function OrdersPage() {
       setConfirmDel(null);
       toast.success('Order deleted');
     } catch (e: any) {
-      toast.error(e?.response?.data?.error?.message || 'Failed to delete order');
+      toast.error(getApiErrorMessage(e, 'Failed to delete order'));
     }
   }
 
@@ -503,8 +505,7 @@ function OrdersPage() {
   if (!hydrated || (loading && !loadedOnce)) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Orders · Orders" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -519,8 +520,7 @@ function OrdersPage() {
   if (!hasAccess) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Orders · Orders" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -537,8 +537,7 @@ function OrdersPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Orders · Orders" />
         <main className="flex-1 overflow-auto p-4 md:p-6">
           <div className="w-full space-y-6">
@@ -552,7 +551,7 @@ function OrdersPage() {
             </div>
 
             {filters.customerId && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card/60 px-4 py-3 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm">
                 <span>
                   Showing orders for{' '}
                   <b>
@@ -611,7 +610,7 @@ function OrdersPage() {
                     onClick={() => void onSyncChannels()}
                     disabled={syncing}
                     title="Fetch new orders and update existing ones from POS and linked websites"
-                    className="inline-flex items-center gap-2 rounded-lg border border-[#D4A017]/40 bg-[#D4A017]/10 px-3 py-2 text-sm font-medium text-[#8a6a0a] hover:bg-[#D4A017]/20 disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-lg border border-zaam-500/40 bg-zaam-500/10 px-3 py-2 text-sm font-medium text-zaam-700 hover:bg-zaam-500/20 disabled:opacity-50"
                   >
                     <Download className={`h-4 w-4 ${syncing ? 'animate-pulse' : ''}`} />
                     {syncing ? (syncProgress || 'Syncing…') : 'Sync Channels'}
@@ -640,7 +639,7 @@ function OrdersPage() {
                       setForm(base);
                       setShowCreate(true);
                     }}
-                    className="flex items-center gap-2 px-4 py-2 bg-[#D4A017] text-white rounded-lg hover:bg-[#B89015]"
+                    className="flex items-center gap-2 px-4 py-2 bg-zaam-500 text-white rounded-lg hover:bg-zaam-600"
                   >
                     <Plus className="h-4 w-4" />
                     Add Order
@@ -665,7 +664,7 @@ function OrdersPage() {
                   hideSearch
                   tableId="orders-list-v2"
                   initialColumnVisibility={{
-                    store: false,
+                    store: true,
                     fulfillmentStatus: false,
                     customerEmail: true,
                     channel: true,
@@ -706,7 +705,7 @@ function OrdersPage() {
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-medium mb-1.5">Channel *</label>
+                        <label className="block text-sm font-medium mb-1.5">Channel<RequiredMark /></label>
                         <select
                           value={form.channel}
                           onChange={e => setForm(prev => ({ ...prev, channel: e.target.value as any }))}
@@ -729,18 +728,32 @@ function OrdersPage() {
                       </div>
                       <div>
                         <label className="block text-sm font-medium mb-1.5">Customer</label>
-                        <select
+                        <SearchableSelect
                           value={form.customerId}
-                          onChange={e => setForm(prev => ({ ...prev, customerId: e.target.value }))}
-                          className="select"
-                        >
-                          <option value="">Select customer...</option>
-                          {customers.map(c => (
-                            <option key={c.id} value={c.id}>
-                              {c.companyName || `${c.firstName || ''} ${c.lastName || ''}`.trim() || c.email || c.id}
-                            </option>
-                          ))}
-                        </select>
+                          onChange={(id) => {
+                            const c = customers.find((x) => String(x.id) === String(id));
+                            setForm((prev) => ({
+                              ...prev,
+                              customerId: id,
+                              customerEmail: c?.email || (id ? prev.customerEmail : ''),
+                              customerPhone: c?.phone || (c as any)?.mobile || (id ? prev.customerPhone : '') || ''
+                            }));
+                          }}
+                          options={customers.map((c) => {
+                            const label =
+                              c.companyName ||
+                              `${c.firstName || ''} ${c.lastName || ''}`.trim() ||
+                              c.email ||
+                              String(c.id);
+                            return {
+                              value: String(c.id),
+                              label,
+                              searchText: `${label} ${c.email || ''} ${c.phone || ''}`
+                            };
+                          })}
+                          placeholder="Search customers…"
+                          emptyLabel="Select customer…"
+                        />
                       </div>
                       <div>
                         <label className="block text-sm font-medium mb-1.5">Customer Email</label>
@@ -839,7 +852,7 @@ function OrdersPage() {
                       </div>
                     </div>
                     <div className="flex gap-2 pt-4">
-                      <button type="submit" className="px-4 py-2 bg-[#D4A017] text-white rounded hover:bg-[#B89015]">
+                      <button type="submit" className="px-4 py-2 bg-zaam-500 text-white rounded hover:bg-zaam-600">
                         Create
                       </button>
                       <button type="button" onClick={() => setShowCreate(false)} className="px-4 py-2 bg-muted rounded hover:bg-muted/80">
@@ -969,7 +982,7 @@ function OrdersPage() {
                       </div>
                     </div>
                     <div className="flex gap-2 pt-4">
-                      <button type="submit" className="px-4 py-2 bg-[#D4A017] text-white rounded hover:bg-[#B89015]">
+                      <button type="submit" className="px-4 py-2 bg-zaam-500 text-white rounded hover:bg-zaam-600">
                         Update
                       </button>
                       <button type="button" onClick={() => setEditing(null)} className="px-4 py-2 bg-muted rounded hover:bg-muted/80">

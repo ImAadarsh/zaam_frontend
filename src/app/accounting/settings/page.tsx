@@ -3,7 +3,6 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { useSession } from '@/hooks/use-session';
 import { useRoleCheck } from '@/hooks/use-role-check';
@@ -13,6 +12,7 @@ import { AccField, AccCreateButton, accInputClass, MtdBanner } from '@/component
 import { CheckCircle2, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 
+import { SearchableSelect } from '@/components/searchable-select';
 type MtdCheck = { key: string; label: string; ok: boolean; action?: string };
 type MtdStatus = { liveSubmissionAvailable: boolean; state: string; summary: string; checks: MtdCheck[] };
 
@@ -105,8 +105,7 @@ export default function AccountingSettingsPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="Accounting Settings" />
         <main className="p-6 md:p-8 space-y-4 max-w-3xl">
           <MtdBanner>
@@ -124,11 +123,7 @@ export default function AccountingSettingsPage() {
                 <input className={accInputClass} value={form.currency} maxLength={3} onChange={(e) => setForm({ ...form, currency: e.target.value.toUpperCase() })} />
               </AccField>
               <AccField label="Financial year starts" error={errors.financialYearStartMonth}>
-                <select className={accInputClass} value={form.fiscalYearStartMonth} onChange={(e) => setForm({ ...form, fiscalYearStartMonth: e.target.value })}>
-                  {months.map((m, i) => (
-                    <option key={m} value={i + 1}>{m}</option>
-                  ))}
-                </select>
+                <SearchableSelect value={(form.fiscalYearStartMonth) == null ? '' : String(form.fiscalYearStartMonth)} onChange={(v: string) => setForm({ ...form, fiscalYearStartMonth: v })} options={months.map((m, i) => ({ value: String(i + 1), label: `${m}` }))} />
               </AccField>
               <AccField label="VAT scheme" error={errors.vatScheme}>
                 <select className={accInputClass} value={form.vatScheme} onChange={(e) => setForm({ ...form, vatScheme: e.target.value })}>

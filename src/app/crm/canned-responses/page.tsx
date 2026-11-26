@@ -2,7 +2,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getSession } from '@/lib/auth';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { listCannedResponses, createCannedResponse, updateCannedResponse, deleteCannedResponse } from '@/lib/api';
 import { RichDataTable } from '@/components/rich-data-table';
@@ -118,7 +117,7 @@ export default function CannedResponsesPage() {
             accessorKey: 'title',
             header: 'Title',
             cell: (info) => canUpdate ? (
-                <button type="button" onClick={() => openEdit(info.row.original)} className="font-medium text-left hover:text-[#D4A017]">
+                <button type="button" onClick={() => openEdit(info.row.original)} className="font-medium text-left hover:text-zaam-500">
                     {String(info.getValue() || '—')}
                 </button>
             ) : (
@@ -158,7 +157,7 @@ export default function CannedResponsesPage() {
                         type="button"
                         title="Edit"
                         onClick={() => openEdit(info.row.original)}
-                        className="p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-[#D4A017] transition"
+                        className="p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-zaam-500 transition"
                     >
                         <Pencil size={16} />
                     </button>
@@ -180,8 +179,7 @@ export default function CannedResponsesPage() {
 
     return (
         <div className="min-h-screen app-surface">
-            <Sidebar />
-            <div className="flex flex-col min-w-0 lg:ml-[280px]">
+            <div className="flex flex-col min-w-0 app-main">
                 <Header
                     title="Canned Responses"
                     actions={canCreate ? [{ label: 'Create Template', onClick: openCreate, icon: <Plus size={18} /> }] : []}
@@ -200,7 +198,7 @@ export default function CannedResponsesPage() {
                             <button
                                 type="button"
                                 onClick={openCreate}
-                                className="mt-4 inline-flex items-center gap-2 h-10 px-4 rounded-xl text-sm font-medium bg-[#D4A017] hover:bg-[#c49415] text-white shadow-sm"
+                                className="mt-4 inline-flex items-center gap-2 h-10 px-4 rounded-xl text-sm font-medium bg-zaam-500 hover:bg-zaam-600 text-white shadow-sm"
                             >
                                 <Plus size={16} /> Create Template
                             </button>

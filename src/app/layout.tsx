@@ -1,21 +1,23 @@
 import '@/app/globals.css';
 import type { ReactNode } from 'react';
-import { Inter, Poppins } from 'next/font/google';
+import { Instrument_Sans, Bricolage_Grotesque } from 'next/font/google';
 import { ThemeProvider } from 'next-themes';
-import { Toaster } from 'sonner';
 import { ServiceWorkerRegistration } from '@/components/service-worker-registration';
 import { PageAccessGuard } from '@/components/page-access-guard';
+import { AppShell } from '@/components/app-shell';
+import { ThemedToaster } from '@/components/shell-parts';
+import { SIDEBAR_BOOT_SCRIPT } from '@/lib/ui';
 
-const inter = Inter({
+const sans = Instrument_Sans({
   subsets: ['latin'],
-  variable: '--font-inter',
+  variable: '--font-sans',
   display: 'swap'
 });
 
-const poppins = Poppins({
+const display = Bricolage_Grotesque({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-poppins',
+  weight: ['500', '600', '700'],
+  variable: '--font-display',
   display: 'swap'
 });
 
@@ -23,21 +25,22 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: SIDEBAR_BOOT_SCRIPT }} />
         <link rel="manifest" href="/manifest.json" />
-        <meta name="theme-color" content="#D4A017" />
+        <meta name="theme-color" content="#3D5CF5" />
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5" />
         <meta name="description" content="Zaam - Complete business management platform" />
-        <link rel="apple-touch-icon" href="/brand/golden-shine.png" />
+        <link rel="apple-touch-icon" href="/brand/black.png" />
       </head>
-      <body className={`${inter.variable} ${poppins.variable} font-sans antialiased`} suppressHydrationWarning>
+      <body className={`${sans.variable} ${display.variable} font-sans antialiased`} suppressHydrationWarning>
         <ServiceWorkerRegistration />
-        <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
-          <PageAccessGuard>{children}</PageAccessGuard>
-          <Toaster richColors position="top-right" />
+        <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
+          <AppShell>
+            <PageAccessGuard>{children}</PageAccessGuard>
+          </AppShell>
+          <ThemedToaster />
         </ThemeProvider>
       </body>
     </html>
   );
 }
-
-

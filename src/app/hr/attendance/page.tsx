@@ -1,7 +1,6 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { useSession } from '@/hooks/use-session';
@@ -19,6 +18,7 @@ import { toast } from 'sonner';
 import { ColumnDef } from '@tanstack/react-table';
 import { Check, Clock, Plus, Sliders, X } from 'lucide-react';
 
+import { SearchableSelect } from '@/components/searchable-select';
 type AttendanceRow = {
   id: string;
   kind: 'attendance' | 'overtime';
@@ -288,7 +288,7 @@ export default function AttendancePage() {
     {
       header: 'OT',
       cell: ({ row }) => (
-        <span className="font-medium text-[#D4A017]">
+        <span className="font-medium text-zaam-500">
           {row.original.kind === 'overtime' ? row.original.overtimeHours || 0 : 0}
         </span>
       ),
@@ -355,7 +355,7 @@ export default function AttendancePage() {
       id: 'payableHours',
       header: 'Payable hours',
       cell: ({ row }) => (
-        <span className="font-medium text-[#D4A017]" title="Hours payable after unpaid break deduction">
+        <span className="font-medium text-zaam-500" title="Hours payable after unpaid break deduction">
           {row.original.payableHours != null ? Number(row.original.payableHours).toFixed(2) : '—'}
         </span>
       ),
@@ -388,8 +388,7 @@ export default function AttendancePage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="HR · Attendance & Overtime" />
         <main className="p-6 md:p-8 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -397,18 +396,18 @@ export default function AttendancePage() {
               <button
                 type="button"
                 onClick={() => setMainView('attendance')}
-                className={`h-10 px-4 rounded-xl text-sm font-medium ${mainView === 'attendance' ? 'bg-[#D4A017]/15 ring-1 ring-[#D4A017]/30' : 'bg-muted'}`}
+                className={`h-10 px-4 rounded-xl text-sm font-medium ${mainView === 'attendance' ? 'bg-zaam-500/15 ring-1 ring-zaam-500/30' : 'bg-muted'}`}
               >
                 Attendance & overtime
               </button>
               <button
                 type="button"
                 onClick={() => setMainView('payable')}
-                className={`h-10 px-4 rounded-xl text-sm font-medium ${mainView === 'payable' ? 'bg-[#D4A017]/15 ring-1 ring-[#D4A017]/30' : 'bg-muted'}`}
+                className={`h-10 px-4 rounded-xl text-sm font-medium ${mainView === 'payable' ? 'bg-zaam-500/15 ring-1 ring-zaam-500/30' : 'bg-muted'}`}
               >
                 Payable hours approval
                 {pendingLines.length > 0 && mainView !== 'payable' ? (
-                  <span className="ml-1.5 text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-[#D4A017]/20 text-[#D4A017]">
+                  <span className="ml-1.5 text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-zaam-500/20 text-zaam-500">
                     {pendingLines.length}
                   </span>
                 ) : null}
@@ -416,7 +415,7 @@ export default function AttendancePage() {
               <button
                 type="button"
                 onClick={() => setMainView('sites')}
-                className={`h-10 px-4 rounded-xl text-sm font-medium ${mainView === 'sites' ? 'bg-[#D4A017]/15 ring-1 ring-[#D4A017]/30' : 'bg-muted'}`}
+                className={`h-10 px-4 rounded-xl text-sm font-medium ${mainView === 'sites' ? 'bg-zaam-500/15 ring-1 ring-zaam-500/30' : 'bg-muted'}`}
               >
                 Work sites (GPS/QR)
               </button>
@@ -425,7 +424,7 @@ export default function AttendancePage() {
               <div className="flex flex-wrap items-center gap-2.5">
                 <div className="glass-panel rounded-xl border border-border/40 px-4 py-3 text-sm">
                   <span className="text-muted-foreground">Overtime (loaded rows): </span>
-                  <span className="font-bold text-[#D4A017]">{overtimeTotal.toFixed(1)}h</span>
+                  <span className="font-bold text-zaam-500">{overtimeTotal.toFixed(1)}h</span>
                   {loading && <span className="ml-2 text-muted-foreground text-xs">Loading…</span>}
                 </div>
                 <button
@@ -433,10 +432,10 @@ export default function AttendancePage() {
                   onClick={() => setSettingsOpen(true)}
                   className="inline-flex items-center gap-2 h-10 px-4 rounded-xl border border-border bg-card hover:bg-muted text-sm font-medium transition-colors"
                 >
-                  <Sliders size={14} className="text-[#D4A017]" />
+                  <Sliders size={14} className="text-zaam-500" />
                   Shift & Auto Clock-Out ({settingsForm.autoClockOutHours}h)
                 </button>
-                <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white text-sm font-medium shadow-lg shadow-[#D4A017]/20">
+                <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-zaam-500 hover:bg-zaam-600 text-white text-sm font-medium shadow-lg shadow-zaam-500/20">
                   <Plus size={14} /> Add attendance / overtime
                 </button>
               </div>
@@ -453,7 +452,7 @@ export default function AttendancePage() {
                 <button
                   type="button"
                   onClick={() => setSiteOpen(true)}
-                  className="inline-flex items-center gap-2 h-9 px-3 rounded-xl bg-[#D4A017] text-white text-sm"
+                  className="inline-flex items-center gap-2 h-9 px-3 rounded-xl bg-zaam-500 text-white text-sm"
                 >
                   <Plus size={14} /> Add site
                 </button>
@@ -484,7 +483,7 @@ export default function AttendancePage() {
                           <td className="p-3 text-right">
                             <button
                               type="button"
-                              className="text-xs text-[#D4A017] underline"
+                              className="text-xs text-zaam-500 underline"
                               onClick={async () => {
                                 try {
                                   const res = await generateHrWorkSiteQr(s.id, { ttlSeconds: 600 });
@@ -589,7 +588,7 @@ export default function AttendancePage() {
           ) : !loading && items.length === 0 ? (
             <div className="glass-panel rounded-2xl border border-border/50 p-10 text-center">
               <p className="text-sm text-muted-foreground mb-3">No attendance entries yet.</p>
-              <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#D4A017] text-white text-sm font-medium">
+              <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-zaam-500 text-white text-sm font-medium">
                 <Plus size={14} /> Add attendance
               </button>
             </div>
@@ -602,10 +601,7 @@ export default function AttendancePage() {
       <HrModal open={open} onClose={() => setOpen(false)} title="Attendance / overtime entry" icon={Clock} wide>
         <form onSubmit={onCreate} className="space-y-4">
           <HrField label="Employee">
-            <select className={hrInputClass} required value={form.employeeId} onChange={(e) => setForm({ ...form, employeeId: e.target.value })}>
-              <option value="">Select…</option>
-              {employees.map((e) => <option key={e.id} value={e.id}>{employeeName(e)}</option>)}
-            </select>
+            <SearchableSelect value={(form.employeeId) == null ? '' : String(form.employeeId)} onChange={(v: string) => setForm({ ...form, employeeId: v })} options={employees.map((e) => ({ value: String(e.id), label: `${employeeName(e)}` }))} emptyLabel={"Select…"} required />
           </HrField>
           <HrField label="Date"><input type="date" className={hrInputClass} required value={form.workDate} onChange={(e) => setForm({ ...form, workDate: e.target.value })} /></HrField>
           <div className="grid grid-cols-2 gap-3">
@@ -650,7 +646,7 @@ export default function AttendancePage() {
             </div>
             <input
               type="checkbox"
-              className="w-5 h-5 rounded accent-[#D4A017] cursor-pointer"
+              className="w-5 h-5 rounded accent-zaam-500 cursor-pointer"
               checked={settingsForm.autoClockOutEnabled}
               onChange={(e) => setSettingsForm({ ...settingsForm, autoClockOutEnabled: e.target.checked })}
             />
@@ -676,7 +672,7 @@ export default function AttendancePage() {
                     onClick={() => setSettingsForm({ ...settingsForm, autoClockOutHours: h })}
                     className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all ${
                       settingsForm.autoClockOutHours === h
-                        ? 'bg-[#D4A017] text-white border-[#D4A017]'
+                        ? 'bg-zaam-500 text-white border-zaam-500'
                         : 'border-border/60 bg-card hover:bg-muted text-muted-foreground'
                     }`}
                   >

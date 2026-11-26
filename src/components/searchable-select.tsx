@@ -74,6 +74,19 @@ export function SearchableSelect({
           window.setTimeout(() => setOpen(false), 150);
         }}
         autoComplete="off"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            setOpen(false);
+            (e.target as HTMLInputElement).blur();
+          } else if (e.key === 'Enter' && open) {
+            e.preventDefault();
+            const first = filtered[0];
+            if (first) onChange(first.value);
+            else if (showCustom) onChange(customCandidate);
+            setQuery('');
+            setOpen(false);
+          }
+        }}
       />
       {!open && !displayClosed && (
         <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted-foreground">

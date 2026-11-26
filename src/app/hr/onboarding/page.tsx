@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { useSession } from '@/hooks/use-session';
 import { useRoleCheck } from '@/hooks/use-role-check';
@@ -16,8 +15,9 @@ import { HrModal, HrField, HrModalActions, hrInputClass } from '@/components/hr/
 import { toast } from 'sonner';
 import { AlertTriangle, CheckSquare, ClipboardList, LogOut, Plus, UserPlus } from 'lucide-react';
 
+import { SearchableSelect } from '@/components/searchable-select';
 const GOLD_BTN =
-  'inline-flex items-center gap-2 h-11 px-4 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white text-sm font-medium shadow-lg shadow-[#D4A017]/20 disabled:opacity-50';
+  'inline-flex items-center gap-2 h-11 px-4 rounded-xl bg-zaam-500 hover:bg-zaam-600 text-white text-sm font-medium shadow-lg shadow-zaam-500/20 disabled:opacity-50';
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -186,8 +186,7 @@ export default function OnboardingPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="HR · Onboarding" />
         <main className="p-6 md:p-8 space-y-6">
           {apiMissing && (
@@ -208,7 +207,7 @@ export default function OnboardingPage() {
               onClick={() => setMode('onboarding')}
               className={`inline-flex items-center gap-2 h-10 px-4 rounded-xl text-sm font-medium transition-colors ${
                 mode === 'onboarding'
-                  ? 'bg-[#D4A017] text-white shadow-md shadow-[#D4A017]/20'
+                  ? 'bg-zaam-500 text-white shadow-md shadow-zaam-500/20'
                   : 'bg-muted/70 hover:bg-muted text-foreground'
               }`}
             >
@@ -219,7 +218,7 @@ export default function OnboardingPage() {
               onClick={() => setMode('offboarding')}
               className={`inline-flex items-center gap-2 h-10 px-4 rounded-xl text-sm font-medium transition-colors ${
                 mode === 'offboarding'
-                  ? 'bg-[#D4A017] text-white shadow-md shadow-[#D4A017]/20'
+                  ? 'bg-zaam-500 text-white shadow-md shadow-zaam-500/20'
                   : 'bg-muted/70 hover:bg-muted text-foreground'
               }`}
             >
@@ -230,16 +229,7 @@ export default function OnboardingPage() {
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="space-y-1.5 min-w-[240px]">
               <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-[0.14em]">Employee</label>
-              <select
-                className="flex h-11 w-full rounded-xl border border-border/80 bg-background px-3.5 text-sm"
-                value={employeeId}
-                onChange={(e) => setEmployeeId(e.target.value)}
-              >
-                <option value="">Select…</option>
-                {employees.map((e) => (
-                  <option key={e.id} value={e.id}>{employeeName(e)}</option>
-                ))}
-              </select>
+              <SearchableSelect value={(employeeId) == null ? '' : String(employeeId)} onChange={(v: string) => setEmployeeId(v)} options={employees.map((e) => ({ value: String(e.id), label: `${employeeName(e)}` }))} emptyLabel={"Select…"} className="flex w-full" />
             </div>
             <div className="flex flex-wrap gap-2">
               {mode === 'onboarding' && (
@@ -285,7 +275,7 @@ export default function OnboardingPage() {
             <section className="glass-panel rounded-2xl border border-border/50 overflow-hidden">
               <div className="px-5 py-4 border-b border-border/40 flex justify-between gap-3">
                 <div>
-                  <Link href={`/hr/employees/${employeeId}`} className="font-semibold text-[#D4A017] hover:underline inline-flex items-center gap-2">
+                  <Link href={`/hr/employees/${employeeId}`} className="font-semibold text-zaam-500 hover:underline inline-flex items-center gap-2">
                     {mode === 'onboarding' ? <ClipboardList size={16} /> : <LogOut size={16} />}
                     {employeeName(selectedEmployee)}
                   </Link>

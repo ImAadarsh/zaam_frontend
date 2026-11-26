@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import {
   listCatalogItems,
@@ -428,7 +427,7 @@ function ProductFields({
             <label className="flex items-start gap-3 cursor-pointer">
               <input
                 type="checkbox"
-                className="mt-1 h-4 w-4 accent-[#D4A017]"
+                className="mt-1 h-4 w-4 accent-zaam-500"
                 checked={value.isImpulse}
                 onChange={(e) => set({ isImpulse: e.target.checked })}
               />
@@ -1300,14 +1299,13 @@ export default function CatalogItemsPage() {
         cell: ({ row }) => (
           <div className="flex items-center gap-2">
             {canUpdate && (
-            <button
-              onClick={() => openEdit(row.original)}
-              className="p-1 hover:bg-gray-100 rounded"
-              type="button"
-              title="Edit"
+            <Link
+              href={`/catalog/items/${row.original.id}`}
+              className="p-1 hover:bg-gray-100 rounded inline-flex"
+              title="Edit product"
             >
               <Pencil className="h-4 w-4" />
-            </button>
+            </Link>
             )}
             {canDelete && (
             <button
@@ -1365,16 +1363,14 @@ export default function CatalogItemsPage() {
   if (!hasAccess) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="lg:ml-[280px] p-8">Access denied</div>
+        <div className="app-main p-8">Access denied</div>
       </div>
     );
   }
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Catalog · Items" />
         <main className="flex-1 overflow-auto p-4 md:p-6">
           <div className="max-w-[1800px] mx-auto">
@@ -1421,23 +1417,18 @@ export default function CatalogItemsPage() {
                 </Link>
                 )}
                 {canCreate && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setForm({ ...emptyForm, organizationId: session?.user?.organizationId || '' });
-                    setCreateImages([]);
-                    setShowCreate(true);
-                  }}
+                <Link
+                  href="/catalog/items/new"
                   className="btn btn-primary inline-flex items-center gap-2"
                 >
                   <Plus className="h-4 w-4" /> Add Item
-                </button>
+                </Link>
                 )}
               </div>
             </div>
 
-            <div className="mb-4 flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card/50 p-3">
-              <label className="text-sm min-w-[200px]">
+            <div className="mb-4 flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-3">
+              <label className="text-sm min-w-[260px]">
                 Warehouse
                 <div className="mt-1">
                   <SearchableSelect

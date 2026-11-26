@@ -20,7 +20,7 @@ import { toast } from 'sonner';
 import { Check, FileSignature, Plus, Send, X } from 'lucide-react';
 
 const GOLD_BTN =
-  'inline-flex items-center gap-2 h-9 px-3 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white text-sm font-medium shadow-lg shadow-[#D4A017]/20 disabled:opacity-50';
+  'inline-flex items-center gap-2 h-9 px-3 rounded-xl bg-zaam-500 hover:bg-zaam-600 text-white text-sm font-medium shadow-lg shadow-zaam-500/20 disabled:opacity-50';
 
 export type Phase1Tab =
   | 'contracts'
@@ -421,7 +421,7 @@ export function Employee360Phase1Panel({ employeeId, tab, canWrite, sessionUserI
           {payRates.length === 0 ? <Empty>No pay rate versions yet.</Empty> : (
             <div className="divide-y divide-border/40 rounded-xl border border-border/40 overflow-hidden">
               {payRates.map((r) => (
-                <div key={r.id} className="px-4 py-3 flex flex-wrap justify-between gap-2 text-sm bg-card/40">
+                <div key={r.id} className="px-4 py-3 flex flex-wrap justify-between gap-2 text-sm bg-card">
                   <div>
                     <div className="font-semibold">{formatMoney(r.amount, r.currency || 'GBP')} <span className="text-muted-foreground font-normal">/ {r.payBasis}</span></div>
                     <div className="text-xs text-muted-foreground">
@@ -521,7 +521,7 @@ export function Employee360Phase1Panel({ employeeId, tab, canWrite, sessionUserI
         <>
           <div className="flex justify-between items-center">
             <p className="text-xs text-muted-foreground">Signature status and send / supersede actions.</p>
-            <Link href="/hr/employment-contracts" className="text-xs text-[#D4A017] hover:underline">All contracts</Link>
+            <Link href="/hr/employment-contracts" className="text-xs text-zaam-500 hover:underline">All contracts</Link>
           </div>
           {contracts.length === 0 ? <Empty>No contracts on file.</Empty> : (
             <div className="divide-y divide-border/40 rounded-xl border border-border/40 overflow-hidden">
@@ -609,7 +609,7 @@ export function Employee360Phase1Panel({ employeeId, tab, canWrite, sessionUserI
                 {pension.nextReEnrolmentDue ? ` · re-enrol due ${formatDate(pension.nextReEnrolmentDue)}` : ''}
               </div>
             )}
-            <Link href="/hr/pension" className="text-xs text-[#D4A017] hover:underline inline-block mt-2">Open pension module</Link>
+            <Link href="/hr/pension" className="text-xs text-zaam-500 hover:underline inline-block mt-2">Open pension module</Link>
           </div>
         ) : (
           <Empty>No pension record for this employee.</Empty>
@@ -620,7 +620,7 @@ export function Employee360Phase1Panel({ employeeId, tab, canWrite, sessionUserI
         <div className="space-y-3">
           <div className="text-xs text-amber-700/90 rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2">
             Review queue only — ZAAM does not submit to Home Office SMS. Manage at{' '}
-            <Link href="/hr/sponsor" className="underline text-[#D4A017]">Sponsor licence</Link>.
+            <Link href="/hr/sponsor" className="underline text-zaam-500">Sponsor licence</Link>.
           </div>
           {sponsor?.assignment ? (
             <div className="glass-panel rounded-xl border border-border/40 p-4 text-sm space-y-1">
@@ -655,7 +655,7 @@ export function Employee360Phase1Panel({ employeeId, tab, canWrite, sessionUserI
         <>
           <div className="flex justify-between">
             <p className="text-xs text-muted-foreground">Threads linked to this employee.</p>
-            <Link href="/hr/messages" className="text-xs text-[#D4A017] hover:underline">Inbox</Link>
+            <Link href="/hr/messages" className="text-xs text-zaam-500 hover:underline">Inbox</Link>
           </div>
           {messages.length === 0 ? <Empty>No message threads.</Empty> : (
             <div className="divide-y divide-border/40 rounded-xl border border-border/40 overflow-hidden">

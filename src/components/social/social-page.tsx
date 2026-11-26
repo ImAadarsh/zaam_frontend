@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { ArrowLeft, ChevronRight } from 'lucide-react';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 
 export type Crumb = { label: string; href?: string };
@@ -24,8 +23,7 @@ export function SocialPage({
 }) {
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title={title} />
         <main className="flex-1 overflow-auto p-4 md:p-6 pb-24">
           {(backHref || (crumbs && crumbs.length > 0)) && (

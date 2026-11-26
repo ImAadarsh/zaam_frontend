@@ -35,7 +35,7 @@ export function AccModal({
         <div className="sticky top-0 z-10 px-6 py-4 border-b border-border/60 flex items-center justify-between bg-muted/40 backdrop-blur-sm">
           <h2 className="text-lg font-bold text-foreground flex items-center gap-2.5 tracking-tight">
             {Icon ? (
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#D4A017]/15 text-[#D4A017] ring-1 ring-[#D4A017]/25">
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-zaam-500/15 text-zaam-500 ring-1 ring-zaam-500/25">
                 <Icon size={18} />
               </span>
             ) : null}
@@ -79,7 +79,7 @@ export function AccField({
 }
 
 export const accInputClass =
-  'flex h-11 w-full rounded-xl border border-border/80 bg-background px-3.5 py-2 text-sm text-foreground shadow-sm placeholder:text-muted-foreground/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A017]/35 focus-visible:border-[#D4A017]/50 disabled:cursor-not-allowed disabled:opacity-50 transition';
+  'flex h-11 w-full rounded-xl border border-border/80 bg-background px-3.5 py-2 text-sm text-foreground shadow-sm placeholder:text-muted-foreground/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zaam-500/35 focus-visible:border-zaam-500/50 disabled:cursor-not-allowed disabled:opacity-50 transition';
 
 export const accTextareaClass = `${accInputClass} min-h-[88px] h-auto py-3 resize-none`;
 
@@ -104,7 +104,7 @@ export function AccModalActions({
       <button
         type="submit"
         disabled={submitting}
-        className="flex-1 h-11 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white shadow-lg shadow-[#D4A017]/25 border-none font-semibold disabled:opacity-60"
+        className="flex-1 h-11 rounded-xl bg-zaam-500 hover:bg-zaam-600 text-white shadow-lg shadow-zaam-500/25 border-none font-semibold disabled:opacity-60"
       >
         {submitting ? 'Saving…' : submitLabel}
       </button>
@@ -123,7 +123,7 @@ export function AccCreateButton({
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex items-center gap-2 rounded-xl bg-[#D4A017] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#B89015] transition"
+      className="inline-flex items-center gap-2 rounded-xl bg-zaam-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-zaam-600 transition"
     >
       {label}
     </button>

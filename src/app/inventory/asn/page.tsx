@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { listASN, createASN, updateASN, deleteASN, listSuppliers, listWarehouses, listPurchaseOrders } from '@/lib/api';
 import { toast } from 'sonner';
@@ -13,6 +12,7 @@ import { ColumnDef } from '@tanstack/react-table';
 import { Pencil, Trash2, Plus, X, PackageSearch } from 'lucide-react';
 import { activeWarehouses } from '@/components/inventory/location-status-badge';
 
+import { SearchableSelect } from '@/components/searchable-select';
 type ASN = {
   id: string;
   asnNumber: string;
@@ -289,8 +289,7 @@ export default function ASNPage() {
   if (!hydrated || loading) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Inventory · ASN" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -305,8 +304,7 @@ export default function ASNPage() {
   if (!hasAccess) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Inventory · ASN" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -323,8 +321,7 @@ export default function ASNPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Inventory · ASN" />
         <main className="flex-1 overflow-auto p-4 md:p-6">
           <div className="max-w-7xl mx-auto">
@@ -339,7 +336,7 @@ export default function ASNPage() {
                   setShowCreate(true);
                   resetForm();
                 }}
-                className="flex items-center gap-2 px-4 py-2 bg-[#D4A017] text-white rounded hover:bg-[#B89015] transition-colors"
+                className="flex items-center gap-2 px-4 py-2 bg-zaam-500 text-white rounded hover:bg-zaam-600 transition-colors"
               >
                 <Plus className="h-4 w-4" />
                 Create ASN
@@ -380,44 +377,15 @@ export default function ASNPage() {
                       </div>
                       <div>
                         <label className="block text-sm font-medium mb-2">Supplier <span className="text-destructive">*</span></label>
-                        <select
-                          value={form.supplierId}
-                          onChange={e => setForm(prev => ({ ...prev, supplierId: e.target.value }))}
-                          className="w-full px-4 py-2 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-                          required
-                        >
-                          <option value="">Select supplier...</option>
-                          {suppliers.map(s => (
-                            <option key={s.id} value={s.id}>{s.name}</option>
-                          ))}
-                        </select>
+                        <SearchableSelect value={(form.supplierId) == null ? '' : String(form.supplierId)} onChange={(v: string) => setForm(prev => ({ ...prev, supplierId: v }))} options={suppliers.map((s) => ({ value: String(s.id), label: `${s.name}` }))} emptyLabel={"Select supplier..."} className="w-full focus:outline-none focus:ring-2 focus:ring-primary" required />
                       </div>
                       <div>
                         <label className="block text-sm font-medium mb-2">Warehouse <span className="text-destructive">*</span></label>
-                        <select
-                          value={form.warehouseId}
-                          onChange={e => setForm(prev => ({ ...prev, warehouseId: e.target.value }))}
-                          className="w-full px-4 py-2 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-                          required
-                        >
-                          <option value="">Select warehouse...</option>
-                          {activeWarehouses(warehouses).map(w => (
-                            <option key={w.id} value={w.id}>{w.name}</option>
-                          ))}
-                        </select>
+                        <SearchableSelect value={(form.warehouseId) == null ? '' : String(form.warehouseId)} onChange={(v: string) => setForm(prev => ({ ...prev, warehouseId: v }))} options={activeWarehouses(warehouses).map((w) => ({ value: String(w.id), label: `${w.name}` }))} emptyLabel={"Select warehouse..."} className="w-full focus:outline-none focus:ring-2 focus:ring-primary" required />
                       </div>
                       <div>
                         <label className="block text-sm font-medium mb-2">Purchase Order</label>
-                        <select
-                          value={form.purchaseOrderId}
-                          onChange={e => setForm(prev => ({ ...prev, purchaseOrderId: e.target.value }))}
-                          className="w-full px-4 py-2 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-                        >
-                          <option value="">None</option>
-                          {purchaseOrders.map(po => (
-                            <option key={po.id} value={po.id}>{po.poNumber}</option>
-                          ))}
-                        </select>
+                        <SearchableSelect value={(form.purchaseOrderId) == null ? '' : String(form.purchaseOrderId)} onChange={(v: string) => setForm(prev => ({ ...prev, purchaseOrderId: v }))} options={purchaseOrders.map((po) => ({ value: String(po.id), label: `${po.poNumber}` }))} emptyLabel={"None"} className="w-full focus:outline-none focus:ring-2 focus:ring-primary" />
                       </div>
                       <div>
                         <label className="block text-sm font-medium mb-2">Expected Date <span className="text-destructive">*</span></label>
@@ -500,7 +468,7 @@ export default function ASNPage() {
                       />
                     </div>
                     <div className="flex gap-2 pt-4">
-                      <button type="submit" className="px-4 py-2 bg-[#D4A017] text-white rounded hover:bg-[#B89015] transition-colors">
+                      <button type="submit" className="px-4 py-2 bg-zaam-500 text-white rounded hover:bg-zaam-600 transition-colors">
                         Create
                       </button>
                       <button 
@@ -612,7 +580,7 @@ export default function ASNPage() {
                       />
                     </div>
                     <div className="flex gap-2 pt-4">
-                      <button type="submit" className="px-4 py-2 bg-[#D4A017] text-white rounded hover:bg-[#B89015] transition-colors">
+                      <button type="submit" className="px-4 py-2 bg-zaam-500 text-white rounded hover:bg-zaam-600 transition-colors">
                         Update
                       </button>
                       <button 

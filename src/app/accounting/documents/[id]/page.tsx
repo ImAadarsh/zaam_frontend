@@ -4,7 +4,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { useSession } from '@/hooks/use-session';
 import { useRoleCheck } from '@/hooks/use-role-check';
@@ -71,8 +70,7 @@ export default function AccountingDocumentDetailPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="Documents · View" />
         <main className="p-6 md:p-8 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -89,7 +87,7 @@ export default function AccountingDocumentDetailPage() {
                   download
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#D4A017] px-3 py-2 text-sm font-medium text-white hover:bg-[#B89015]"
+                  className="inline-flex items-center gap-2 rounded-lg bg-zaam-500 px-3 py-2 text-sm font-medium text-white hover:bg-zaam-600"
                 >
                   <Download className="h-4 w-4" /> Download
                 </a>
@@ -116,7 +114,7 @@ export default function AccountingDocumentDetailPage() {
                     <FileText className="h-12 w-12 mx-auto opacity-60" />
                     <p className="text-sm">{previewFailed ? 'The file could not be loaded for preview.' : 'No inline preview for this file type.'}</p>
                     {doc.documentUrl ? (
-                      <a href={doc.documentUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm text-[#D4A017] hover:underline">
+                      <a href={doc.documentUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm text-zaam-500 hover:underline">
                         Open file <ExternalLink size={14} />
                       </a>
                     ) : null}
@@ -136,7 +134,7 @@ export default function AccountingDocumentDetailPage() {
                       doc.entityHref && doc.entityExists !== false ? (
                         <>
                           {' · '}
-                          <Link href={doc.entityHref} className="font-mono text-xs text-[#D4A017] hover:underline">{doc.entityRef || doc.entityId}</Link>
+                          <Link href={doc.entityHref} className="font-mono text-xs text-zaam-500 hover:underline">{doc.entityRef || doc.entityId}</Link>
                         </>
                       ) : (
                         <span className="text-muted-foreground"> · {doc.entityRef || doc.entityId}{doc.entityExists === false ? ' (record no longer exists)' : ''}</span>

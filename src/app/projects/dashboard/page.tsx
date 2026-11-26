@@ -2,7 +2,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getSession } from '@/lib/auth';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { StatCard } from '@/components/stat-card';
 import {
@@ -17,6 +16,7 @@ import { PmModal, PmField, PmModalActions, pmInputClass, pmTextareaClass } from 
 import { CrmCustomerSelect } from '@/components/crm/crm-customer-select';
 import { displayName } from '@/lib/crm-utils';
 
+import { SearchableSelect } from '@/components/searchable-select';
 const emptyForm = {
   name: '',
   code: '',
@@ -169,8 +169,7 @@ export default function ProjectsDashboardPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header
           title="Project Management"
           actions={[{ label: 'Create Project', onClick: () => setShowCreate(true), icon: <Plus size={18} /> }]}
@@ -227,9 +226,9 @@ export default function ProjectsDashboardPage() {
                 key={q.href}
                 type="button"
                 onClick={() => router.push(q.href)}
-                className="glass-panel rounded-2xl border border-border/50 p-3.5 text-left hover:border-[#D4A017]/45 hover:shadow-sm transition group"
+                className="glass-panel rounded-2xl border border-border/50 p-3.5 text-left hover:border-zaam-500/45 hover:shadow-sm transition group"
               >
-                <div className="p-2 rounded-lg bg-[#D4A017]/10 text-[#D4A017] w-fit mb-2.5 group-hover:scale-105 transition">
+                <div className="p-2 rounded-lg bg-zaam-500/10 text-zaam-500 w-fit mb-2.5 group-hover:scale-105 transition">
                   <q.icon size={16} />
                 </div>
                 <div className="text-sm font-semibold leading-tight">{q.label}</div>
@@ -245,7 +244,7 @@ export default function ProjectsDashboardPage() {
                 <button
                   type="button"
                   onClick={() => router.push('/projects/tasks')}
-                  className="flex items-center gap-2 px-3 py-1.5 rounded-xl text-sm font-medium bg-[#D4A017] text-white hover:bg-[#c49415] shadow-sm transition"
+                  className="flex items-center gap-2 px-3 py-1.5 rounded-xl text-sm font-medium bg-zaam-500 text-white hover:bg-zaam-600 shadow-sm transition"
                 >
                   <Plus size={16} />
                   Create Task
@@ -293,8 +292,8 @@ export default function ProjectsDashboardPage() {
             <div className="space-y-4">
               <div className="glass-panel p-5 rounded-2xl border border-border/50 space-y-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-semibold flex items-center gap-2"><Flag size={16} className="text-[#D4A017]" /> Upcoming milestones</h3>
-                  <Link href="/projects/milestones" className="text-xs text-[#D4A017] hover:underline">All</Link>
+                  <h3 className="font-semibold flex items-center gap-2"><Flag size={16} className="text-zaam-500" /> Upcoming milestones</h3>
+                  <Link href="/projects/milestones" className="text-xs text-zaam-500 hover:underline">All</Link>
                 </div>
                 {milestones.length ? (
                   <ul className="space-y-2.5">
@@ -318,7 +317,7 @@ export default function ProjectsDashboardPage() {
               </div>
 
               <div className="glass-panel p-5 rounded-2xl border border-border/50 space-y-3">
-                <h3 className="font-semibold flex items-center gap-2"><TrendingUp size={16} className="text-[#D4A017]" /> Projects by status</h3>
+                <h3 className="font-semibold flex items-center gap-2"><TrendingUp size={16} className="text-zaam-500" /> Projects by status</h3>
                 {statusEntries.length ? (
                   <div className="space-y-2.5">
                     {statusEntries.map(([k, v]) => (
@@ -329,7 +328,7 @@ export default function ProjectsDashboardPage() {
                         </div>
                         <div className="h-1.5 rounded-full bg-muted overflow-hidden">
                           <div
-                            className="h-full rounded-full bg-[#D4A017]"
+                            className="h-full rounded-full bg-zaam-500"
                             style={{ width: `${Math.max(8, (Number(v) / maxStatus) * 100)}%` }}
                           />
                         </div>
@@ -395,12 +394,7 @@ export default function ProjectsDashboardPage() {
             </PmField>
           </div>
           <PmField label="Owner">
-            <select className={pmInputClass} value={form.ownerUserId} onChange={(e) => setForm({ ...form, ownerUserId: e.target.value })}>
-              <option value="">Assign later</option>
-              {users.map((u) => (
-                <option key={u.id} value={u.id}>{userLabel(u)}</option>
-              ))}
-            </select>
+            <SearchableSelect value={(form.ownerUserId) == null ? '' : String(form.ownerUserId)} onChange={(v: string) => setForm({ ...form, ownerUserId: v })} options={users.map((u) => ({ value: String(u.id), label: `${userLabel(u)}` }))} emptyLabel={"Assign later"} />
           </PmField>
           <PmModalActions onCancel={() => setShowCreate(false)} submitLabel="Create Project" submitting={saving} />
         </form>

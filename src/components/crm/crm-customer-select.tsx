@@ -93,7 +93,7 @@ export function CrmCustomerSelect({
                   }}
                 >
                   <span className="text-muted-foreground">{emptyLabel}</span>
-                  {!value ? <Check size={14} className="text-[#D4A017]" /> : null}
+                  {!value ? <Check size={14} className="text-zaam-500" /> : null}
                 </button>
               </li>
             )}
@@ -118,7 +118,7 @@ export function CrmCustomerSelect({
                       ) : null}
                     </span>
                     {String(value) === String(o.id) ? (
-                      <Check size={14} className="text-[#D4A017] shrink-0 mt-0.5" />
+                      <Check size={14} className="text-zaam-500 shrink-0 mt-0.5" />
                     ) : null}
                   </button>
                 </li>

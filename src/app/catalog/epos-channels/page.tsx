@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import {
   createGoodTillConnection,
@@ -48,6 +47,7 @@ import { EposLabelDesigner, type LabelProduct } from '@/components/epos-label-de
 import { BarcodePreview } from '@/components/barcode-preview';
 import { activeWarehouses } from '@/components/inventory/location-status-badge';
 
+import { SearchableSelect } from '@/components/searchable-select';
 type EposConnection = {
   id: string;
   name: string;
@@ -324,6 +324,9 @@ export default function EposChannelsPage() {
       });
       toast.success(`Import completed — job ${res.data.jobId}`);
       setSelectedProductIds(new Set());
+      try {
+        await loadBrowse();
+      } catch { /* optional refresh */ }
     } catch (e: any) {
       toast.error(e?.response?.data?.error?.message ?? 'Import failed');
     } finally {
@@ -572,8 +575,7 @@ export default function EposChannelsPage() {
   if (!hasAccess) {
     return (
       <div className="flex min-h-screen">
-        <Sidebar />
-        <main className="flex-1 lg:ml-[280px] p-8">
+        <main className="flex-1 app-main p-8">
           <p className="text-muted-foreground">You do not have permission to manage EPOS channels.</p>
         </main>
       </div>
@@ -585,8 +587,7 @@ export default function EposChannelsPage() {
       {labelProducts && (
         <EposLabelDesigner products={labelProducts} onClose={() => setLabelProducts(null)} />
       )}
-      <Sidebar />
-      <main className="flex-1 lg:ml-[280px]">
+      <main className="flex-1 app-main">
         <Header title="Catalog · EPOS Channels" />
         <div className="p-6 space-y-6 max-w-7xl">
           <div className="flex flex-wrap gap-2 border-b pb-3">
@@ -613,28 +614,11 @@ export default function EposChannelsPage() {
           <div className="grid gap-4 sm:grid-cols-2 max-w-xl">
             <label className="block text-sm font-medium">
               Organization
-              <select
-                className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
-                value={organizationId}
-                onChange={(e) => setOrganizationId(e.target.value)}
-              >
-                {organizations.map((o) => (
-                  <option key={o.id} value={o.id}>{o.name}</option>
-                ))}
-              </select>
+              <SearchableSelect value={(organizationId) == null ? '' : String(organizationId)} onChange={(v: string) => setOrganizationId(v)} options={organizations.map((o) => ({ value: String(o.id), label: `${o.name}` }))} className="mt-1 w-full" />
             </label>
             <label className="block text-sm font-medium">
               EPOS Connection
-              <select
-                className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
-                value={selectedConnId}
-                onChange={(e) => setSelectedConnId(e.target.value)}
-              >
-                <option value="">Select connection…</option>
-                {connections.map((c) => (
-                  <option key={c.id} value={c.id}>{c.name} ({c.subdomain})</option>
-                ))}
-              </select>
+              <SearchableSelect value={(selectedConnId) == null ? '' : String(selectedConnId)} onChange={(v: string) => setSelectedConnId(v)} options={connections.map((c) => ({ value: String(c.id), label: `${c.name}(${c.subdomain})` }))} emptyLabel={"Select connection…"} className="mt-1 w-full" />
             </label>
           </div>
 
@@ -1046,17 +1030,11 @@ export default function EposChannelsPage() {
               <p className="text-sm text-muted-foreground">Pull EPOS products into your Zaam catalog with barcodes and channel mappings.</p>
               <label className="block text-sm font-medium">
                 Warehouse (stock)
-                <select className="mt-1 w-full rounded-md border px-3 py-2 text-sm" value={importOptions.warehouseId} onChange={(e) => setImportOptions({ ...importOptions, warehouseId: e.target.value })}>
-                  <option value="">None</option>
-                  {activeWarehouses(warehouses).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
-                </select>
+                <SearchableSelect value={(importOptions.warehouseId) == null ? '' : String(importOptions.warehouseId)} onChange={(v: string) => setImportOptions({ ...importOptions, warehouseId: v })} options={activeWarehouses(warehouses).map((w) => ({ value: String(w.id), label: `${w.name}` }))} emptyLabel={"None"} className="mt-1 w-full" />
               </label>
               <label className="block text-sm font-medium">
                 Price list
-                <select className="mt-1 w-full rounded-md border px-3 py-2 text-sm" value={importOptions.priceListId} onChange={(e) => setImportOptions({ ...importOptions, priceListId: e.target.value })}>
-                  <option value="">None</option>
-                  {priceLists.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                </select>
+                <SearchableSelect value={(importOptions.priceListId) == null ? '' : String(importOptions.priceListId)} onChange={(v: string) => setImportOptions({ ...importOptions, priceListId: v })} options={priceLists.map((p) => ({ value: String(p.id), label: `${p.name}` }))} emptyLabel={"None"} className="mt-1 w-full" />
               </label>
               <label className="block text-sm font-medium">
                 Duplicate handling
@@ -1127,24 +1105,15 @@ export default function EposChannelsPage() {
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 max-w-4xl">
                 <label className="text-sm font-medium">
                   VAT rate *
-                  <select className="mt-1 w-full rounded-md border px-3 py-2 text-sm" value={exportOptions.vatCodeId} onChange={(e) => setExportOptions({ ...exportOptions, vatCodeId: e.target.value })}>
-                    <option value="">Select…</option>
-                    {vatRates.map((v) => <option key={v.id} value={v.id}>{v.vat_name} ({v.vat_rate}%)</option>)}
-                  </select>
+                  <SearchableSelect value={(exportOptions.vatCodeId) == null ? '' : String(exportOptions.vatCodeId)} onChange={(v: string) => setExportOptions({ ...exportOptions, vatCodeId: v })} options={vatRates.map((v) => ({ value: String(v.id), label: `${v.vat_name}(${v.vat_rate}%)` }))} emptyLabel={"Select…"} className="mt-1 w-full" />
                 </label>
                 <label className="text-sm font-medium">
                   Price list
-                  <select className="mt-1 w-full rounded-md border px-3 py-2 text-sm" value={exportOptions.priceListId} onChange={(e) => setExportOptions({ ...exportOptions, priceListId: e.target.value })}>
-                    <option value="">Product selling price</option>
-                    {priceLists.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                  </select>
+                  <SearchableSelect value={(exportOptions.priceListId) == null ? '' : String(exportOptions.priceListId)} onChange={(v: string) => setExportOptions({ ...exportOptions, priceListId: v })} options={priceLists.map((p) => ({ value: String(p.id), label: `${p.name}` }))} emptyLabel={"Product selling price"} className="mt-1 w-full" />
                 </label>
                 <label className="text-sm font-medium">
                   Warehouse (stock qty)
-                  <select className="mt-1 w-full rounded-md border px-3 py-2 text-sm" value={exportOptions.warehouseId} onChange={(e) => setExportOptions({ ...exportOptions, warehouseId: e.target.value })}>
-                    <option value="">All warehouses (sum)</option>
-                    {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
-                  </select>
+                  <SearchableSelect value={(exportOptions.warehouseId) == null ? '' : String(exportOptions.warehouseId)} onChange={(v: string) => setExportOptions({ ...exportOptions, warehouseId: v })} options={warehouses.map((w) => ({ value: String(w.id), label: `${w.name}` }))} emptyLabel={"All warehouses (sum)"} className="mt-1 w-full" />
                 </label>
               </div>
 

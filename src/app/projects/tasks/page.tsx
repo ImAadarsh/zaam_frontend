@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { FilterBar, type FilterField } from '@/components/filter-bar';
@@ -19,6 +18,7 @@ import { ColumnDef } from '@tanstack/react-table';
 import { AlertCircle, CheckSquare, Plus } from 'lucide-react';
 import { PmModal, PmField, PmModalActions, pmInputClass, pmTextareaClass } from '@/components/pm/pm-modal';
 
+import { SearchableSelect } from '@/components/searchable-select';
 export default function PmTasksPage() {
   const router = useRouter();
   const { session, hydrated } = useSession();
@@ -156,9 +156,9 @@ export default function PmTasksPage() {
         const p = info.row.original.project;
         const pid = info.row.original.projectId;
         return p ? (
-          <Link href={`/projects/projects/${p.id || pid}`} className="text-[#D4A017] hover:underline text-sm">{p.name}</Link>
+          <Link href={`/projects/projects/${p.id || pid}`} className="text-zaam-500 hover:underline text-sm">{p.name}</Link>
         ) : pid ? (
-          <Link href={`/projects/projects/${pid}`} className="text-[#D4A017] hover:underline text-sm">#{pid}</Link>
+          <Link href={`/projects/projects/${pid}`} className="text-zaam-500 hover:underline text-sm">#{pid}</Link>
         ) : '—';
       },
     },
@@ -208,7 +208,7 @@ export default function PmTasksPage() {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              className="text-xs text-[#D4A017] hover:underline"
+              className="text-xs text-zaam-500 hover:underline"
               onClick={() => { setDepModal(t); setForm((f) => ({ ...f, dependsOnTaskId: '' })); }}
             >
               Dep
@@ -255,8 +255,7 @@ export default function PmTasksPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="Tasks" actions={[{ label: 'Create Task', onClick: () => setShowCreate(true), icon: <Plus size={18} /> }]} />
         <main className="p-6 md:p-8 space-y-5">
           {apiMissing && (
@@ -286,7 +285,7 @@ export default function PmTasksPage() {
               <button
                 type="button"
                 onClick={() => setShowCreate(true)}
-                className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#D4A017] text-white text-sm font-medium hover:bg-[#c49415]"
+                className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zaam-500 text-white text-sm font-medium hover:bg-zaam-600"
               >
                 <Plus size={16} /> Create Task
               </button>
@@ -300,10 +299,7 @@ export default function PmTasksPage() {
       <PmModal open={showCreate} onClose={() => setShowCreate(false)} title="Create Task" icon={CheckSquare} wide>
         <form onSubmit={handleCreate} className="space-y-4">
           <PmField label="Project">
-            <select required className={pmInputClass} value={form.projectId} onChange={(e) => setForm({ ...form, projectId: e.target.value })}>
-              <option value="">Select project</option>
-              {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
+            <SearchableSelect value={(form.projectId) == null ? '' : String(form.projectId)} onChange={(v: string) => setForm({ ...form, projectId: v })} options={projects.map((p) => ({ value: String(p.id), label: `${p.name}` }))} emptyLabel={"Select project"} required />
           </PmField>
           <PmField label="Title">
             <input required className={pmInputClass} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
@@ -324,21 +320,13 @@ export default function PmTasksPage() {
             </PmField>
           </div>
           <PmField label="Assignee">
-            <select className={pmInputClass} value={form.assigneeUserId} onChange={(e) => setForm({ ...form, assigneeUserId: e.target.value })}>
-              <option value="">Unassigned</option>
-              {users.map((u) => <option key={u.id} value={u.id}>{userLabel(u)}</option>)}
-            </select>
+            <SearchableSelect value={(form.assigneeUserId) == null ? '' : String(form.assigneeUserId)} onChange={(v: string) => setForm({ ...form, assigneeUserId: v })} options={users.map((u) => ({ value: String(u.id), label: `${userLabel(u)}` }))} emptyLabel={"Unassigned"} />
           </PmField>
           <PmField label="Due date">
             <input type="date" className={pmInputClass} value={form.dueDate} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} />
           </PmField>
           <PmField label="Depends on" hint="Optional — blocks until dependency completes">
-            <select className={pmInputClass} value={form.dependsOnTaskId} onChange={(e) => setForm({ ...form, dependsOnTaskId: e.target.value })}>
-              <option value="">None</option>
-              {items.filter((t) => String(t.projectId) === String(form.projectId)).map((t) => (
-                <option key={t.id} value={t.id}>{t.title}</option>
-              ))}
-            </select>
+            <SearchableSelect value={(form.dependsOnTaskId) == null ? '' : String(form.dependsOnTaskId)} onChange={(v: string) => setForm({ ...form, dependsOnTaskId: v })} options={items.filter((t) => String(t.projectId) === String(form.projectId)).map((t) => ({ value: String(t.id), label: `${t.title}` }))} emptyLabel={"None"} />
           </PmField>
           <PmModalActions onCancel={() => setShowCreate(false)} submitLabel="Create Task" submitting={saving} />
         </form>
@@ -347,12 +335,7 @@ export default function PmTasksPage() {
       <PmModal open={!!depModal} onClose={() => setDepModal(null)} title={`Dependency · ${depModal?.title || ''}`} icon={CheckSquare}>
         <form onSubmit={handleAddDep} className="space-y-4">
           <PmField label="This task depends on">
-            <select required className={pmInputClass} value={form.dependsOnTaskId} onChange={(e) => setForm({ ...form, dependsOnTaskId: e.target.value })}>
-              <option value="">Select task</option>
-              {items.filter((t) => t.id !== depModal?.id && String(t.projectId) === String(depModal?.projectId)).map((t) => (
-                <option key={t.id} value={t.id}>{t.title}</option>
-              ))}
-            </select>
+            <SearchableSelect value={(form.dependsOnTaskId) == null ? '' : String(form.dependsOnTaskId)} onChange={(v: string) => setForm({ ...form, dependsOnTaskId: v })} options={items.filter((t) => t.id !== depModal?.id && String(t.projectId) === String(depModal?.projectId)).map((t) => ({ value: String(t.id), label: `${t.title}` }))} emptyLabel={"Select task"} required />
           </PmField>
           <PmModalActions onCancel={() => setDepModal(null)} submitLabel="Add dependency" submitting={saving} />
         </form>

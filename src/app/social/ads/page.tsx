@@ -10,6 +10,7 @@ import { useSession } from '@/hooks/use-session';
 import { useRoleCheck } from '@/hooks/use-role-check';
 import { getMetaConnectUrl, listMetaAdAccounts, listMetaAdCampaigns } from '@/lib/api';
 
+import { SearchableSelect } from '@/components/searchable-select';
 export default function SocialAdsPage() {
   const router = useRouter();
   const { session, hydrated } = useSession();
@@ -102,17 +103,7 @@ export default function SocialAdsPage() {
           <>
             <div className="max-w-md">
               <label className="text-sm font-medium">Ad account</label>
-              <select
-                value={selectedId}
-                onChange={(e) => setSelectedId(e.target.value)}
-                className="mt-1 w-full h-10 px-3 rounded-md border bg-background"
-              >
-                {accounts.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.accountName} ({a.accountId})
-                  </option>
-                ))}
-              </select>
+              <SearchableSelect value={(selectedId) == null ? '' : String(selectedId)} onChange={(v: string) => setSelectedId(v)} options={accounts.map((a) => ({ value: String(a.id), label: `${a.accountName}(${a.accountId})` }))} className="mt-1 w-full" />
             </div>
 
             {campaignError && (

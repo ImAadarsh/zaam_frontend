@@ -3,7 +3,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { useSession } from '@/hooks/use-session';
@@ -22,6 +21,7 @@ import { ColumnDef } from '@tanstack/react-table';
 import { Plus, Trash2, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 
+import { SearchableSelect } from '@/components/searchable-select';
 export default function AccountingBankingPage() {
   const router = useRouter();
   const { session, hydrated } = useSession();
@@ -223,8 +223,7 @@ export default function AccountingBankingPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="Banking" />
         <main className="p-6 md:p-8 space-y-4">
           <div className="flex items-center gap-2 flex-wrap">
@@ -233,7 +232,7 @@ export default function AccountingBankingPage() {
                 key={t}
                 type="button"
                 onClick={() => setTab(t)}
-                className={`px-3 py-1.5 rounded-lg text-sm font-medium capitalize ${tab === t ? 'bg-[#D4A017]/15 text-[#D4A017] ring-1 ring-[#D4A017]/30' : 'text-muted-foreground hover:bg-muted'}`}
+                className={`px-3 py-1.5 rounded-lg text-sm font-medium capitalize ${tab === t ? 'bg-zaam-500/15 text-zaam-500 ring-1 ring-zaam-500/30' : 'text-muted-foreground hover:bg-muted'}`}
               >
                 {t}
               </button>
@@ -304,10 +303,7 @@ export default function AccountingBankingPage() {
       <AccModal open={openTxn} onClose={() => setOpenTxn(false)} title="Add Transaction" icon={Plus}>
         <form onSubmit={onCreateTxn} className="space-y-3">
           <AccField label="Bank account">
-            <select className={accInputClass} value={txnForm.bankAccountId} onChange={(e) => setTxnForm({ ...txnForm, bankAccountId: e.target.value })} required>
-              <option value="">Select…</option>
-              {accounts.map((a) => <option key={a.id} value={a.id}>{a.accountName || a.name}</option>)}
-            </select>
+            <SearchableSelect value={(txnForm.bankAccountId) == null ? '' : String(txnForm.bankAccountId)} onChange={(v: string) => setTxnForm({ ...txnForm, bankAccountId: v })} options={accounts.map((a) => ({ value: String(a.id), label: `${a.accountName || a.name}` }))} emptyLabel={"Select…"} required />
           </AccField>
           <AccField label="Date"><input type="date" className={accInputClass} value={txnForm.transactionDate} onChange={(e) => setTxnForm({ ...txnForm, transactionDate: e.target.value })} required /></AccField>
           <AccField label="Description"><input className={accInputClass} value={txnForm.description} onChange={(e) => setTxnForm({ ...txnForm, description: e.target.value })} required /></AccField>
@@ -327,10 +323,7 @@ export default function AccountingBankingPage() {
       <AccModal open={openImport} onClose={() => setOpenImport(false)} title="Import bank CSV" icon={Upload} wide>
         <form onSubmit={onImport} className="space-y-3">
           <AccField label="Bank account">
-            <select className={accInputClass} value={csvForm.bankAccountId} onChange={(e) => setCsvForm({ ...csvForm, bankAccountId: e.target.value })} required>
-              <option value="">Select…</option>
-              {accounts.map((a) => <option key={a.id} value={a.id}>{a.accountName || a.name}</option>)}
-            </select>
+            <SearchableSelect value={(csvForm.bankAccountId) == null ? '' : String(csvForm.bankAccountId)} onChange={(v: string) => setCsvForm({ ...csvForm, bankAccountId: v })} options={accounts.map((a) => ({ value: String(a.id), label: `${a.accountName || a.name}` }))} emptyLabel={"Select…"} required />
           </AccField>
           <AccField label="CSV" hint="date,description,amount — one row per line">
             <textarea className={accTextareaClass} value={csvForm.csv} onChange={(e) => setCsvForm({ ...csvForm, csv: e.target.value })} rows={8} required />

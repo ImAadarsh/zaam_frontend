@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ColumnDef } from '@tanstack/react-table';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { useSession } from '@/hooks/use-session';
@@ -19,6 +18,7 @@ import { HrModal, HrField, HrModalActions, hrInputClass } from '@/components/hr/
 import { toast } from 'sonner';
 import { AlertTriangle, ClipboardCheck, Download, PiggyBank, Plus } from 'lucide-react';
 
+import { SearchableSelect } from '@/components/searchable-select';
 type Tab = 'records' | 'schemes' | 'assessments' | 'exports';
 
 export default function PensionPage() {
@@ -209,7 +209,7 @@ export default function PensionPage() {
       cell: ({ row }) => {
         const eid = row.original.employeeId || row.original.employee?.id;
         return eid ? (
-          <Link href={`/hr/employees/${eid}`} className="text-[#D4A017] hover:underline font-medium">{employeeName(row.original.employee)}</Link>
+          <Link href={`/hr/employees/${eid}`} className="text-zaam-500 hover:underline font-medium">{employeeName(row.original.employee)}</Link>
         ) : employeeName(row.original.employee);
       },
     },
@@ -278,8 +278,7 @@ export default function PensionPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="HR · Pension" />
         <main className="p-6 md:p-8 space-y-6">
           {apiMissing && (
@@ -308,7 +307,7 @@ export default function PensionPage() {
             </div>
             {canWrite && (
               <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => { setForm({ employeeId: '', schemeId: schemes.find((s) => s.isDefault)?.id || '', allowPostponement: false, action: 'assess', optOutDate: '' }); setOpen(true); }} className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white text-sm font-medium">
+                <button type="button" onClick={() => { setForm({ employeeId: '', schemeId: schemes.find((s) => s.isDefault)?.id || '', allowPostponement: false, action: 'assess', optOutDate: '' }); setOpen(true); }} className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-zaam-500 hover:bg-zaam-600 text-white text-sm font-medium">
                   <ClipboardCheck size={14} /> Assess / enrol / opt-out
                 </button>
                 <button type="button" onClick={() => setSchemeOpen(true)} className="inline-flex items-center gap-2 h-10 px-4 rounded-xl border border-border/50 text-sm font-medium">
@@ -327,7 +326,7 @@ export default function PensionPage() {
                 key={t.id}
                 type="button"
                 onClick={() => setTab(t.id)}
-                className={`px-3 py-1.5 rounded-lg text-sm font-medium ${tab === t.id ? 'bg-[#D4A017]/15 text-[#D4A017]' : 'text-muted-foreground hover:bg-muted/40'}`}
+                className={`px-3 py-1.5 rounded-lg text-sm font-medium ${tab === t.id ? 'bg-zaam-500/15 text-zaam-500' : 'text-muted-foreground hover:bg-muted/40'}`}
               >
                 {t.label}
               </button>
@@ -350,7 +349,7 @@ export default function PensionPage() {
               {schemes.map((s) => (
                 <div key={s.id} className="glass-panel rounded-xl border border-border/40 px-4 py-3 flex justify-between gap-3">
                   <div>
-                    <div className="font-medium text-sm">{s.name} {Number(s.isDefault) ? <span className="text-[10px] uppercase text-[#D4A017] ml-2">Default</span> : null}</div>
+                    <div className="font-medium text-sm">{s.name} {Number(s.isDefault) ? <span className="text-[10px] uppercase text-zaam-500 ml-2">Default</span> : null}</div>
                     <div className="text-xs text-muted-foreground">{s.providerName || s.providerCode || '—'} · EE {s.employeeContributionPct}% / ER {s.employerContributionPct}%</div>
                   </div>
                   <div className="text-xs text-muted-foreground">Postpone {s.postponementMonths ?? 0} mo</div>
@@ -376,7 +375,7 @@ export default function PensionPage() {
                     <div className="font-medium text-sm">{b.fileName || `Batch ${b.id}`}</div>
                     <div className="text-xs text-muted-foreground">{formatDate(b.periodStart)} → {formatDate(b.periodEnd)} · {b.rowCount} rows · EE £{Number(b.totalEmployeeContrib || 0).toFixed(2)} / ER £{Number(b.totalEmployerContrib || 0).toFixed(2)}</div>
                   </div>
-                  <button type="button" onClick={() => downloadExport(b.id)} className="inline-flex items-center gap-1 text-xs text-[#D4A017] hover:underline">
+                  <button type="button" onClick={() => downloadExport(b.id)} className="inline-flex items-center gap-1 text-xs text-zaam-500 hover:underline">
                     <Download size={12} /> CSV
                   </button>
                 </div>
@@ -396,17 +395,11 @@ export default function PensionPage() {
             </select>
           </HrField>
           <HrField label="Employee">
-            <select className={hrInputClass} required value={form.employeeId} onChange={(e) => setForm({ ...form, employeeId: e.target.value })}>
-              <option value="">Select…</option>
-              {employees.map((e) => <option key={e.id} value={e.id}>{employeeName(e)}</option>)}
-            </select>
+            <SearchableSelect value={(form.employeeId) == null ? '' : String(form.employeeId)} onChange={(v: string) => setForm({ ...form, employeeId: v })} options={employees.map((e) => ({ value: String(e.id), label: `${employeeName(e)}` }))} emptyLabel={"Select…"} required />
           </HrField>
           {form.action !== 'opt-out' && (
             <HrField label="Scheme">
-              <select className={hrInputClass} value={form.schemeId} onChange={(e) => setForm({ ...form, schemeId: e.target.value })}>
-                <option value="">Default / none</option>
-                {schemes.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </select>
+              <SearchableSelect value={(form.schemeId) == null ? '' : String(form.schemeId)} onChange={(v: string) => setForm({ ...form, schemeId: v })} options={schemes.map((s) => ({ value: String(s.id), label: `${s.name}` }))} emptyLabel={"Default / none"} />
             </HrField>
           )}
           {form.action === 'assess' && (
@@ -447,10 +440,7 @@ export default function PensionPage() {
             <HrField label="Period end"><input type="date" required className={hrInputClass} value={exportForm.periodEnd} onChange={(e) => setExportForm({ ...exportForm, periodEnd: e.target.value })} /></HrField>
           </div>
           <HrField label="Scheme (optional)">
-            <select className={hrInputClass} value={exportForm.schemeId} onChange={(e) => setExportForm({ ...exportForm, schemeId: e.target.value })}>
-              <option value="">All enrolled</option>
-              {schemes.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
+            <SearchableSelect value={(exportForm.schemeId) == null ? '' : String(exportForm.schemeId)} onChange={(v: string) => setExportForm({ ...exportForm, schemeId: v })} options={schemes.map((s) => ({ value: String(s.id), label: `${s.name}` }))} emptyLabel={"All enrolled"} />
           </HrField>
           <HrModalActions onCancel={() => setExportOpen(false)} submitLabel="Generate CSV" submitting={saving} />
         </form>

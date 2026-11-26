@@ -12,6 +12,7 @@
 import React, { useMemo, useState } from 'react';
 import { Search, SlidersHorizontal, X, RotateCcw, ChevronDown } from 'lucide-react';
 
+import { SearchableSelect } from '@/components/searchable-select';
 export type FilterFieldType = 'select' | 'text' | 'number' | 'date';
 
 export interface FilterField {
@@ -105,16 +106,7 @@ export function FilterBar({
       return (
         <label key={f.key} className="block">
           <span className="mb-1 block text-xs font-medium text-muted-foreground">{f.label}</span>
-          <select
-            className="h-9 w-full rounded-lg border border-border bg-background px-2 text-sm focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20"
-            value={value}
-            onChange={(e) => setValue(f.key, e.target.value)}
-          >
-            <option value="">All</option>
-            {f.options?.map((o) => (
-              <option key={o.value} value={o.value}>{o.label}</option>
-            ))}
-          </select>
+          <SearchableSelect value={(value) == null ? '' : String(value)} onChange={(v: string) => setValue(f.key, v)} options={(f.options?.map((o) => ({ value: String(o.value), label: `${o.label}` }))) ?? []} emptyLabel={"All"} className="w-full focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20" />
         </label>
       );
     }

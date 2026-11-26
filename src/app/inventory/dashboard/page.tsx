@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { StatCard } from '@/components/stat-card';
 import { useSession } from '@/hooks/use-session';
@@ -110,8 +109,7 @@ export default function InventoryDashboard() {
   if (!hydrated || loading) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Inventory · Dashboard" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -126,8 +124,7 @@ export default function InventoryDashboard() {
   if (!hasAccess) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Inventory · Dashboard" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -144,8 +141,7 @@ export default function InventoryDashboard() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Inventory · Dashboard" />
         <main className="flex-1 overflow-auto p-4 md:p-6">
           <div className="space-y-6">
@@ -233,7 +229,7 @@ export default function InventoryDashboard() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.4 }}
-              className="mt-8 p-6 rounded-2xl border border-border/50 bg-card/50 backdrop-blur-xl"
+              className="mt-8 p-6 rounded-2xl border border-border/50 bg-card backdrop-blur-xl"
             >
               <div className="mb-6">
                 <h2 className="text-lg font-semibold tracking-tight">Stock Movements</h2>

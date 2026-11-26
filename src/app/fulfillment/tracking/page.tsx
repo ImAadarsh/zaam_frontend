@@ -2,7 +2,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { useSession } from '@/hooks/use-session';
@@ -11,6 +10,7 @@ import { getDhlStatus, listFulfillmentShipments, trackDhlShipment } from '@/lib/
 import { toast } from 'sonner';
 import { ExternalLink, MapPin, Search } from 'lucide-react';
 
+import { SearchableSelect } from '@/components/searchable-select';
 const TRACKING_URLS: Record<string, (t: string) => string> = {
   DHL: (t) => `https://www.dhl.com/gb-en/home/tracking.html?tracking-id=${t}`,
   'Royal Mail': (t) => `https://www.royalmail.com/track-your-item#/tracking-results/${t}`,
@@ -105,8 +105,7 @@ export default function FulfillmentTrackingPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Fulfillment · Tracking" />
         <main className="flex-1 overflow-auto p-4 md:p-6 space-y-5">
           <div className="flex items-center gap-3">
@@ -120,9 +119,7 @@ export default function FulfillmentTrackingPage() {
           </div>
 
           <form onSubmit={onTrack} className="flex flex-wrap gap-2 max-w-3xl">
-            <select className="rounded-lg border px-3 py-2 text-sm bg-background" value={carrier} onChange={(e) => setCarrier(e.target.value)}>
-              {Object.keys(TRACKING_URLS).map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
+            <SearchableSelect value={(carrier) == null ? '' : String(carrier)} onChange={(v: string) => setCarrier(v)} options={Object.keys(TRACKING_URLS).map((c) => ({ value: String(c), label: `${c}` }))} />
             <input
               className="flex-1 min-w-[220px] rounded-lg border px-3 py-2 text-sm bg-background"
               placeholder="Tracking number"

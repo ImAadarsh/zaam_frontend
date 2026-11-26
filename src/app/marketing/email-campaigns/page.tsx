@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { useSession } from '@/hooks/use-session';
@@ -34,6 +33,7 @@ import {
 } from 'lucide-react';
 import { CrmModal, CrmField, CrmModalActions, crmInputClass, crmTextareaClass } from '@/components/crm/crm-modal';
 
+import { SearchableSelect } from '@/components/searchable-select';
 type AudienceSource = 'crm_leads' | 'segment' | 'manual';
 
 const emptyForm = {
@@ -58,7 +58,7 @@ function statusBadgeClass(status: string) {
     case 'failed':
       return 'bg-rose-500/10 text-rose-600 border-rose-500/20';
     case 'scheduled':
-      return 'bg-[#D4A017]/10 text-[#D4A017] border-[#D4A017]/25';
+      return 'bg-zaam-500/10 text-zaam-500 border-zaam-500/25';
     default:
       return 'bg-muted/40 text-muted-foreground border-border';
   }
@@ -388,7 +388,7 @@ export default function MarketingEmailCampaignsPage() {
                 type="button"
                 title="Open builder"
                 onClick={() => router.push(`/marketing/email-campaigns/${c.id}/builder`)}
-                className="p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-[#D4A017]"
+                className="p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-zaam-500"
               >
                 <PenLine size={15} />
               </button>
@@ -397,7 +397,7 @@ export default function MarketingEmailCampaignsPage() {
                 title="Send"
                 disabled={saving || c.status === 'sending'}
                 onClick={() => void doSend(c)}
-                className="p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-[#D4A017]"
+                className="p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-zaam-500"
               >
                 <Send size={15} />
               </button>
@@ -409,7 +409,7 @@ export default function MarketingEmailCampaignsPage() {
                   setTestFor(c);
                   setTestEmail('');
                 }}
-                className="p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-[#D4A017]"
+                className="p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-zaam-500"
               >
                 <FlaskConical size={15} />
               </button>
@@ -443,8 +443,7 @@ export default function MarketingEmailCampaignsPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header
           title="Marketing · Email Campaigns"
           actions={[
@@ -517,7 +516,7 @@ export default function MarketingEmailCampaignsPage() {
               <button
                 type="button"
                 onClick={openCreate}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#D4A017] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#B89015] mx-auto"
+                className="inline-flex items-center gap-2 rounded-xl bg-zaam-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-zaam-600 mx-auto"
               >
                 <Plus size={18} />
                 Create Campaign
@@ -570,19 +569,7 @@ export default function MarketingEmailCampaignsPage() {
                 : undefined
             }
           >
-            <select
-              value={form.connectorId}
-              onChange={(e) => setForm({ ...form, connectorId: e.target.value })}
-              className={crmInputClass}
-            >
-              <option value="">Org default / SMTP fallback</option>
-              {connectors.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {connectorLabel(c)}
-                  {c.isDefault || c.is_default ? ' · default' : ''}
-                </option>
-              ))}
-            </select>
+            <SearchableSelect value={(form.connectorId) == null ? '' : String(form.connectorId)} onChange={(v: string) => setForm({ ...form, connectorId: v })} options={connectors.map((c) => ({ value: String(c.id), label: `${connectorLabel(c)}${c.isDefault || c.is_default ? ' · default' : ''}` }))} emptyLabel={"Org default / SMTP fallback"} />
           </CrmField>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -612,7 +599,7 @@ export default function MarketingEmailCampaignsPage() {
                 onClick={() => setForm({ ...form, useBuilder: true })}
                 className={`flex-1 h-10 rounded-xl text-sm font-medium border transition ${
                   form.useBuilder
-                    ? 'bg-[#D4A017]/15 border-[#D4A017]/40 text-foreground'
+                    ? 'bg-zaam-500/15 border-zaam-500/40 text-foreground'
                     : 'bg-background border-border text-muted-foreground'
                 }`}
               >
@@ -623,7 +610,7 @@ export default function MarketingEmailCampaignsPage() {
                 onClick={() => setForm({ ...form, useBuilder: false })}
                 className={`flex-1 h-10 rounded-xl text-sm font-medium border transition ${
                   !form.useBuilder
-                    ? 'bg-[#D4A017]/15 border-[#D4A017]/40 text-foreground'
+                    ? 'bg-zaam-500/15 border-zaam-500/40 text-foreground'
                     : 'bg-background border-border text-muted-foreground'
                 }`}
               >
@@ -659,19 +646,7 @@ export default function MarketingEmailCampaignsPage() {
           </CrmField>
           {form.source === 'segment' && (
             <CrmField label="Segment">
-              <select
-                required
-                value={form.segmentId}
-                onChange={(e) => setForm({ ...form, segmentId: e.target.value })}
-                className={crmInputClass}
-              >
-                <option value="">Select segment</option>
-                {segments.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name || s.segmentName}
-                  </option>
-                ))}
-              </select>
+              <SearchableSelect value={(form.segmentId) == null ? '' : String(form.segmentId)} onChange={(v: string) => setForm({ ...form, segmentId: v })} options={segments.map((s) => ({ value: String(s.id), label: `${s.name || s.segmentName}` }))} emptyLabel={"Select segment"} required />
             </CrmField>
           )}
           {form.source === 'manual' && (
@@ -763,7 +738,7 @@ export default function MarketingEmailCampaignsPage() {
           <div className="w-full max-w-lg overflow-hidden max-h-[90vh] overflow-y-auto rounded-2xl border border-border/60 bg-card shadow-2xl">
             <div className="sticky top-0 z-10 px-6 py-4 border-b border-border/60 flex items-center justify-between bg-muted/40">
               <h2 className="text-lg font-bold flex items-center gap-2">
-                <ScrollText size={18} className="text-[#D4A017]" />
+                <ScrollText size={18} className="text-zaam-500" />
                 Send log · {sendsFor.name}
               </h2>
               <button

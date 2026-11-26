@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { FilterBar, type FilterField } from '@/components/filter-bar';
@@ -17,6 +16,7 @@ import { ColumnDef } from '@tanstack/react-table';
 import { AlertCircle, ClipboardList, Plus } from 'lucide-react';
 import { PmModal, PmField, PmModalActions, pmInputClass, pmTextareaClass } from '@/components/pm/pm-modal';
 
+import { SearchableSelect } from '@/components/searchable-select';
 export default function PmWorkOrdersPage() {
   const router = useRouter();
   const { session, hydrated } = useSession();
@@ -140,7 +140,7 @@ export default function PmWorkOrdersPage() {
         const p = info.row.original.project;
         const pid = info.row.original.projectId;
         return (
-          <Link href={`/projects/projects/${p?.id || pid}`} className="text-[#D4A017] hover:underline text-sm">
+          <Link href={`/projects/projects/${p?.id || pid}`} className="text-zaam-500 hover:underline text-sm">
             {p?.name || `#${pid}`}
           </Link>
         );
@@ -204,8 +204,7 @@ export default function PmWorkOrdersPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="Work Orders" actions={[{ label: 'Create Work Order', onClick: () => setShowCreate(true), icon: <Plus size={18} /> }]} />
         <main className="p-6 md:p-8 space-y-5">
           {apiMissing && (
@@ -235,7 +234,7 @@ export default function PmWorkOrdersPage() {
               <button
                 type="button"
                 onClick={() => setShowCreate(true)}
-                className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#D4A017] text-white text-sm font-medium hover:bg-[#c49415]"
+                className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zaam-500 text-white text-sm font-medium hover:bg-zaam-600"
               >
                 <Plus size={16} /> Create Work Order
               </button>
@@ -249,10 +248,7 @@ export default function PmWorkOrdersPage() {
       <PmModal open={showCreate} onClose={() => setShowCreate(false)} title="Create Work Order" icon={ClipboardList} wide>
         <form onSubmit={handleCreate} className="space-y-4">
           <PmField label="Project">
-            <select required className={pmInputClass} value={form.projectId} onChange={(e) => setForm({ ...form, projectId: e.target.value, stageId: '' })}>
-              <option value="">Select project</option>
-              {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
+            <SearchableSelect value={(form.projectId) == null ? '' : String(form.projectId)} onChange={(v: string) => setForm({ ...form, projectId: v, stageId: '' })} options={projects.map((p) => ({ value: String(p.id), label: `${p.name}` }))} emptyLabel={"Select project"} required />
           </PmField>
           <PmField label="Title">
             <input required className={pmInputClass} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
@@ -267,17 +263,11 @@ export default function PmWorkOrdersPage() {
               </select>
             </PmField>
             <PmField label="Stage">
-              <select className={pmInputClass} value={form.stageId} onChange={(e) => setForm({ ...form, stageId: e.target.value })}>
-                <option value="">No stage</option>
-                {projectStages.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </select>
+              <SearchableSelect value={(form.stageId) == null ? '' : String(form.stageId)} onChange={(v: string) => setForm({ ...form, stageId: v })} options={projectStages.map((s) => ({ value: String(s.id), label: `${s.name}` }))} emptyLabel={"No stage"} />
             </PmField>
           </div>
           <PmField label="Assignee">
-            <select className={pmInputClass} value={form.assigneeUserId} onChange={(e) => setForm({ ...form, assigneeUserId: e.target.value })}>
-              <option value="">Unassigned</option>
-              {users.map((u) => <option key={u.id} value={u.id}>{userLabel(u)}</option>)}
-            </select>
+            <SearchableSelect value={(form.assigneeUserId) == null ? '' : String(form.assigneeUserId)} onChange={(v: string) => setForm({ ...form, assigneeUserId: v })} options={users.map((u) => ({ value: String(u.id), label: `${userLabel(u)}` }))} emptyLabel={"Unassigned"} />
           </PmField>
           <div className="grid grid-cols-2 gap-3">
             <PmField label="Scheduled start">

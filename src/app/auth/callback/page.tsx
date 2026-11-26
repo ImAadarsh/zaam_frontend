@@ -37,7 +37,7 @@ function AuthCallbackContent() {
 
       setSession(accessToken, refreshToken, user);
       toast.success('Successfully signed in with Google');
-      router.replace('/modules');
+      router.replace('/dashboard');
     } else {
       toast.error('Authentication failed');
       router.replace('/login');

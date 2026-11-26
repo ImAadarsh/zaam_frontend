@@ -3,7 +3,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { useSession } from '@/hooks/use-session';
@@ -232,10 +231,10 @@ export default function AccountingVatPage() {
         header: '',
         cell: ({ row }) => (
           <div className="flex gap-3 whitespace-nowrap">
-            <button type="button" disabled={busyId !== null} className="text-xs font-semibold text-[#D4A017] hover:underline disabled:opacity-50" onClick={() => onView(row.original.id)}>
+            <button type="button" disabled={busyId !== null} className="text-xs font-semibold text-zaam-500 hover:underline disabled:opacity-50" onClick={() => onView(row.original.id)}>
               View boxes
             </button>
-            <button type="button" disabled={busyId !== null} className="text-xs font-semibold text-[#D4A017] hover:underline disabled:opacity-50" onClick={() => onExport(row.original.id)}>
+            <button type="button" disabled={busyId !== null} className="text-xs font-semibold text-zaam-500 hover:underline disabled:opacity-50" onClick={() => onExport(row.original.id)}>
               Export CSV
             </button>
             <button type="button" disabled={busyId !== null} className="text-xs text-muted-foreground hover:underline disabled:opacity-50" onClick={() => onSubmitMtd(row.original.id)}>
@@ -255,8 +254,7 @@ export default function AccountingVatPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="VAT" />
         <main className="p-6 md:p-8 space-y-4">
           <MtdBanner>

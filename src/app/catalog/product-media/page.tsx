@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { 
   listProductMedia, createProductMedia, updateProductMedia, deleteProductMedia,
@@ -114,8 +113,20 @@ export default function ProductMediaPage() {
 
   function validateFile(file: File, mediaType: string) {
     const allowed = ALLOWED_TYPES[mediaType] || ['*/*'];
-    if (!allowed.includes(file.type) && !allowed.includes('*/*')) {
-      toast.error(`${file.name}: invalid file type for ${mediaType}. Allowed: ${allowed.join(', ')}`);
+    const extMap: Record<string, RegExp> = {
+      image: /\.(jpe?g|png|gif|webp|svg)$/i,
+      video: /\.(mp4|webm|ogg|mov)$/i,
+      document: /\.(pdf|doc|docx)$/i,
+      '3d_model': /\.(glb|gltf)$/i
+    };
+    const mimeOk =
+      allowed.includes('*/*') ||
+      !file.type ||
+      file.type === 'application/octet-stream' ||
+      allowed.includes(file.type);
+    const extOk = extMap[mediaType] ? extMap[mediaType].test(file.name) : true;
+    if (!mimeOk && !extOk) {
+      toast.error(`${file.name}: invalid file type for ${mediaType}. Use a supported ${mediaType} file.`);
       return false;
     }
     const maxSize = mediaType === 'video' ? 100 : mediaType === '3d_model' ? 50 : 10;
@@ -148,8 +159,16 @@ export default function ProductMediaPage() {
   async function onCreate(e: React.FormEvent) {
     e.preventDefault();
     if (!session) return;
-    if (!form.catalogItemId || !form.type || mediaFiles.length === 0) {
-      toast.error('Please fill in required fields (Catalog Item, Type, File)');
+    if (!form.catalogItemId) {
+      toast.error('Please select a catalog item');
+      return;
+    }
+    if (!form.type) {
+      toast.error('Please select a media type');
+      return;
+    }
+    if (mediaFiles.length === 0) {
+      toast.error('Please choose at least one file to upload (the selected type is already set)');
       return;
     }
     setCreating(true);
@@ -346,8 +365,7 @@ export default function ProductMediaPage() {
   if (!hydrated || loading) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Catalog · Product Media" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -362,8 +380,7 @@ export default function ProductMediaPage() {
   if (!hasAccess) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Catalog · Product Media" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -380,8 +397,7 @@ export default function ProductMediaPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Catalog · Product Media" />
         <main className="flex-1 overflow-auto p-4 md:p-6">
           <div className="max-w-7xl mx-auto">
@@ -396,7 +412,7 @@ export default function ProductMediaPage() {
               {canCreate && (
               <button
                 onClick={() => setShowCreate(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-[#D4A017] text-white rounded hover:bg-[#B89015]"
+                className="flex items-center gap-2 px-4 py-2 bg-zaam-500 text-white rounded hover:bg-zaam-600"
               >
                 <Plus className="h-4 w-4" />
                 Add Media

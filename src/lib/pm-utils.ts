@@ -139,7 +139,7 @@ export function statusBadgeClass(status?: string): string {
     case 'draft':
     case 'todo':
     case 'pending':
-      return 'bg-[#D4A017]/10 text-[#D4A017] border-[#D4A017]/25';
+      return 'bg-zaam-500/10 text-zaam-500 border-zaam-500/25';
     case 'blocked':
     case 'on_hold':
     case 'missed':
@@ -156,7 +156,7 @@ export function statusBadgeClass(status?: string): string {
 export function progressBarColor(pct?: number | null): string {
   const n = Number(pct) || 0;
   if (n >= 100) return 'bg-emerald-500';
-  if (n >= 60) return 'bg-[#D4A017]';
+  if (n >= 60) return 'bg-zaam-500';
   if (n >= 30) return 'bg-blue-500';
   return 'bg-muted-foreground/40';
 }

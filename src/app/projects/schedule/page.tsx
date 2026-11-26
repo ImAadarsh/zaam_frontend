@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { FilterBar, type FilterField } from '@/components/filter-bar';
@@ -17,6 +16,7 @@ import { ColumnDef } from '@tanstack/react-table';
 import { AlertCircle, Calendar, ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { PmModal, PmField, PmModalActions, pmInputClass, pmTextareaClass } from '@/components/pm/pm-modal';
 
+import { SearchableSelect } from '@/components/searchable-select';
 function startOfWeek(d: Date) {
   const x = new Date(d);
   const day = x.getDay();
@@ -168,7 +168,7 @@ export default function PmSchedulePage() {
         const pid = info.row.original.projectId;
         if (!pid && !p) return '—';
         return (
-          <Link href={`/projects/projects/${p?.id || pid}`} className="text-[#D4A017] hover:underline text-sm">
+          <Link href={`/projects/projects/${p?.id || pid}`} className="text-zaam-500 hover:underline text-sm">
             {p?.name || `#${pid}`}
           </Link>
         );
@@ -218,8 +218,7 @@ export default function PmSchedulePage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header
           title="Staff Schedule"
           actions={[{ label: 'Add Schedule Block', onClick: () => setShowCreate(true), icon: <Plus size={18} /> }]}
@@ -244,13 +243,13 @@ export default function PmSchedulePage() {
               <button type="button" onClick={() => setWeekStart(addDays(weekStart, 7))} className="p-2 rounded-xl border border-border hover:bg-muted">
                 <ChevronRight size={16} />
               </button>
-              <button type="button" onClick={() => setWeekStart(startOfWeek(new Date()))} className="text-xs text-[#D4A017] hover:underline ml-1">
+              <button type="button" onClick={() => setWeekStart(startOfWeek(new Date()))} className="text-xs text-zaam-500 hover:underline ml-1">
                 This week
               </button>
             </div>
             <div className="flex rounded-xl border border-border overflow-hidden text-sm">
-              <button type="button" onClick={() => setView('week')} className={`px-3 py-1.5 ${view === 'week' ? 'bg-[#D4A017] text-white' : 'hover:bg-muted'}`}>Week</button>
-              <button type="button" onClick={() => setView('list')} className={`px-3 py-1.5 ${view === 'list' ? 'bg-[#D4A017] text-white' : 'hover:bg-muted'}`}>List</button>
+              <button type="button" onClick={() => setView('week')} className={`px-3 py-1.5 ${view === 'week' ? 'bg-zaam-500 text-white' : 'hover:bg-muted'}`}>Week</button>
+              <button type="button" onClick={() => setView('list')} className={`px-3 py-1.5 ${view === 'list' ? 'bg-zaam-500 text-white' : 'hover:bg-muted'}`}>List</button>
             </div>
           </div>
 
@@ -306,7 +305,7 @@ export default function PmSchedulePage() {
                                   {dayBlocks.map((b) => (
                                     <div
                                       key={b.id}
-                                      className="rounded-lg bg-[#D4A017]/15 border border-[#D4A017]/25 px-2 py-1 text-[11px] leading-snug"
+                                      className="rounded-lg bg-zaam-500/15 border border-zaam-500/25 px-2 py-1 text-[11px] leading-snug"
                                       title={b.notes || ''}
                                     >
                                       <div className="font-semibold truncate">{b.project?.name || b.task?.title || 'Block'}</div>
@@ -335,24 +334,13 @@ export default function PmSchedulePage() {
       <PmModal open={showCreate} onClose={() => setShowCreate(false)} title="Add Schedule Block" icon={Calendar} wide>
         <form onSubmit={handleCreate} className="space-y-4">
           <PmField label="Staff">
-            <select required className={pmInputClass} value={form.userId} onChange={(e) => setForm({ ...form, userId: e.target.value })}>
-              <option value="">Select user</option>
-              {users.map((u) => <option key={u.id} value={u.id}>{userLabel(u)}</option>)}
-            </select>
+            <SearchableSelect value={(form.userId) == null ? '' : String(form.userId)} onChange={(v: string) => setForm({ ...form, userId: v })} options={users.map((u) => ({ value: String(u.id), label: `${userLabel(u)}` }))} emptyLabel={"Select user"} required />
           </PmField>
           <PmField label="Project">
-            <select className={pmInputClass} value={form.projectId} onChange={(e) => setForm({ ...form, projectId: e.target.value, taskId: '' })}>
-              <option value="">Optional</option>
-              {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
+            <SearchableSelect value={(form.projectId) == null ? '' : String(form.projectId)} onChange={(v: string) => setForm({ ...form, projectId: v, taskId: '' })} options={projects.map((p) => ({ value: String(p.id), label: `${p.name}` }))} emptyLabel={"Optional"} />
           </PmField>
           <PmField label="Task">
-            <select className={pmInputClass} value={form.taskId} onChange={(e) => setForm({ ...form, taskId: e.target.value })}>
-              <option value="">Optional</option>
-              {tasks.filter((t) => !form.projectId || String(t.projectId) === String(form.projectId)).map((t) => (
-                <option key={t.id} value={t.id}>{t.title}</option>
-              ))}
-            </select>
+            <SearchableSelect value={(form.taskId) == null ? '' : String(form.taskId)} onChange={(v: string) => setForm({ ...form, taskId: v })} options={(tasks.filter((t) => !form.projectId || String(t.projectId) === String(form.projectId)).map((t) => ({ value: String(t.id), label: `${t.title}` }))) ?? []} emptyLabel={"Optional"} />
           </PmField>
           <div className="grid grid-cols-2 gap-3">
             <PmField label="Start"><input required type="datetime-local" className={pmInputClass} value={form.startAt} onChange={(e) => setForm({ ...form, startAt: e.target.value })} /></PmField>
@@ -372,7 +360,7 @@ function EmptySchedule({ onAdd }: { onAdd: () => void }) {
       <Calendar className="mx-auto mb-3 opacity-40" size={32} />
       <p className="font-medium text-foreground">No schedule blocks this week</p>
       <p className="text-sm mt-1">Assign staff time to projects or tasks.</p>
-      <button type="button" onClick={onAdd} className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#D4A017] text-white text-sm font-medium hover:bg-[#c49415]">
+      <button type="button" onClick={onAdd} className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zaam-500 text-white text-sm font-medium hover:bg-zaam-600">
         <Plus size={16} /> Add Schedule Block
       </button>
     </div>

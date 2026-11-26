@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { useSession } from '@/hooks/use-session';
 import { useRoleCheck } from '@/hooks/use-role-check';
@@ -9,8 +8,10 @@ import {
   createB2bNotification,
   deleteB2bNotification,
   listB2bNotifications,
+  listB2bRetailers,
   updateB2bNotification
 } from '@/lib/api';
+import { FileUploadField } from '@/components/file-upload-field';
 import { toast } from 'sonner';
 import { Bell, Plus, Trash2 } from 'lucide-react';
 
@@ -19,6 +20,7 @@ type FormState = {
   message: string;
   type: 'promo' | 'system' | 'delivery' | 'credit';
   actionUrl: string;
+  imageUrl: string;
   status: 'draft' | 'published';
   broadcast: boolean;
 };
@@ -28,9 +30,18 @@ const emptyForm: FormState = {
   message: '',
   type: 'promo',
   actionUrl: '',
+  imageUrl: '',
   status: 'published',
   broadcast: true
 };
+
+const ACTION_PRESETS = [
+  { label: 'Shop home', value: '/shop' },
+  { label: 'Drinks category', value: '/shop?cat=drinks' },
+  { label: 'Wallet / credit', value: '/wallet' },
+  { label: 'Orders', value: '/orders' },
+  { label: 'Custom…', value: '__custom__' }
+];
 
 export default function B2bNotificationsPage() {
   const router = useRouter();
@@ -41,6 +52,7 @@ export default function B2bNotificationsPage() {
   const [form, setForm] = useState<FormState>(emptyForm);
   const [editingId, setEditingId] = useState<string | null>(null);
   const orgId = session?.user?.organizationId;
+  const [retailerCount, setRetailerCount] = useState<number | null>(null);
 
   const load = async () => {
     if (!orgId) return;
@@ -53,6 +65,15 @@ export default function B2bNotificationsPage() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (!hydrated || !hasAccess || !orgId) return;
+    listB2bRetailers({ organizationId: orgId })
+      .then((res) =>
+        setRetailerCount((res.data || []).filter((r: any) => !r.status || String(r.status).toLowerCase() === 'active').length)
+      )
+      .catch(() => setRetailerCount(null));
+  }, [hydrated, hasAccess, orgId]);
 
   useEffect(() => {
     if (!hydrated || !hasAccess) return;
@@ -76,6 +97,7 @@ export default function B2bNotificationsPage() {
           message: form.message.trim(),
           type: form.type,
           actionUrl: form.actionUrl.trim() || null,
+          imageUrl: form.imageUrl.trim() || null,
           status: form.status,
           broadcast: form.broadcast
         });
@@ -87,6 +109,7 @@ export default function B2bNotificationsPage() {
           message: form.message.trim(),
           type: form.type,
           actionUrl: form.actionUrl.trim() || null,
+          imageUrl: form.imageUrl.trim() || null,
           status: form.status,
           broadcast: form.broadcast
         });
@@ -102,8 +125,7 @@ export default function B2bNotificationsPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="B2B · Alerts & Promos" />
         <main className="flex-1 overflow-auto p-4 md:p-6 space-y-6 max-w-4xl">
           <div className="flex items-center gap-3">
@@ -131,7 +153,14 @@ export default function B2bNotificationsPage() {
               placeholder="Message"
               value={form.message}
               onChange={(e) => setForm({ ...form, message: e.target.value })}
+              maxLength={2000}
             />
+            <p className="text-xs text-muted-foreground">
+              {form.message.length}/2000 characters
+              {form.broadcast
+                ? ` · Broadcast reaches ${retailerCount ?? 'all'} active B2B retailer${retailerCount === 1 ? '' : 's'} on publish`
+                : ' · Targeted message'}
+            </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <select
                 className="border border-border rounded-lg px-3 py-2 bg-background text-sm"
@@ -151,11 +180,47 @@ export default function B2bNotificationsPage() {
                 <option value="published">Published</option>
                 <option value="draft">Draft</option>
               </select>
-              <input
+              <select
                 className="border border-border rounded-lg px-3 py-2 bg-background text-sm"
-                placeholder="Action URL (e.g. /shop?cat=drinks)"
+                value={
+                  ACTION_PRESETS.some((p) => p.value === form.actionUrl)
+                    ? form.actionUrl
+                    : form.actionUrl
+                      ? '__custom__'
+                      : ''
+                }
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if (v === '__custom__') {
+                    setForm({ ...form, actionUrl: form.actionUrl.startsWith('/') ? form.actionUrl : '/shop' });
+                  } else {
+                    setForm({ ...form, actionUrl: v });
+                  }
+                }}
+              >
+                <option value="">No action link</option>
+                {ACTION_PRESETS.map((p) => (
+                  <option key={p.value} value={p.value}>{p.label}</option>
+                ))}
+              </select>
+            </div>
+            {(form.actionUrl && !ACTION_PRESETS.some((p) => p.value === form.actionUrl && p.value !== '__custom__')) && (
+              <input
+                className="w-full border border-border rounded-lg px-3 py-2 bg-background text-sm"
+                placeholder="Custom action path e.g. /shop?search=cola"
                 value={form.actionUrl}
                 onChange={(e) => setForm({ ...form, actionUrl: e.target.value })}
+              />
+            )}
+            <div className="space-y-1">
+              <span className="text-xs font-medium text-muted-foreground">Promo image (optional)</span>
+              <FileUploadField
+                value={form.imageUrl ? [form.imageUrl] : []}
+                onChange={(urls) => setForm({ ...form, imageUrl: urls[0] ?? '' })}
+                folder="b2b-promos"
+                accept="image/*"
+                maxSizeInMB={5}
+                label="Upload promo image"
               />
             </div>
             <label className="flex items-center gap-2 text-sm">
@@ -213,6 +278,7 @@ export default function B2bNotificationsPage() {
                           message: row.message || '',
                           type: row.type || 'promo',
                           actionUrl: row.actionUrl || '',
+                          imageUrl: row.imageUrl || '',
                           status: row.status || 'published',
                           broadcast: !row.customer
                         });

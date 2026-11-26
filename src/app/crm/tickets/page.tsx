@@ -2,7 +2,6 @@
 import { Suspense, useEffect, useState, useMemo, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { getSession } from '@/lib/auth';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { listTickets, listCustomers, createTicket, assignTicket, listCrmAssignableUsers } from '@/lib/api';
 import { RichDataTable } from '@/components/rich-data-table';
@@ -197,7 +196,7 @@ function TicketsPageInner() {
       accessorKey: 'ticketNumber',
       header: 'Ticket #',
       cell: (info) => (
-        <Link href={`/crm/tickets/${info.row.original.id}`} className="font-bold text-[#D4A017] hover:text-[#c49415] transition">
+        <Link href={`/crm/tickets/${info.row.original.id}`} className="font-bold text-zaam-500 hover:text-zaam-600 transition">
           {info.getValue() as string}
         </Link>
       ),
@@ -247,7 +246,7 @@ function TicketsPageInner() {
         }
         return (
           <div className="flex items-center gap-2">
-            <div className="h-6 w-6 rounded-full bg-[#D4A017]/15 text-[#D4A017] flex items-center justify-center text-[10px] font-bold ring-1 ring-[#D4A017]/25">
+            <div className="h-6 w-6 rounded-full bg-zaam-500/15 text-zaam-500 flex items-center justify-center text-[10px] font-bold ring-1 ring-zaam-500/25">
               {a.firstName?.[0]?.toUpperCase() || <User size={12} />}
             </div>
             <span className="text-sm font-medium text-foreground">{displayName(a)}</span>
@@ -276,8 +275,7 @@ function TicketsPageInner() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header
           title="Support Tickets"
           actions={canCreate ? [{ label: 'Create Ticket', onClick: () => setShowCreate(true), icon: <Plus size={18} /> }] : []}
@@ -303,7 +301,7 @@ function TicketsPageInner() {
               <button
                 type="button"
                 onClick={() => setShowCreate(true)}
-                className="mt-4 inline-flex items-center gap-2 h-10 px-4 rounded-xl text-sm font-medium bg-[#D4A017] hover:bg-[#c49415] text-white shadow-sm"
+                className="mt-4 inline-flex items-center gap-2 h-10 px-4 rounded-xl text-sm font-medium bg-zaam-500 hover:bg-zaam-600 text-white shadow-sm"
               >
                 <Plus size={16} /> Create Ticket
               </button>

@@ -1,15 +1,24 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
-import { getOrder, listOrderLines, listOrderAddresses, listOrderNotes, createOrderLine, updateOrderLine, deleteOrderLine, createOrderAddress, updateOrderAddress, deleteOrderAddress, createOrderNote, updateOrderNote, deleteOrderNote, listVariants, listWarehouses, listInvoices, generateInvoices, listDhlShipments, createDhlShipment, getDhlShipmentLabel, trackDhlShipment, cancelDhlShipment } from '@/lib/api';
+import { getOrder, listOrderLines, listOrderAddresses, listOrderNotes, createOrderLine, updateOrderLine, deleteOrderLine, createOrderAddress, updateOrderAddress, deleteOrderAddress, createOrderNote, updateOrderNote, deleteOrderNote, listVariants, listWarehouses, listInvoices, generateInvoices, listDhlShipments, createDhlShipment, getDhlShipmentLabel, trackDhlShipment, cancelDhlShipment, createPayment, listPayments, createManualShipment, listFulfillmentShipments } from '@/lib/api';
 import { toast } from 'sonner';
 import { useSession } from '@/hooks/use-session';
 import { useRoleCheck } from '@/hooks/use-role-check';
 import { useApiAccess } from '@/hooks/use-api-access';
-import { ArrowLeft, Plus, Pencil, Trash2, X, Package, MapPin, FileText, ShoppingCart, Receipt, Loader2, Truck } from 'lucide-react';
+import { ArrowLeft, Plus, Pencil, Trash2, X, Package, MapPin, FileText, ShoppingCart, Receipt, Loader2, Truck, CreditCard } from 'lucide-react';
 import Link from 'next/link';
+
+import { SearchableSelect } from '@/components/searchable-select';
+/** Completed sale payments minus completed refunds. */
+function sumPaid(payments: any[]): number {
+  return payments.reduce((sum, p) => {
+    if (String(p.status) !== 'completed') return sum;
+    const amount = Number(p.amount) || 0;
+    return String(p.paymentType) === 'refund' ? sum - amount : sum + amount;
+  }, 0);
+}
 
 export default function OrderDetailPage() {
   const router = useRouter();
@@ -47,8 +56,16 @@ export default function OrderDetailPage() {
   const [invoiceId, setInvoiceId] = useState<string | null>(null);
   const [invoiceBusy, setInvoiceBusy] = useState(false);
   const [dhlShipments, setDhlShipments] = useState<any[]>([]);
+  const [manualShipments, setManualShipments] = useState<any[]>([]);
+  const [payments, setPayments] = useState<any[]>([]);
   const [dhlBusy, setDhlBusy] = useState(false);
   const [showDhlModal, setShowDhlModal] = useState(false);
+  const [showPayModal, setShowPayModal] = useState(false);
+  const [payBusy, setPayBusy] = useState(false);
+  const [payForm, setPayForm] = useState({ amount: '', method: 'bank_transfer' as string, reference: '' });
+  const [showShipModal, setShowShipModal] = useState(false);
+  const [shipBusy, setShipBusy] = useState(false);
+  const [shipForm, setShipForm] = useState({ carrier: '', trackingNumber: '', trackingUrl: '' });
   const [dhlForm, setDhlForm] = useState({
     weightKg: 1,
     pieces: 1,
@@ -109,14 +126,18 @@ export default function OrderDetailPage() {
   async function loadData() {
     try {
       setLoading(true);
-      const [orderRes, linesRes, addressesRes, notesRes, variantsRes, warehousesRes, dhlRes] = await Promise.all([
+      const orgId = session?.user?.organizationId;
+      const [orderRes, linesRes, addressesRes, notesRes, variantsRes, warehousesRes, dhlRes, shipRes] = await Promise.all([
         getOrder(orderId),
         listOrderLines({ orderId }),
         listOrderAddresses({ orderId }),
         listOrderNotes({ orderId }),
         listVariants(),
         listWarehouses(),
-        listDhlShipments({ orderId }).catch(() => ({ data: [] }))
+        listDhlShipments({ orderId }).catch(() => ({ data: [] })),
+        orgId
+          ? listFulfillmentShipments({ organizationId: orgId }).catch(() => ({ data: [] }))
+          : Promise.resolve({ data: [] })
       ]);
       setOrder(orderRes.data);
       setLines(linesRes.data || []);
@@ -125,6 +146,27 @@ export default function OrderDetailPage() {
       setVariants(variantsRes.data || []);
       setWarehouses(warehousesRes.data || []);
       setDhlShipments(dhlRes.data || []);
+      setManualShipments(
+        (shipRes.data || []).filter(
+          (s: any) =>
+            String(s.orderId || s.order?.id) === String(orderId) &&
+            String(s.carrier || '').toUpperCase() !== 'DHL'
+        )
+      );
+      let orderPayments: any[] = [];
+      if (orgId) {
+        const payRes = await listPayments(orgId, { orderId, limit: 100, sortBy: 'paymentDate', sortDir: 'ASC' }).catch(() => null);
+        orderPayments = payRes?.data || [];
+      }
+      setPayments(orderPayments);
+      if (orderRes.data?.total != null) {
+        const paidSoFar = sumPaid(orderPayments);
+        const due = Math.max(0, Number(orderRes.data.total) - paidSoFar);
+        setPayForm((p) => ({
+          ...p,
+          amount: String(due > 0 ? due.toFixed(2) : orderRes.data.total)
+        }));
+      }
 
       // Look up the unified invoice for this order, if one exists.
       if (session?.user?.organizationId && orderRes.data?.orderNumber) {
@@ -318,8 +360,7 @@ export default function OrderDetailPage() {
   if (!hydrated || (loading && !order)) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Orders · Order Detail" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -334,8 +375,7 @@ export default function OrderDetailPage() {
   if (!hasAccess || !order) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Orders · Order Detail" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -351,11 +391,12 @@ export default function OrderDetailPage() {
   }
 
   const total = lines.reduce((sum, line) => sum + parseFloat(String(line.lineTotal || '0')), 0);
+  const paidTotal = sumPaid(payments);
+  const balanceDue = Math.max(0, Number(order.total || 0) - paidTotal);
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title={`Orders · ${order.orderNumber}`} />
         <main
           className={`flex-1 overflow-auto p-4 md:p-6 transition-opacity ${loading ? 'opacity-60' : ''}`}
@@ -373,6 +414,29 @@ export default function OrderDetailPage() {
               </button>
               <div className="flex flex-wrap items-center gap-2">
                 <button
+                  type="button"
+                  onClick={() => {
+                    setPayForm({
+                      amount: String(order?.total ?? ''),
+                      method: 'bank_transfer',
+                      reference: ''
+                    });
+                    setShowPayModal(true);
+                  }}
+                  className="inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted"
+                >
+                  <CreditCard className="h-4 w-4" />
+                  Record payment
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowShipModal(true)}
+                  className="inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted"
+                >
+                  <Truck className="h-4 w-4" />
+                  Add tracking
+                </button>
+                <button
                   onClick={() => {
                     setDhlForm((f) => ({ ...f, description: `Order ${order.orderNumber}` }));
                     setShowDhlModal(true);
@@ -385,7 +449,7 @@ export default function OrderDetailPage() {
                 {invoiceId ? (
                   <Link
                     href={`/finance/invoices/${invoiceId}`}
-                    className="inline-flex items-center gap-2 rounded-lg bg-[#D4A017] px-4 py-2 text-sm font-medium text-white hover:bg-[#B89015]"
+                    className="inline-flex items-center gap-2 rounded-lg bg-zaam-500 px-4 py-2 text-sm font-medium text-white hover:bg-zaam-600"
                   >
                     <Receipt className="h-4 w-4" />
                     View Invoice
@@ -394,7 +458,7 @@ export default function OrderDetailPage() {
                   <button
                     onClick={() => void onGenerateInvoice()}
                     disabled={invoiceBusy}
-                    className="inline-flex items-center gap-2 rounded-lg border border-[#D4A017]/40 bg-[#D4A017]/10 px-4 py-2 text-sm font-medium text-[#8a6a0a] hover:bg-[#D4A017]/20 disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-lg border border-zaam-500/40 bg-zaam-500/10 px-4 py-2 text-sm font-medium text-zaam-700 hover:bg-zaam-500/20 disabled:opacity-50"
                   >
                     {invoiceBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Receipt className="h-4 w-4" />}
                     Generate Invoice
@@ -402,6 +466,34 @@ export default function OrderDetailPage() {
                 ) : null}
               </div>
             </div>
+
+            {/* Manual / other carrier shipments */}
+            {manualShipments.length > 0 && (
+              <div className="bg-card rounded-lg border border-border p-6 space-y-3">
+                <h2 className="text-xl font-semibold flex items-center gap-2">
+                  <Truck className="h-5 w-5" />
+                  Shipment tracking
+                </h2>
+                {manualShipments.map((s) => (
+                  <div key={s.id} className="flex flex-wrap items-center justify-between gap-2 border rounded-lg p-3 text-sm">
+                    <div>
+                      <div className="font-medium">{s.carrier} · {s.trackingNumber || 'No tracking yet'}</div>
+                      <div className="text-muted-foreground">
+                        <span className="capitalize">{String(s.status || '').replace(/_/g, ' ')}</span>
+                        {s.carrierStatus ? ` · ${s.carrierStatus}` : ''}
+                        {s.dispatchedAt ? ` · Shipped ${new Date(s.dispatchedAt).toLocaleDateString('en-GB')}` : ''}
+                        {s.deliveredAt ? ` · Delivered ${new Date(s.deliveredAt).toLocaleDateString('en-GB')}` : ''}
+                      </div>
+                    </div>
+                    {s.trackingUrl && (
+                      <a href={s.trackingUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                        Track shipment
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
 
             {/* DHL shipments */}
             {dhlShipments.length > 0 && (
@@ -498,12 +590,62 @@ export default function OrderDetailPage() {
                 <div>
                   <h3 className="text-sm font-medium text-muted-foreground mb-1">Total</h3>
                   <p className="text-lg font-semibold">{order.currency || 'GBP'} {parseFloat(String(order.total || '0')).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                  <p className="text-xs text-muted-foreground mt-1 capitalize">
+                    Payment: {String(order.paymentStatus || 'pending').replace(/_/g, ' ')}
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Paid {order.currency || 'GBP'} {paidTotal.toFixed(2)} · Balance due {order.currency || 'GBP'} {balanceDue.toFixed(2)}
+                  </p>
                 </div>
                 <div>
                   <h3 className="text-sm font-medium text-muted-foreground mb-1">Date</h3>
                   <p className="text-lg">{new Date(order.orderDate).toLocaleDateString()}</p>
                 </div>
               </div>
+            </div>
+
+            {/* Payments */}
+            <div className="bg-card rounded-lg border border-border p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-semibold flex items-center gap-2">
+                  <CreditCard className="h-5 w-5" />
+                  Payments ({payments.length})
+                </h2>
+                <div className="text-sm text-muted-foreground">
+                  Paid <span className="font-semibold text-foreground">{order.currency || 'GBP'} {paidTotal.toFixed(2)}</span>
+                  {' · '}Balance due <span className="font-semibold text-foreground">{order.currency || 'GBP'} {balanceDue.toFixed(2)}</span>
+                </div>
+              </div>
+              {payments.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No payments recorded yet. Use “Record payment” to add one.</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="text-left text-xs text-muted-foreground border-b border-border">
+                        <th className="py-2 pr-4 font-medium">Date</th>
+                        <th className="py-2 pr-4 font-medium">Method</th>
+                        <th className="py-2 pr-4 font-medium">Reference</th>
+                        <th className="py-2 pr-4 font-medium">Status</th>
+                        <th className="py-2 text-right font-medium">Amount</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {payments.map((p) => (
+                        <tr key={p.id} className="border-b border-border/60 last:border-0">
+                          <td className="py-2 pr-4">{p.paymentDate ? new Date(p.paymentDate).toLocaleDateString('en-GB') : '—'}</td>
+                          <td className="py-2 pr-4 capitalize">{String(p.paymentMethod || '—').replace(/_/g, ' ')}</td>
+                          <td className="py-2 pr-4">{p.reference || p.transactionId || '—'}</td>
+                          <td className="py-2 pr-4 capitalize">{String(p.status || '').replace(/_/g, ' ')}</td>
+                          <td className="py-2 text-right font-medium">
+                            {String(p.paymentType) === 'refund' ? '−' : ''}{p.currency || order.currency || 'GBP'} {Number(p.amount || 0).toFixed(2)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
 
             {/* Order Lines */}
@@ -534,7 +676,7 @@ export default function OrderDetailPage() {
                     });
                     setShowLineModal(true);
                   }}
-                  className="flex items-center gap-2 px-3 py-1.5 bg-[#D4A017] text-white rounded hover:bg-[#B89015] text-sm"
+                  className="flex items-center gap-2 px-3 py-1.5 bg-zaam-500 text-white rounded hover:bg-zaam-600 text-sm"
                 >
                   <Plus className="h-4 w-4" />
                   Add Line
@@ -632,7 +774,7 @@ export default function OrderDetailPage() {
                   )}
                   <div className="flex justify-between pt-2 border-t border-border font-bold text-base text-foreground">
                     <span>Total</span>
-                    <span className="text-[#D4A017]">
+                    <span className="text-zaam-500">
                       {order.currency || 'GBP'}{' '}
                       {parseFloat(String(order.total || total || '0')).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
@@ -668,7 +810,7 @@ export default function OrderDetailPage() {
                     });
                     setShowAddressModal(true);
                   }}
-                  className="flex items-center gap-2 px-3 py-1.5 bg-[#D4A017] text-white rounded hover:bg-[#B89015] text-sm"
+                  className="flex items-center gap-2 px-3 py-1.5 bg-zaam-500 text-white rounded hover:bg-zaam-600 text-sm"
                 >
                   <Plus className="h-4 w-4" />
                   Add Address
@@ -749,7 +891,7 @@ export default function OrderDetailPage() {
                     });
                     setShowNoteModal(true);
                   }}
-                  className="flex items-center gap-2 px-3 py-1.5 bg-[#D4A017] text-white rounded hover:bg-[#B89015] text-sm"
+                  className="flex items-center gap-2 px-3 py-1.5 bg-zaam-500 text-white rounded hover:bg-zaam-600 text-sm"
                 >
                   <Plus className="h-4 w-4" />
                   Add Note
@@ -823,25 +965,15 @@ export default function OrderDetailPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium mb-1.5">Variant *</label>
-                  <select
-                    value={lineForm.variantId}
-                    onChange={e => {
-                      const variant = variants.find(v => v.id === e.target.value);
+                  <SearchableSelect value={(lineForm.variantId) == null ? '' : String(lineForm.variantId)} onChange={(v: string) => {
+                      const variant = variants.find(v => v.id === v);
                       setLineForm(prev => ({
                         ...prev,
-                        variantId: e.target.value,
+                        variantId: v,
                         sku: variant?.variantSku || '',
                         name: variant?.name || ''
                       }));
-                    }}
-                    className="select"
-                    required
-                  >
-                    <option value="">Select variant...</option>
-                    {variants.map(v => (
-                      <option key={v.id} value={v.id}>{v.variantSku} - {v.name}</option>
-                    ))}
-                  </select>
+                    }} options={variants.map((v) => ({ value: String(v.id), label: `${v.variantSku}- ${v.name}` }))} emptyLabel={"Select variant..."} required />
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-1.5">SKU *</label>
@@ -906,16 +1038,7 @@ export default function OrderDetailPage() {
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-1.5">Warehouse</label>
-                  <select
-                    value={lineForm.warehouseId}
-                    onChange={e => setLineForm(prev => ({ ...prev, warehouseId: e.target.value }))}
-                    className="select"
-                  >
-                    <option value="">Select warehouse...</option>
-                    {warehouses.filter(w => w.status === 'active' || w.id === lineForm.warehouseId).map(w => (
-                      <option key={w.id} value={w.id}>{w.name}</option>
-                    ))}
-                  </select>
+                  <SearchableSelect value={(lineForm.warehouseId) == null ? '' : String(lineForm.warehouseId)} onChange={(v: string) => setLineForm(prev => ({ ...prev, warehouseId: v }))} options={(warehouses.filter(w => w.status === 'active' || w.id === lineForm.warehouseId).map((w) => ({ value: String(w.id), label: `${w.name}` }))) ?? []} emptyLabel={"Select warehouse..."} />
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-1.5">Fulfillment Status</label>
@@ -934,7 +1057,7 @@ export default function OrderDetailPage() {
                 </div>
               </div>
               <div className="flex gap-2 pt-4">
-                <button type="submit" className="px-4 py-2 bg-[#D4A017] text-white rounded hover:bg-[#B89015]">
+                <button type="submit" className="px-4 py-2 bg-zaam-500 text-white rounded hover:bg-zaam-600">
                   {editingLine ? 'Update' : 'Create'}
                 </button>
                 <button type="button" onClick={() => { setShowLineModal(false); setEditingLine(null); }} className="px-4 py-2 bg-muted rounded hover:bg-muted/80">
@@ -1076,7 +1199,7 @@ export default function OrderDetailPage() {
                 </div>
               </div>
               <div className="flex gap-2 pt-4">
-                <button type="submit" className="px-4 py-2 bg-[#D4A017] text-white rounded hover:bg-[#B89015]">
+                <button type="submit" className="px-4 py-2 bg-zaam-500 text-white rounded hover:bg-zaam-600">
                   {editingAddress ? 'Update' : 'Create'}
                 </button>
                 <button type="button" onClick={() => { setShowAddressModal(false); setEditingAddress(null); }} className="px-4 py-2 bg-muted rounded hover:bg-muted/80">
@@ -1133,7 +1256,7 @@ export default function OrderDetailPage() {
                 </label>
               </div>
               <div className="flex gap-2 pt-4">
-                <button type="submit" className="px-4 py-2 bg-[#D4A017] text-white rounded hover:bg-[#B89015]">
+                <button type="submit" className="px-4 py-2 bg-zaam-500 text-white rounded hover:bg-zaam-600">
                   {editingNote ? 'Update' : 'Create'}
                 </button>
                 <button type="button" onClick={() => { setShowNoteModal(false); setEditingNote(null); }} className="px-4 py-2 bg-muted rounded hover:bg-muted/80">
@@ -1141,6 +1264,168 @@ export default function OrderDetailPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {showPayModal && (
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl bg-card shadow-2xl border border-border p-6 space-y-4">
+            <h3 className="text-lg font-semibold flex items-center gap-2">
+              <CreditCard className="h-5 w-5" /> Record payment
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              Order total {order?.currency || 'GBP'} {order?.total}. Status updates to partially paid or paid from completed payments.
+            </p>
+            <label className="block text-sm font-medium">
+              Amount *
+              <input
+                type="number"
+                step="0.01"
+                min="0.01"
+                className="mt-1 input w-full"
+                value={payForm.amount}
+                onChange={(e) => setPayForm((f) => ({ ...f, amount: e.target.value }))}
+              />
+            </label>
+            <label className="block text-sm font-medium">
+              Method
+              <select
+                className="mt-1 input w-full"
+                value={payForm.method}
+                onChange={(e) => setPayForm((f) => ({ ...f, method: e.target.value }))}
+              >
+                <option value="bank_transfer">Bank transfer</option>
+                <option value="card">Card</option>
+                <option value="cash">Cash</option>
+                <option value="paypal">PayPal</option>
+                <option value="check">Cheque</option>
+                <option value="other">Other</option>
+              </select>
+            </label>
+            <label className="block text-sm font-medium">
+              Reference
+              <input
+                className="mt-1 input w-full"
+                value={payForm.reference}
+                onChange={(e) => setPayForm((f) => ({ ...f, reference: e.target.value }))}
+              />
+            </label>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={payBusy}
+                className="px-4 py-2 bg-black text-white rounded disabled:opacity-50"
+                onClick={async () => {
+                  const amount = Number(payForm.amount);
+                  if (!session?.user?.organizationId || !(amount > 0)) {
+                    toast.error('Enter a valid payment amount');
+                    return;
+                  }
+                  setPayBusy(true);
+                  try {
+                    await createPayment({
+                      organizationId: session.user.organizationId,
+                      orderId,
+                      paymentMethod: payForm.method,
+                      paymentType: 'sale',
+                      amount,
+                      currency: order?.currency || 'GBP',
+                      status: 'completed',
+                      paymentDate: new Date().toISOString().slice(0, 10),
+                      reference: payForm.reference || undefined
+                    });
+                    toast.success('Payment recorded');
+                    setShowPayModal(false);
+                    await loadData();
+                  } catch (e: any) {
+                    toast.error(e?.response?.data?.error?.message || 'Failed to record payment');
+                  } finally {
+                    setPayBusy(false);
+                  }
+                }}
+              >
+                {payBusy ? 'Saving…' : 'Save payment'}
+              </button>
+              <button type="button" className="px-4 py-2 bg-muted rounded" onClick={() => setShowPayModal(false)}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showShipModal && (
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl bg-card shadow-2xl border border-border p-6 space-y-4">
+            <h3 className="text-lg font-semibold flex items-center gap-2">
+              <Truck className="h-5 w-5" /> Add shipment tracking
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              Record any carrier (Royal Mail, UPS, Evri, etc.) with tracking number. Use Ship with DHL for live MyDHL labels.
+            </p>
+            <label className="block text-sm font-medium">
+              Carrier *
+              <input
+                className="mt-1 input w-full"
+                placeholder="e.g. Royal Mail"
+                value={shipForm.carrier}
+                onChange={(e) => setShipForm((f) => ({ ...f, carrier: e.target.value }))}
+              />
+            </label>
+            <label className="block text-sm font-medium">
+              Tracking number *
+              <input
+                className="mt-1 input w-full"
+                value={shipForm.trackingNumber}
+                onChange={(e) => setShipForm((f) => ({ ...f, trackingNumber: e.target.value }))}
+              />
+            </label>
+            <label className="block text-sm font-medium">
+              Tracking URL / notes
+              <input
+                className="mt-1 input w-full"
+                placeholder="Optional https://…"
+                value={shipForm.trackingUrl}
+                onChange={(e) => setShipForm((f) => ({ ...f, trackingUrl: e.target.value }))}
+              />
+            </label>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={shipBusy}
+                className="px-4 py-2 bg-black text-white rounded disabled:opacity-50"
+                onClick={async () => {
+                  if (!shipForm.carrier.trim() || !shipForm.trackingNumber.trim()) {
+                    toast.error('Carrier and tracking number are required');
+                    return;
+                  }
+                  setShipBusy(true);
+                  try {
+                    await createManualShipment({
+                      organizationId: session?.user?.organizationId,
+                      orderId,
+                      carrier: shipForm.carrier.trim(),
+                      trackingNumber: shipForm.trackingNumber.trim(),
+                      notes: shipForm.trackingUrl.trim() || null
+                    });
+                    toast.success('Shipment tracking saved');
+                    setShowShipModal(false);
+                    setShipForm({ carrier: '', trackingNumber: '', trackingUrl: '' });
+                    await loadData();
+                  } catch (e: any) {
+                    toast.error(e?.response?.data?.error?.message || 'Failed to save shipment');
+                  } finally {
+                    setShipBusy(false);
+                  }
+                }}
+              >
+                {shipBusy ? 'Saving…' : 'Save tracking'}
+              </button>
+              <button type="button" className="px-4 py-2 bg-muted rounded" onClick={() => setShowShipModal(false)}>
+                Cancel
+              </button>
+            </div>
           </div>
         </div>
       )}

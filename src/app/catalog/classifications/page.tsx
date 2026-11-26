@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import {
   listClassifications,
@@ -21,6 +20,7 @@ import { useRoleCheck } from '@/hooks/use-role-check';
 import { useApiAccess } from '@/hooks/use-api-access';
 import { FolderTree, Plus, Pencil, Archive, RotateCcw, X, Loader2, Download } from 'lucide-react';
 
+import { SearchableSelect } from '@/components/searchable-select';
 const TABS: { type: CatalogClassificationType; label: string; empty: string }[] = [
   { type: 'category', label: 'Category', empty: 'No categories yet — add one below, or import from existing products.' },
   { type: 'sub_category', label: 'Sub-category', empty: 'No sub-categories yet — add one below. Optionally link each to a parent category.' },
@@ -209,8 +209,7 @@ export default function ClassificationsPage() {
   if (!hydrated || loading) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Catalog · Classifications" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-40 text-muted-foreground">Loading…</div>
@@ -223,8 +222,7 @@ export default function ClassificationsPage() {
   if (!hasAccess) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Catalog · Classifications" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="text-center py-16">
@@ -239,8 +237,7 @@ export default function ClassificationsPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Catalog · Classifications" />
         <main className="flex-1 overflow-auto p-4 md:p-6">
           <div className="max-w-4xl mx-auto space-y-6">
@@ -256,15 +253,7 @@ export default function ClassificationsPage() {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {isSuperAdmin && (
-                  <select
-                    className="select text-sm"
-                    value={orgId}
-                    onChange={(e) => setOrganizationId(e.target.value)}
-                  >
-                    {organizations.map((o) => (
-                      <option key={o.id} value={o.id}>{o.name}</option>
-                    ))}
-                  </select>
+                  <SearchableSelect value={(orgId) == null ? '' : String(orgId)} onChange={(v: string) => setOrganizationId(v)} options={organizations.map((o) => ({ value: String(o.id), label: `${o.name}` }))} />
                 )}
                 {canBackfill && (
                   <button
@@ -326,16 +315,7 @@ export default function ClassificationsPage() {
                   {tab === 'sub_category' && (
                     <label className="text-sm min-w-[160px]">
                       Parent category
-                      <select
-                        className="mt-1 select w-full"
-                        value={parentId}
-                        onChange={(e) => setParentId(e.target.value)}
-                      >
-                        <option value="">None</option>
-                        {categories.map((c) => (
-                          <option key={c.id} value={c.id}>{c.name}</option>
-                        ))}
-                      </select>
+                      <SearchableSelect value={(parentId) == null ? '' : String(parentId)} onChange={(v: string) => setParentId(v)} options={categories.map((c) => ({ value: String(c.id), label: `${c.name}` }))} emptyLabel={"None"} className="mt-1 w-full" />
                     </label>
                   )}
                   <button type="submit" disabled={saving} className="btn btn-primary inline-flex items-center gap-1.5">
@@ -437,16 +417,7 @@ export default function ClassificationsPage() {
               {editing.type === 'sub_category' && (
                 <label className="text-sm block">
                   Parent category
-                  <select
-                    className="mt-1 select w-full"
-                    value={editParentId}
-                    onChange={(e) => setEditParentId(e.target.value)}
-                  >
-                    <option value="">None</option>
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>{c.name}</option>
-                    ))}
-                  </select>
+                  <SearchableSelect value={(editParentId) == null ? '' : String(editParentId)} onChange={(v: string) => setEditParentId(v)} options={categories.map((c) => ({ value: String(c.id), label: `${c.name}` }))} emptyLabel={"None"} className="mt-1 w-full" />
                 </label>
               )}
               <div className="flex justify-end gap-2">

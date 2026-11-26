@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { useSession } from '@/hooks/use-session';
@@ -41,6 +40,7 @@ import {
   Undo2,
 } from 'lucide-react';
 
+import { SearchableSelect } from '@/components/searchable-select';
 type Run = {
   id: string;
   payrollNumber: string;
@@ -222,7 +222,7 @@ export default function PayrollRunsWorkflowPage() {
         cell: ({ row }) => (
           <button
             type="button"
-            className="text-xs text-[#D4A017] hover:underline"
+            className="text-xs text-zaam-500 hover:underline"
             onClick={() => void openRun(row.original)}
           >
             Workflow
@@ -238,8 +238,7 @@ export default function PayrollRunsWorkflowPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="HR · Payroll runs" />
         <main className="p-6 md:p-8 space-y-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -260,7 +259,7 @@ export default function PayrollRunsWorkflowPage() {
                 <button
                   type="button"
                   onClick={() => setShowCreate(true)}
-                  className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white text-sm font-medium"
+                  className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-zaam-500 hover:bg-zaam-600 text-white text-sm font-medium"
                 >
                   <Plus size={14} /> New run
                 </button>
@@ -431,7 +430,7 @@ export default function PayrollRunsWorkflowPage() {
                             <tr key={l.id} className="border-t border-border/20">
                               <td className="py-2">{employeeName(l.employee)}</td>
                               <td className="py-2 text-right">{formatMoney(l.grossPay)}</td>
-                              <td className="py-2 text-right font-medium text-[#D4A017]">
+                              <td className="py-2 text-right font-medium text-zaam-500">
                                 {formatMoney(
                                   l.netPay ??
                                     Number(l.grossPay) -
@@ -525,18 +524,7 @@ export default function PayrollRunsWorkflowPage() {
           </HrField>
           {bus.length > 0 && (
             <HrField label="Business unit">
-              <select
-                className={hrInputClass}
-                value={form.businessUnitId}
-                onChange={(e) => setForm({ ...form, businessUnitId: e.target.value })}
-              >
-                <option value="">All</option>
-                {bus.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
+              <SearchableSelect value={(form.businessUnitId) == null ? '' : String(form.businessUnitId)} onChange={(v: string) => setForm({ ...form, businessUnitId: v })} options={bus.map((b) => ({ value: String(b.id), label: `${b.name}` }))} emptyLabel={"All"} />
             </HrField>
           )}
           <div className="grid grid-cols-2 gap-3">

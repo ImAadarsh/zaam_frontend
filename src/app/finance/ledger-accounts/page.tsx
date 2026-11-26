@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { listLedgerAccounts, createLedgerAccount, updateLedgerAccount, deleteLedgerAccount, listChartOfAccounts } from '@/lib/api';
 import { toast } from 'sonner';
@@ -13,6 +12,7 @@ import { useApiAccess } from '@/hooks/use-api-access';
 import { ColumnDef } from '@tanstack/react-table';
 import { Pencil, Trash2, Plus, X } from 'lucide-react';
 
+import { SearchableSelect } from '@/components/searchable-select';
 type LedgerAccount = {
   id: string;
   accountCode: string;
@@ -51,16 +51,7 @@ function SubtypeSelect({
     ? [...options, { value, label: humanizeSubtype(value) }]
     : options;
   return (
-    <select
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className="w-full px-3 py-2 border border-border rounded-lg bg-background"
-    >
-      <option value="">None</option>
-      {withCurrent.map((o) => (
-        <option key={o.value} value={o.value}>{o.label}</option>
-      ))}
-    </select>
+    <SearchableSelect value={(value) == null ? '' : String(value)} onChange={(v: string) => onChange(v)} options={withCurrent.map((o) => ({ value: String(o.value), label: `${o.label}` }))} emptyLabel={"None"} className="w-full" />
   );
 }
 
@@ -258,8 +249,7 @@ export default function LedgerAccountsPage() {
   if (!hydrated || loading) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Finance · Ledger Accounts" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -274,8 +264,7 @@ export default function LedgerAccountsPage() {
   if (!hasAccess) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Finance · Ledger Accounts" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -292,8 +281,7 @@ export default function LedgerAccountsPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Finance · Ledger Accounts" />
         <main className="flex-1 overflow-auto p-4 md:p-6">
           <div className="space-y-6">
@@ -327,30 +315,11 @@ export default function LedgerAccountsPage() {
                   <form onSubmit={onCreate} className="p-6 space-y-4">
                     <div>
                       <label className="block text-sm font-medium mb-1">Chart of Accounts *</label>
-                      <select
-                        value={form.chartOfAccountsId}
-                        onChange={(e) => setForm({ ...form, chartOfAccountsId: e.target.value })}
-                        className="w-full px-3 py-2 border border-border rounded-lg bg-background"
-                        required
-                      >
-                        <option value="">Select Chart of Accounts</option>
-                        {chartOfAccounts.map(coa => (
-                          <option key={coa.id} value={coa.id}>{coa.name}</option>
-                        ))}
-                      </select>
+                      <SearchableSelect value={(form.chartOfAccountsId) == null ? '' : String(form.chartOfAccountsId)} onChange={(v: string) => setForm({ ...form, chartOfAccountsId: v })} options={chartOfAccounts.map((coa) => ({ value: String(coa.id), label: `${coa.name}` }))} emptyLabel={"Select Chart of Accounts"} className="w-full" required />
                     </div>
                     <div>
                       <label className="block text-sm font-medium mb-1">Parent Account</label>
-                      <select
-                        value={form.parentAccountId}
-                        onChange={(e) => setForm({ ...form, parentAccountId: e.target.value })}
-                        className="w-full px-3 py-2 border border-border rounded-lg bg-background"
-                      >
-                        <option value="">None</option>
-                        {parentAccounts.map(acc => (
-                          <option key={acc.id} value={acc.id}>{acc.accountCode} - {acc.accountName}</option>
-                        ))}
-                      </select>
+                      <SearchableSelect value={(form.parentAccountId) == null ? '' : String(form.parentAccountId)} onChange={(v: string) => setForm({ ...form, parentAccountId: v })} options={parentAccounts.map((acc) => ({ value: String(acc.id), label: `${acc.accountCode}- ${acc.accountName}` }))} emptyLabel={"None"} className="w-full" />
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                       <div>
@@ -377,16 +346,7 @@ export default function LedgerAccountsPage() {
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <label className="block text-sm font-medium mb-1">Account Type *</label>
-                        <select
-                          value={form.accountType}
-                          onChange={(e) => setForm({ ...form, accountType: e.target.value as any, accountSubtype: subtypeForType(accountTypes, e.target.value, form.accountSubtype), normalBalance: accountTypes.find((t) => t.value === e.target.value)?.normalBalance ?? form.normalBalance })}
-                          className="w-full px-3 py-2 border border-border rounded-lg bg-background"
-                          required
-                        >
-                          {accountTypes.map((t) => (
-                            <option key={t.value} value={t.value}>{t.label}</option>
-                          ))}
-                        </select>
+                        <SearchableSelect value={(form.accountType) == null ? '' : String(form.accountType)} onChange={(v: string) => setForm({ ...form, accountType: v as any, accountSubtype: subtypeForType(accountTypes, v, form.accountSubtype), normalBalance: accountTypes.find((t) => t.value === v)?.normalBalance ?? form.normalBalance })} options={accountTypes.map((t) => ({ value: String(t.value), label: `${t.label}` }))} className="w-full" required />
                       </div>
                       <div>
                         <label className="block text-sm font-medium mb-1">Normal Balance *</label>
@@ -454,16 +414,7 @@ export default function LedgerAccountsPage() {
                   <form onSubmit={onUpdate} className="p-6 space-y-4">
                     <div>
                       <label className="block text-sm font-medium mb-1">Parent Account</label>
-                      <select
-                        value={editForm.parentAccountId}
-                        onChange={(e) => setEditForm({ ...editForm, parentAccountId: e.target.value })}
-                        className="w-full px-3 py-2 border border-border rounded-lg bg-background"
-                      >
-                        <option value="">None</option>
-                        {items.filter(a => a.id !== editing.id).map(acc => (
-                          <option key={acc.id} value={acc.id}>{acc.accountCode} - {acc.accountName}</option>
-                        ))}
-                      </select>
+                      <SearchableSelect value={(editForm.parentAccountId) == null ? '' : String(editForm.parentAccountId)} onChange={(v: string) => setEditForm({ ...editForm, parentAccountId: v })} options={items.filter(a => a.id !== editing.id).map((acc) => ({ value: String(acc.id), label: `${acc.accountCode}- ${acc.accountName}` }))} emptyLabel={"None"} className="w-full" />
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                       <div>
@@ -490,16 +441,7 @@ export default function LedgerAccountsPage() {
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <label className="block text-sm font-medium mb-1">Account Type *</label>
-                        <select
-                          value={editForm.accountType}
-                          onChange={(e) => setEditForm({ ...editForm, accountType: e.target.value as any, accountSubtype: subtypeForType(accountTypes, e.target.value, editForm.accountSubtype), normalBalance: accountTypes.find((t) => t.value === e.target.value)?.normalBalance ?? editForm.normalBalance })}
-                          className="w-full px-3 py-2 border border-border rounded-lg bg-background"
-                          required
-                        >
-                          {accountTypes.map((t) => (
-                            <option key={t.value} value={t.value}>{t.label}</option>
-                          ))}
-                        </select>
+                        <SearchableSelect value={(editForm.accountType) == null ? '' : String(editForm.accountType)} onChange={(v: string) => setEditForm({ ...editForm, accountType: v as any, accountSubtype: subtypeForType(accountTypes, v, editForm.accountSubtype), normalBalance: accountTypes.find((t) => t.value === v)?.normalBalance ?? editForm.normalBalance })} options={accountTypes.map((t) => ({ value: String(t.value), label: `${t.label}` }))} className="w-full" required />
                       </div>
                       <div>
                         <label className="block text-sm font-medium mb-1">Normal Balance *</label>

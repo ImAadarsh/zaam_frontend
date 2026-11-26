@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useSession } from '@/hooks/use-session';
 import { useRoleCheck } from '@/hooks/use-role-check';
 import { useApiAccess } from '@/hooks/use-api-access';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { FilterBar, type FilterField } from '@/components/filter-bar';
@@ -406,8 +405,7 @@ export default function PaymentsPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Finance · Payments" />
         <main className="flex-1 overflow-auto p-4 md:p-6">
           <div className="flex w-full flex-col gap-6">
@@ -457,7 +455,7 @@ export default function PaymentsPage() {
                     onClick={() => void onSyncChannels()}
                     disabled={syncing}
                     title="Fetch new orders and payments from POS and linked websites"
-                    className="inline-flex items-center gap-2 rounded-lg border border-[#D4A017]/40 bg-[#D4A017]/10 px-3 py-2 text-sm font-medium text-[#8a6a0a] hover:bg-[#D4A017]/20 disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-lg border border-zaam-500/40 bg-zaam-500/10 px-3 py-2 text-sm font-medium text-zaam-700 hover:bg-zaam-500/20 disabled:opacity-50"
                   >
                     <Download className={`h-4 w-4 ${syncing ? 'animate-pulse' : ''}`} />
                     {syncing ? (syncProgress || 'Syncing…') : 'Sync Channels'}

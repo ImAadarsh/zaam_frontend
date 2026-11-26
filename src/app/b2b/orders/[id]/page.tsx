@@ -2,7 +2,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { useSession } from '@/hooks/use-session';
 import { useRoleCheck } from '@/hooks/use-role-check';
@@ -49,8 +48,7 @@ export default function B2bOrderDetailPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="B2B · Order" />
         <main className="flex-1 overflow-auto p-4 md:p-6 space-y-5">
           <Link href="/b2b/orders" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">

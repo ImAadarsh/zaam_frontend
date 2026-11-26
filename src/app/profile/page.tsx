@@ -1,7 +1,6 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { getSession } from '@/lib/auth';
 import { getCurrentUser, updateCurrentUser, changePassword, setPassword } from '@/lib/api';
@@ -148,8 +147,7 @@ export default function ProfilePage() {
     if (loading) {
         return (
             <div className="min-h-screen app-surface">
-                <Sidebar />
-                <div className="flex flex-col lg:ml-[280px]">
+                <div className="flex flex-col app-main">
                     <Header title="Profile" />
                     <main className="p-4 md:p-6">
                         <div className="flex items-center justify-center h-64">
@@ -163,8 +161,7 @@ export default function ProfilePage() {
 
     return (
         <div className="min-h-screen app-surface">
-            <Sidebar />
-            <div className="flex flex-col lg:ml-[280px]">
+            <div className="flex flex-col app-main">
                 <Header title="Profile" />
                 <main className="p-4 md:p-6 space-y-6 max-w-4xl">
                     {/* Back Button */}
@@ -307,20 +304,24 @@ export default function ProfilePage() {
                             <div className="flex items-start gap-3 p-4 rounded-xl bg-muted/30">
                                 <Mail size={18} className="text-primary mt-0.5" />
                                 <div>
-                                    <div className="text-xs text-muted-foreground mb-1">User ID</div>
-                                    <div className="text-sm font-mono text-foreground">{profile?.id}</div>
+                                    <div className="text-xs text-muted-foreground mb-1">Account</div>
+                                    <div className="text-sm text-foreground">
+                                        {[profile?.firstName, profile?.lastName].filter(Boolean).join(' ') || profile?.email || '—'}
+                                    </div>
+                                    {profile?.email && (
+                                        <div className="text-xs text-muted-foreground mt-0.5">{profile.email}</div>
+                                    )}
                                 </div>
                             </div>
 
                             <div className="flex items-start gap-3 p-4 rounded-xl bg-muted/30">
                                 <Building size={18} className="text-primary mt-0.5" />
                                 <div>
-                                    <div className="text-xs text-muted-foreground mb-1">Organization ID</div>
-                                    <div className="text-sm font-mono text-foreground">
-                                        {profile?.organization?.id ?? profile?.organizationId ?? session?.user?.organizationId ?? '-'}
-                                        {profile?.organization?.name && (
-                                            <span className="ml-2 font-sans text-muted-foreground">({profile.organization.name})</span>
-                                        )}
+                                    <div className="text-xs text-muted-foreground mb-1">Organization</div>
+                                    <div className="text-sm text-foreground">
+                                        {profile?.organization?.name
+                                          ?? (session?.user as any)?.organizationName
+                                          ?? '—'}
                                     </div>
                                 </div>
                             </div>

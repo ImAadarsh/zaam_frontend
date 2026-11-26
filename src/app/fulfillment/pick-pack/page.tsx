@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { useSession } from '@/hooks/use-session';
@@ -245,9 +244,8 @@ export default function PickPackPage() {
   return (
     <div className="min-h-screen app-surface print:bg-white">
       <div className="no-print">
-        <Sidebar />
       </div>
-      <div className="no-print flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="no-print flex flex-col app-main">
         <Header title="Fulfillment · Pick & Pack" />
         <main className="flex-1 overflow-auto p-4 md:p-6 space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-3">

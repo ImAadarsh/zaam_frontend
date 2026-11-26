@@ -1,13 +1,14 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { getSession, clearSession } from '@/lib/auth';
+import { getSession } from '@/lib/auth';
 import { useSession } from '@/hooks/use-session';
 import { allowedPagesFromSession, firstAllowedPath, hasModuleAccess } from '@/lib/page-access';
 import { ModuleCard } from '@/components/module-card';
 import { Header } from '@/components/header';
+import { displayName } from '@/components/shell-parts';
 import { modules } from '@/data/modules';
-import { Search, Sparkles } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 export default function ModulesPage() {
@@ -21,15 +22,6 @@ export default function ModulesPage() {
     if (!s?.accessToken) router.replace('/login');
   }, [router]);
 
-  const handleLogout = () => {
-    clearSession();
-    router.replace('/login');
-  };
-
-  const handleBack = () => {
-    router.back();
-  };
-
   const filteredModules = modules.filter(m => {
     const landing = firstAllowedPath(allowedPages, m.slug);
     // Only show a card when the user can open at least one page in the module.
@@ -39,108 +31,62 @@ export default function ModulesPage() {
   });
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header title="Module Hub" />
-      <main className="relative">
-        {/* Subtle background gradient */}
-        <div className="absolute inset-0 bg-gradient-to-b from-primary/5 via-transparent to-transparent pointer-events-none" />
-
-        <div className="relative max-w-7xl mx-auto px-6 py-8">
-          {/* Header Section - Single Row */}
-          <div className="mb-8">
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
-              {/* Welcome Text */}
-              <div className="flex-1">
-                <motion.div 
-                  initial={{ opacity: 0, y: -10 }} 
-                  animate={{ opacity: 1, y: 0 }}
-                  className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-sm font-medium mb-4"
-                >
-                  <Sparkles size={16} /> Welcome to your ERP
-                </motion.div>
-                <h1 className="text-3xl font-bold tracking-tight">Modules</h1>
-                <p className="text-muted-foreground mt-2 text-lg">
-                  Select a module to manage your business operations
-                </p>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={handleBack}
-                  className="flex items-center gap-2 px-4 py-2 rounded-xl bg-muted hover:bg-muted/80 text-foreground transition-colors font-medium text-sm"
-                >
-                  <Search size={16} />
-                  <span>Back</span>
-                </button>
-                <button
-                  onClick={handleLogout}
-                  className="flex items-center gap-2 px-4 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 transition-colors font-medium text-sm"
-                >
-                  <Search size={16} />
-                  <span>Logout</span>
-                </button>
-              </div>
+    <div className="min-h-screen app-surface">
+      <div className="app-main">
+        <Header title="All modules" />
+        <main className="mx-auto max-w-7xl px-4 py-8 md:px-8">
+          <div className="mb-8 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+            <div>
+              <p className="text-sm text-muted-foreground">Hi {session ? displayName(session.user) : 'there'},</p>
+              <h1 className="mt-1 text-3xl font-semibold tracking-tight">Where would you like to work?</h1>
+              <p className="mt-2 text-[15px] text-muted-foreground">
+                Every module is also one click away in the sidebar, or press <kbd className="kbd">⌘K</kbd> to jump anywhere.
+              </p>
             </div>
-
-            {/* Search */}
-            <div className="max-w-md">
-              <div className="relative">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground h-5 w-5" />
-                <input
-                  type="text"
-                  placeholder="Search modules..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-12 pr-4 py-3 rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
-                />
-              </div>
+            <div className="relative w-full md:w-80">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="text"
+                placeholder="Filter modules…"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="input h-10 pl-9"
+              />
             </div>
           </div>
 
-          {/* Module Grid */}
           {filteredModules.length > 0 ? (
-            <motion.div 
-              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
+            <motion.div
+              className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
               initial="hidden"
               animate="show"
-              variants={{
-                hidden: { opacity: 0 },
-                show: {
-                  opacity: 1,
-                  transition: { staggerChildren: 0.1 }
-                }
-              }}
+              variants={{ hidden: {}, show: { transition: { staggerChildren: 0.03 } } }}
             >
               {filteredModules.map((m) => (
-                <motion.div 
+                <motion.div
                   key={m.slug}
-                  variants={{
-                    hidden: { opacity: 0, y: 20 },
-                    show: { opacity: 1, y: 0 }
-                  }}
+                  variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } }}
                 >
                   <ModuleCard
                     href={firstAllowedPath(allowedPages, m.slug)!}
                     title={m.name}
                     description={m.description}
                     Icon={m.icon}
-                    featured={true}
                   />
                 </motion.div>
               ))}
             </motion.div>
           ) : (
-            <div className="text-center py-16">
-              <div className="inline-flex items-center justify-center h-16 w-16 rounded-full bg-muted mb-4">
-                <Search size={24} className="text-muted-foreground" />
+            <div className="rounded-2xl border border-dashed border-border py-16 text-center">
+              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-muted">
+                <Search size={20} className="text-muted-foreground" />
               </div>
-              <h3 className="text-lg font-semibold mb-2">No modules found</h3>
-              <p className="text-muted-foreground">Try a different search term</p>
+              <h3 className="text-base font-semibold">No modules found</h3>
+              <p className="mt-1 text-sm text-muted-foreground">Try a different search term</p>
             </div>
           )}
-        </div>
-      </main>
+        </main>
+      </div>
     </div>
   );
 }

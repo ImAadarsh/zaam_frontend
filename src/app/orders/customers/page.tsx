@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { listCustomers, createCustomer, updateCustomer, deleteCustomer } from '@/lib/api';
 import { toast } from 'sonner';
@@ -27,6 +26,11 @@ type Customer = {
   status?: string;
   [key: string]: any;
 };
+
+/** Drops blank text fields so optional values (e.g. an empty email) are not validated as real input. */
+function compact<T extends Record<string, any>>(values: T): Partial<T> {
+  return Object.fromEntries(Object.entries(values).filter(([, v]) => !(typeof v === 'string' && v.trim() === ''))) as Partial<T>;
+}
 
 export default function CustomersPage() {
   const router = useRouter();
@@ -159,7 +163,7 @@ export default function CustomersPage() {
     try {
       const res = await createCustomer({
         organizationId: session.user.organizationId,
-        ...form
+        ...compact(form)
       });
       setItems(prev => [res.data, ...prev]);
       setShowCreate(false);
@@ -266,8 +270,7 @@ export default function CustomersPage() {
   if (!hydrated || (loading && !loadedOnce)) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Orders · Customers" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -282,8 +285,7 @@ export default function CustomersPage() {
   if (!hasAccess) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Orders · Customers" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -300,8 +302,7 @@ export default function CustomersPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Orders · Customers" />
         <main className="flex-1 overflow-auto p-4 md:p-6">
           <div className="w-full space-y-6">
@@ -340,7 +341,7 @@ export default function CustomersPage() {
                         setForm(emptyForm());
                         setShowCreate(true);
                       }}
-                      className="flex items-center gap-2 px-4 py-2 bg-[#D4A017] text-white rounded-lg hover:bg-[#B89015]"
+                      className="flex items-center gap-2 px-4 py-2 bg-zaam-500 text-white rounded-lg hover:bg-zaam-600"
                     >
                       <Plus className="h-4 w-4" />
                       Add Customer
@@ -383,7 +384,7 @@ export default function CustomersPage() {
                       <div>
                         <label className="block text-sm font-medium mb-1.5">First Name</label>
                         <input
-                          type="text"
+required                           type="text"
                           value={form.firstName}
                           onChange={e => setForm(prev => ({ ...prev, firstName: e.target.value }))}
                           className="input"
@@ -410,7 +411,7 @@ export default function CustomersPage() {
                       <div>
                         <label className="block text-sm font-medium mb-1.5">Email</label>
                         <input
-                          type="email"
+required                           type="email"
                           value={form.email}
                           onChange={e => setForm(prev => ({ ...prev, email: e.target.value }))}
                           className="input"
@@ -465,7 +466,7 @@ export default function CustomersPage() {
                       </div>
                     </div>
                     <div className="flex gap-2 pt-4">
-                      <button type="submit" className="px-4 py-2 bg-[#D4A017] text-white rounded hover:bg-[#B89015]">
+                      <button type="submit" className="px-4 py-2 bg-zaam-500 text-white rounded hover:bg-zaam-600">
                         Create
                       </button>
                       <button type="button" onClick={() => setShowCreate(false)} className="px-4 py-2 bg-muted rounded hover:bg-muted/80">
@@ -492,7 +493,7 @@ export default function CustomersPage() {
                       <div>
                         <label className="block text-sm font-medium mb-1.5">First Name</label>
                         <input
-                          type="text"
+required                           type="text"
                           value={form.firstName}
                           onChange={e => setForm(prev => ({ ...prev, firstName: e.target.value }))}
                           className="input"
@@ -519,7 +520,7 @@ export default function CustomersPage() {
                       <div>
                         <label className="block text-sm font-medium mb-1.5">Email</label>
                         <input
-                          type="email"
+required                           type="email"
                           value={form.email}
                           onChange={e => setForm(prev => ({ ...prev, email: e.target.value }))}
                           className="input"
@@ -574,7 +575,7 @@ export default function CustomersPage() {
                       </div>
                     </div>
                     <div className="flex gap-2 pt-4">
-                      <button type="submit" className="px-4 py-2 bg-[#D4A017] text-white rounded hover:bg-[#B89015]">
+                      <button type="submit" className="px-4 py-2 bg-zaam-500 text-white rounded hover:bg-zaam-600">
                         Update
                       </button>
                       <button type="button" onClick={() => setEditing(null)} className="px-4 py-2 bg-muted rounded hover:bg-muted/80">

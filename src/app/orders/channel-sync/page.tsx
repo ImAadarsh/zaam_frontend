@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -30,6 +29,7 @@ import {
   ShoppingCart
 } from 'lucide-react';
 
+import { SearchableSelect } from '@/components/searchable-select';
 function isoDate(d: Date): string {
   return d.toISOString().slice(0, 10);
 }
@@ -209,8 +209,7 @@ export default function ChannelOrderSyncPage() {
   if (!hydrated) {
     return (
       <div className="flex min-h-screen bg-background">
-        <Sidebar />
-        <main className="flex-1 lg:ml-[280px] p-8">
+        <main className="flex-1 app-main p-8">
           <Loader2 className="animate-spin text-muted-foreground" />
         </main>
       </div>
@@ -220,8 +219,7 @@ export default function ChannelOrderSyncPage() {
   if (!hasAccess) {
     return (
       <div className="flex min-h-screen bg-background">
-        <Sidebar />
-        <main className="flex-1 lg:ml-[280px] p-8">
+        <main className="flex-1 app-main p-8">
           <p className="text-muted-foreground">You do not have permission to sync channel orders.</p>
         </main>
       </div>
@@ -230,8 +228,7 @@ export default function ChannelOrderSyncPage() {
 
   return (
     <div className="flex min-h-screen bg-background">
-      <Sidebar />
-      <main className="flex-1 lg:ml-[280px]">
+      <main className="flex-1 app-main">
         <Header title="Orders · Channel Sync" />
         <div className="p-6 space-y-6 max-w-7xl">
           <div className="rounded-xl border bg-card p-5">
@@ -248,31 +245,12 @@ export default function ChannelOrderSyncPage() {
           <div className="grid gap-4 sm:grid-cols-2 max-w-3xl">
             <label className="block text-sm font-medium">
               Organization
-              <select
-                className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
-                value={organizationId}
-                onChange={(e) => setOrganizationId(e.target.value)}
-              >
-                {organizations.map((o) => (
-                  <option key={o.id} value={o.id}>{o.name}</option>
-                ))}
-              </select>
+              <SearchableSelect value={(organizationId) == null ? '' : String(organizationId)} onChange={(v: string) => setOrganizationId(v)} options={organizations.map((o) => ({ value: String(o.id), label: `${o.name}` }))} className="mt-1 w-full" />
             </label>
             <label className="block text-sm font-medium">
               Channel
               <div className="mt-1 flex gap-2">
-                <select
-                  className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-                  value={connectionId}
-                  onChange={(e) => { setConnectionId(e.target.value); setPreview(null); setResult(null); }}
-                >
-                  <option value="">Select channel…</option>
-                  {connections.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.kind === 'pos' ? 'POS' : 'Web'} · {c.name}
-                    </option>
-                  ))}
-                </select>
+                <SearchableSelect value={(connectionId) == null ? '' : String(connectionId)} onChange={(v: string) => { setConnectionId(v); setPreview(null); setResult(null); }} options={connections.map((c) => ({ value: String(c.id), label: `${c.kind === 'pos' ? 'POS' : 'Web'}· ${c.name}` }))} emptyLabel={"Select channel…"} className="w-full" />
                 <button
                   type="button"
                   onClick={() => void loadConnections()}

@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { listUsers, createUser, updateUser, deleteUser, listOrganizations, listRoles, listBusinessUnits, listLocations, assignRole, unassignRole, adminResetPassword } from '@/lib/api';
 import { toast } from 'sonner';
@@ -11,6 +10,7 @@ import { useRoleCheck } from '@/hooks/use-role-check';
 import { ColumnDef } from '@tanstack/react-table';
 import { MoreHorizontal, Pencil, Trash2, Plus, X, Eye, EyeOff } from 'lucide-react';
 
+import { SearchableSelect } from '@/components/searchable-select';
 type User = {
   id: string;
   email: string;
@@ -301,7 +301,7 @@ export default function UsersPage() {
             {roleAssignments.map((ra: any, idx: number) => (
               <div
                 key={idx}
-                className="px-3 py-2 rounded-lg text-xs border border-border bg-card/50 relative group"
+                className="px-3 py-2 rounded-lg text-xs border border-border bg-card relative group"
               >
                 <button
                   onClick={async (e) => {
@@ -436,8 +436,7 @@ export default function UsersPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header
           title="IAM · Users"
           actions={[
@@ -456,7 +455,7 @@ export default function UsersPage() {
           </div>
 
           {loading ? (
-            <div className="p-8 text-center rounded-2xl border border-border bg-card/50 animate-pulse">
+            <div className="p-8 text-center rounded-2xl border border-border bg-card animate-pulse">
               Loading users...
             </div>
           ) : (
@@ -476,57 +475,19 @@ export default function UsersPage() {
                   <div className="grid grid-cols-2 gap-4">
                     <div className="col-span-2">
                       <label className="block text-sm font-medium mb-1.5">Organization *</label>
-                      <select 
-                        className="select" 
-                        required
-                        value={form.organizationId} 
-                        onChange={(e) => setForm({ ...form, organizationId: e.target.value, businessUnitId: '', locationId: '' })}>
-                        <option value="">Select organization</option>
-                        {organizations.map((org) => (
-                          <option key={org.id} value={org.id}>{org.name}</option>
-                        ))}
-                      </select>
+                      <SearchableSelect value={(form.organizationId) == null ? '' : String(form.organizationId)} onChange={(v: string) => setForm({ ...form, organizationId: v, businessUnitId: '', locationId: '' })} options={organizations.map((org) => ({ value: String(org.id), label: `${org.name}` }))} emptyLabel={"Select organization"} required />
                     </div>
                     <div className="col-span-2">
                       <label className="block text-sm font-medium mb-1.5">Business Unit *</label>
-                      <select 
-                        className="select" 
-                        required
-                        disabled={!form.organizationId}
-                        value={form.businessUnitId} 
-                        onChange={(e) => setForm({ ...form, businessUnitId: e.target.value, locationId: '' })}>
-                        <option value="">{form.organizationId ? 'Select business unit' : 'Select organization first'}</option>
-                        {businessUnits.map((bu) => (
-                          <option key={bu.id} value={bu.id}>{bu.code} - {bu.name}</option>
-                        ))}
-                      </select>
+                      <SearchableSelect value={(form.businessUnitId) == null ? '' : String(form.businessUnitId)} onChange={(v: string) => setForm({ ...form, businessUnitId: v, locationId: '' })} options={businessUnits.map((bu) => ({ value: String(bu.id), label: `${bu.code}- ${bu.name}` }))} emptyLabel={""} disabled={!form.organizationId} required />
                     </div>
                     <div className="col-span-2">
                       <label className="block text-sm font-medium mb-1.5">Location *</label>
-                      <select 
-                        className="select" 
-                        required
-                        disabled={!form.businessUnitId}
-                        value={form.locationId} 
-                        onChange={(e) => setForm({ ...form, locationId: e.target.value })}>
-                        <option value="">{form.businessUnitId ? 'Select location' : 'Select business unit first'}</option>
-                        {locations.map((loc) => (
-                          <option key={loc.id} value={loc.id}>{loc.code} - {loc.name}</option>
-                        ))}
-                      </select>
+                      <SearchableSelect value={(form.locationId) == null ? '' : String(form.locationId)} onChange={(v: string) => setForm({ ...form, locationId: v })} options={locations.map((loc) => ({ value: String(loc.id), label: `${loc.code}- ${loc.name}` }))} emptyLabel={""} disabled={!form.businessUnitId} required />
                     </div>
                     <div className="col-span-2">
                       <label className="block text-sm font-medium mb-1.5">Role *</label>
-                      <select 
-                        className="select" 
-                        required
-                        value={form.roleId} 
-                        onChange={(e) => setForm({ ...form, roleId: e.target.value })}>
-                        <option value="">Select role</option>
-                        {createRoles.map((role) => (
-                          <option key={role.id} value={role.id}>{role.name} ({role.code})</option>
-                        ))}
-                      </select>
+                      <SearchableSelect value={(form.roleId) == null ? '' : String(form.roleId)} onChange={(v: string) => setForm({ ...form, roleId: v })} options={createRoles.map((role) => ({ value: String(role.id), label: `${role.name}(${role.code})` }))} emptyLabel={"Select role"} required />
                     </div>
                     <div className="col-span-2">
                       <label className="block text-sm font-medium mb-1.5">Email *</label>
@@ -671,57 +632,19 @@ export default function UsersPage() {
                   <div className="grid grid-cols-2 gap-4">
                     <div className="col-span-2">
                       <label className="block text-sm font-medium mb-1.5">Organization *</label>
-                      <select 
-                        className="select" 
-                        required
-                        value={editForm.organizationId} 
-                        onChange={(e) => setEditForm({ ...editForm, organizationId: e.target.value, businessUnitId: '', locationId: '' })}>
-                        <option value="">Select organization</option>
-                        {organizations.map((org) => (
-                          <option key={org.id} value={org.id}>{org.name}</option>
-                        ))}
-                      </select>
+                      <SearchableSelect value={(editForm.organizationId) == null ? '' : String(editForm.organizationId)} onChange={(v: string) => setEditForm({ ...editForm, organizationId: v, businessUnitId: '', locationId: '' })} options={organizations.map((org) => ({ value: String(org.id), label: `${org.name}` }))} emptyLabel={"Select organization"} required />
                     </div>
                     <div className="col-span-2">
                       <label className="block text-sm font-medium mb-1.5">Business Unit *</label>
-                      <select 
-                        className="select" 
-                        required
-                        disabled={!editForm.organizationId}
-                        value={editForm.businessUnitId} 
-                        onChange={(e) => setEditForm({ ...editForm, businessUnitId: e.target.value, locationId: '' })}>
-                        <option value="">{editForm.organizationId ? 'Select business unit' : 'Select organization first'}</option>
-                        {editBusinessUnits.map((bu) => (
-                          <option key={bu.id} value={bu.id}>{bu.code} - {bu.name}</option>
-                        ))}
-                      </select>
+                      <SearchableSelect value={(editForm.businessUnitId) == null ? '' : String(editForm.businessUnitId)} onChange={(v: string) => setEditForm({ ...editForm, businessUnitId: v, locationId: '' })} options={editBusinessUnits.map((bu) => ({ value: String(bu.id), label: `${bu.code}- ${bu.name}` }))} emptyLabel={""} disabled={!editForm.organizationId} required />
                     </div>
                     <div className="col-span-2">
                       <label className="block text-sm font-medium mb-1.5">Location *</label>
-                      <select 
-                        className="select" 
-                        required
-                        disabled={!editForm.businessUnitId}
-                        value={editForm.locationId} 
-                        onChange={(e) => setEditForm({ ...editForm, locationId: e.target.value })}>
-                        <option value="">{editForm.businessUnitId ? 'Select location' : 'Select business unit first'}</option>
-                        {editLocations.map((loc) => (
-                          <option key={loc.id} value={loc.id}>{loc.code} - {loc.name}</option>
-                        ))}
-                      </select>
+                      <SearchableSelect value={(editForm.locationId) == null ? '' : String(editForm.locationId)} onChange={(v: string) => setEditForm({ ...editForm, locationId: v })} options={editLocations.map((loc) => ({ value: String(loc.id), label: `${loc.code}- ${loc.name}` }))} emptyLabel={""} disabled={!editForm.businessUnitId} required />
                     </div>
                     <div className="col-span-2">
                       <label className="block text-sm font-medium mb-1.5">Role *</label>
-                      <select 
-                        className="select" 
-                        required
-                        value={editForm.roleId} 
-                        onChange={(e) => setEditForm({ ...editForm, roleId: e.target.value })}>
-                        <option value="">Select role</option>
-                        {editRoles.map((role) => (
-                          <option key={role.id} value={role.id}>{role.name} ({role.code})</option>
-                        ))}
-                      </select>
+                      <SearchableSelect value={(editForm.roleId) == null ? '' : String(editForm.roleId)} onChange={(v: string) => setEditForm({ ...editForm, roleId: v })} options={editRoles.map((role) => ({ value: String(role.id), label: `${role.name}(${role.code})` }))} emptyLabel={"Select role"} required />
                     </div>
                     <div className="col-span-2">
                       <label className="block text-sm font-medium mb-1.5">Email *</label>
@@ -802,12 +725,28 @@ export default function UsersPage() {
                     className="btn bg-red-600 hover:bg-red-700 text-white shadow-red-600/20"
                     onClick={async () => {
                       try {
+                        const deletedId = String(confirmDel.id);
+                        const selfId = String(session?.user?.id || '');
                         await deleteUser(confirmDel.id);
                         setItems(items.filter((it) => it.id !== confirmDel.id));
                         setConfirmDel(null);
+                        if (selfId && deletedId === selfId) {
+                          toast.success('Your account was deleted. Signing out…');
+                          const { clearSession } = await import('@/lib/auth');
+                          clearSession();
+                          router.replace('/login');
+                          return;
+                        }
                         toast.success('User deleted');
                       } catch (e: any) {
-                        toast.error(e?.response?.data?.error?.message ?? 'Delete failed');
+                        const msg =
+                          e?.response?.data?.error?.message ||
+                          (e?.response?.status === 409
+                            ? 'This user cannot be deleted because related records still reference them.'
+                            : null) ||
+                          e?.message ||
+                          'Delete failed. Check that this is not the last Super Administrator.';
+                        toast.error(msg);
                       }
                     }}
                   >

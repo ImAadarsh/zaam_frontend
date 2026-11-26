@@ -3,7 +3,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ColumnDef } from '@tanstack/react-table';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { StatCard } from '@/components/stat-card';
 import { RichDataTable } from '@/components/rich-data-table';
@@ -156,7 +155,7 @@ export default function HRDashboard() {
         accessorFn: (r) => r.employeeName || employeeName(r.employee || r),
         cell: ({ row, getValue }) =>
           row.original.employeeId ? (
-            <Link href={`/hr/employees/${row.original.employeeId}`} className="font-medium text-[#D4A017] hover:underline">
+            <Link href={`/hr/employees/${row.original.employeeId}`} className="font-medium text-zaam-500 hover:underline">
               {String(getValue() || '—')}
             </Link>
           ) : (
@@ -230,7 +229,7 @@ export default function HRDashboard() {
         enableSorting: false,
         cell: ({ row }) =>
           row.original.employeeId ? (
-            <Link href={`/hr/employees/${row.original.employeeId}`} className="text-xs font-semibold text-[#D4A017] hover:underline whitespace-nowrap">
+            <Link href={`/hr/employees/${row.original.employeeId}`} className="text-xs font-semibold text-zaam-500 hover:underline whitespace-nowrap">
               {row.original.employee ? `${employeeName(row.original.employee)} →` : 'Open employee →'}
             </Link>
           ) : (
@@ -310,8 +309,7 @@ export default function HRDashboard() {
   if (!hydrated || loading) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="HR · Dashboard" />
           <main className="flex-1 p-6 text-muted-foreground">Loading…</main>
         </div>
@@ -322,8 +320,7 @@ export default function HRDashboard() {
   if (!hasAccess) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="HR · Dashboard" />
           <main className="flex-1 p-6">
             <h2 className="text-xl font-bold">Access Denied</h2>
@@ -341,8 +338,7 @@ export default function HRDashboard() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="HR · Dashboard" />
         <main className="p-6 md:p-8 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -352,7 +348,7 @@ export default function HRDashboard() {
             </div>
             <div className="flex flex-wrap gap-2">
               {canCreateEmployee && (
-                <Link href="/hr/employees" className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white text-sm font-medium shadow-lg shadow-[#D4A017]/20">
+                <Link href="/hr/employees" className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-zaam-500 hover:bg-zaam-600 text-white text-sm font-medium shadow-lg shadow-zaam-500/20">
                   <Users size={14} /> Create employee
                 </Link>
               )}
@@ -454,9 +450,9 @@ export default function HRDashboard() {
                   <Link
                     key={link.href}
                     href={link.href}
-                    className="glass-panel rounded-2xl border border-border/50 p-3.5 text-left hover:border-[#D4A017]/45 hover:shadow-sm transition group"
+                    className="glass-panel rounded-2xl border border-border/50 p-3.5 text-left hover:border-zaam-500/45 hover:shadow-sm transition group"
                   >
-                    <div className="p-2 rounded-lg bg-[#D4A017]/10 text-[#D4A017] w-fit mb-2.5 group-hover:scale-105 transition">
+                    <div className="p-2 rounded-lg bg-zaam-500/10 text-zaam-500 w-fit mb-2.5 group-hover:scale-105 transition">
                       <Icon size={18} />
                     </div>
                     <div className="font-semibold text-sm text-foreground">{link.label}</div>
@@ -471,11 +467,11 @@ export default function HRDashboard() {
             <div className="flex items-center justify-between gap-3">
               <div>
                 <h3 className="font-semibold flex items-center gap-2">
-                  <ShieldCheck size={16} className="text-[#D4A017]" /> Visa expiry board
+                  <ShieldCheck size={16} className="text-zaam-500" /> Visa expiry board
                 </h3>
                 <p className="text-xs text-muted-foreground mt-0.5">Expired visas and those expiring in the next 90 days ({visaRisk.length})</p>
               </div>
-              <Link href="/hr/immigration" className="text-xs text-[#D4A017] hover:underline">Open immigration</Link>
+              <Link href="/hr/immigration" className="text-xs text-zaam-500 hover:underline">Open immigration</Link>
             </div>
             <RichDataTable columns={visaColumns} data={visaRisk} initialSorting={[{ id: 'daysLeft', desc: false }]} searchPlaceholder="Search employees or visa types…" />
           </section>
@@ -484,11 +480,11 @@ export default function HRDashboard() {
             <div className="flex items-center justify-between gap-3">
               <div>
                 <h3 className="font-semibold flex items-center gap-2">
-                  <AlertTriangle size={16} className="text-[#D4A017]" /> Reminders
+                  <AlertTriangle size={16} className="text-zaam-500" /> Reminders
                 </h3>
                 <p className="text-xs text-muted-foreground mt-0.5">Open compliance reminders ({alerts.length})</p>
               </div>
-              <Link href="/hr/reports" className="text-xs text-[#D4A017] hover:underline">Reports</Link>
+              <Link href="/hr/reports" className="text-xs text-zaam-500 hover:underline">Reports</Link>
             </div>
             <RichDataTable columns={reminderColumns} data={alerts} initialSorting={[{ id: 'date', desc: false }]} searchPlaceholder="Search reminders…" />
           </section>

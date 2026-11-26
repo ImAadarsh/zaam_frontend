@@ -2,7 +2,6 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { StatCard } from '@/components/stat-card';
 import { useSession } from '@/hooks/use-session';
@@ -129,8 +128,7 @@ export default function HrReportsPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="HR · Reports & Compliance" />
         <main className="p-6 md:p-8 space-y-6">
           {fallback && (
@@ -152,33 +150,33 @@ export default function HrReportsPage() {
 
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <div className="glass-panel rounded-2xl border border-border/50 p-5">
-              <div className="flex items-center gap-2 text-sm font-semibold mb-3"><DollarSign size={16} className="text-[#D4A017]" /> Payroll</div>
+              <div className="flex items-center gap-2 text-sm font-semibold mb-3"><DollarSign size={16} className="text-zaam-500" /> Payroll</div>
               <div className="text-2xl font-bold">{summary?.payrollRuns ?? '—'} <span className="text-sm font-normal text-muted-foreground">runs</span></div>
               <div className="text-xs text-muted-foreground mt-1">Pension not enrolled {summary?.pensionEligibleNotEnrolled ?? '—'}</div>
-              <Link href="/hr/payroll" className="text-xs text-[#D4A017] hover:underline mt-3 inline-block">Open payroll</Link>
+              <Link href="/hr/payroll" className="text-xs text-zaam-500 hover:underline mt-3 inline-block">Open payroll</Link>
             </div>
             <div className="glass-panel rounded-2xl border border-border/50 p-5">
-              <div className="flex items-center gap-2 text-sm font-semibold mb-3"><Clock size={16} className="text-[#D4A017]" /> Attendance</div>
+              <div className="flex items-center gap-2 text-sm font-semibold mb-3"><Clock size={16} className="text-zaam-500" /> Attendance</div>
               <div className="text-2xl font-bold">{summary?.attendanceEntries ?? '—'}</div>
               <div className="text-xs text-muted-foreground mt-1">Timesheets pending {summary?.overtimeHours ?? '—'}</div>
-              <Link href="/hr/attendance" className="text-xs text-[#D4A017] hover:underline mt-3 inline-block">Open attendance</Link>
+              <Link href="/hr/attendance" className="text-xs text-zaam-500 hover:underline mt-3 inline-block">Open attendance</Link>
             </div>
             <div className="glass-panel rounded-2xl border border-border/50 p-5">
-              <div className="flex items-center gap-2 text-sm font-semibold mb-3"><ShieldCheck size={16} className="text-[#D4A017]" /> Sponsor queue</div>
-              <div className="text-2xl font-bold text-[#D4A017]">{summary?.sponsorPending ?? '—'}</div>
+              <div className="flex items-center gap-2 text-sm font-semibold mb-3"><ShieldCheck size={16} className="text-zaam-500" /> Sponsor queue</div>
+              <div className="text-2xl font-bold text-zaam-500">{summary?.sponsorPending ?? '—'}</div>
               <div className="text-xs text-muted-foreground mt-1">{summary?.sponsoredEmployees ?? 0} sponsored workers</div>
-              <Link href="/hr/sponsor" className="text-xs text-[#D4A017] hover:underline mt-3 inline-block">Sponsor compliance</Link>
+              <Link href="/hr/sponsor" className="text-xs text-zaam-500 hover:underline mt-3 inline-block">Sponsor compliance</Link>
             </div>
             <div className="glass-panel rounded-2xl border border-border/50 p-5">
-              <div className="flex items-center gap-2 text-sm font-semibold mb-3"><BarChart3 size={16} className="text-[#D4A017]" /> RTW / contracts</div>
+              <div className="flex items-center gap-2 text-sm font-semibold mb-3"><BarChart3 size={16} className="text-zaam-500" /> RTW / contracts</div>
               <div className="text-2xl font-bold">{summary?.rtwChecks ?? '—'}</div>
               <div className="text-xs text-muted-foreground mt-1">{summary?.contracts ?? '—'} contracts</div>
-              <Link href="/hr/immigration" className="text-xs text-[#D4A017] hover:underline mt-3 inline-block">Immigration board</Link>
+              <Link href="/hr/immigration" className="text-xs text-zaam-500 hover:underline mt-3 inline-block">Immigration board</Link>
             </div>
           </div>
 
           <section className="glass-panel rounded-2xl border border-border/50 p-5">
-            <div className="font-semibold text-sm mb-3 flex items-center gap-2"><Download size={16} className="text-[#D4A017]" /> CSV exports</div>
+            <div className="font-semibold text-sm mb-3 flex items-center gap-2"><Download size={16} className="text-zaam-500" /> CSV exports</div>
             <div className="flex flex-wrap gap-2">
               {EXPORTS.filter((e) => canSeeExport(e.roles)).map((e) => (
                 <button
@@ -201,7 +199,7 @@ export default function HrReportsPage() {
               return (
                 <div key={row.id || `${row.employeeId}-${row.visaExpiry}`} className="px-5 py-3 border-b border-border/30 last:border-0 flex justify-between gap-3 text-sm">
                   <div>
-                    <Link href={`/hr/employees/${row.employeeId || row.employee?.id}`} className="font-medium text-[#D4A017] hover:underline">
+                    <Link href={`/hr/employees/${row.employeeId || row.employee?.id}`} className="font-medium text-zaam-500 hover:underline">
                       {row.employeeName || employeeName(row.employee || row)}
                     </Link>
                     <div className="text-xs text-muted-foreground">{row.visaType || '—'}</div>

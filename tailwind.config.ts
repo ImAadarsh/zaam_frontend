@@ -1,4 +1,7 @@
 import type { Config } from 'tailwindcss';
+import plugin from 'tailwindcss/plugin';
+
+const brand = (step: number) => `rgb(var(--zaam-${step}) / <alpha-value>)`;
 
 const config: Config = {
   darkMode: ['class'],
@@ -6,107 +9,120 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        // Brand accent ("Zaam Cobalt"). Steps resolve through CSS variables so dark mode can lift them.
         zaam: {
-          50: '#FCF9F0',
-          100: '#F7F0D6',
-          200: '#EFE0AD',
-          300: '#E6CF83',
-          400: '#DEBF5A',
-          500: '#D4A017', // Base
-          600: '#AA8012',
-          700: '#80600E',
-          800: '#554009',
-          900: '#2B2005',
-          950: '#151002',
-          // Legacy support
-          gold: '#D4A017',
-          black: '#0A0A0A',
+          50: brand(50),
+          100: brand(100),
+          200: brand(200),
+          300: brand(300),
+          400: brand(400),
+          500: brand(500),
+          600: brand(600),
+          700: brand(700),
+          800: brand(800),
+          900: brand(900),
+          950: brand(950),
+          gold: brand(500),
+          black: '#0B0D12',
           white: '#FFFFFF',
-          charcoal: '#1E1E1E',
-          grey: '#6B6B6B',
-          soft: '#E5E5E5'
+          charcoal: '#1A1D24',
+          grey: '#646B78',
+          soft: '#E3E6EB'
         },
-        border: "hsl(var(--border))",
-        input: "hsl(var(--input))",
-        ring: "hsl(var(--ring))",
-        background: "hsl(var(--background))",
-        foreground: "hsl(var(--foreground))",
+        canvas: 'hsl(var(--canvas))',
+        border: 'hsl(var(--border))',
+        input: 'hsl(var(--input))',
+        ring: 'hsl(var(--ring))',
+        background: 'hsl(var(--background))',
+        foreground: 'hsl(var(--foreground))',
         primary: {
-          DEFAULT: "hsl(var(--primary))",
-          foreground: "hsl(var(--primary-foreground))",
+          DEFAULT: 'hsl(var(--primary))',
+          foreground: 'hsl(var(--primary-foreground))'
         },
         secondary: {
-          DEFAULT: "hsl(var(--secondary))",
-          foreground: "hsl(var(--secondary-foreground))",
+          DEFAULT: 'hsl(var(--secondary))',
+          foreground: 'hsl(var(--secondary-foreground))'
         },
         destructive: {
-          DEFAULT: "hsl(var(--destructive))",
-          foreground: "hsl(var(--destructive-foreground))",
+          DEFAULT: 'hsl(var(--destructive))',
+          foreground: 'hsl(var(--destructive-foreground))'
         },
         muted: {
-          DEFAULT: "hsl(var(--muted))",
-          foreground: "hsl(var(--muted-foreground))",
+          DEFAULT: 'hsl(var(--muted))',
+          foreground: 'hsl(var(--muted-foreground))'
         },
         accent: {
-          DEFAULT: "hsl(var(--accent))",
-          foreground: "hsl(var(--accent-foreground))",
+          DEFAULT: 'hsl(var(--accent))',
+          foreground: 'hsl(var(--accent-foreground))'
         },
         popover: {
-          DEFAULT: "hsl(var(--popover))",
-          foreground: "hsl(var(--popover-foreground))",
+          DEFAULT: 'hsl(var(--popover))',
+          foreground: 'hsl(var(--popover-foreground))'
         },
         card: {
-          DEFAULT: "hsl(var(--card))",
-          foreground: "hsl(var(--card-foreground))",
-        },
+          DEFAULT: 'hsl(var(--card))',
+          foreground: 'hsl(var(--card-foreground))'
+        }
       },
       backgroundImage: {
-        'gold-radial': 'radial-gradient(closest-side, #D4A017, rgba(212,160,23,0))',
-        'gold-linear': 'linear-gradient(135deg, #D4A017 0%, #B88914 100%)',
+        'gold-radial': 'radial-gradient(closest-side, rgb(var(--zaam-500)), rgb(var(--zaam-500) / 0))',
+        'gold-linear': 'linear-gradient(135deg, rgb(var(--zaam-500)) 0%, rgb(var(--zaam-700)) 100%)',
         'glass-gradient': 'linear-gradient(145deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%)'
       },
       borderRadius: {
-        card: '16px',
-        xl: '1rem',
-        '2xl': '1.5rem',
-        '3xl': '2rem'
+        card: '14px',
+        xl: '0.75rem',
+        '2xl': '1rem',
+        '3xl': '1.375rem'
       },
       boxShadow: {
-        card: '0 4px 20px -2px rgba(0,0,0,0.05)',
-        'elev-1': '0 2px 4px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.02)',
-        'elev-2': '0 8px 24px -4px rgba(0,0,0,0.08)',
-        'elev-3': '0 20px 40px -8px rgba(0,0,0,0.12)',
-        'glow': '0 0 20px rgba(212, 160, 23, 0.15)'
+        xs: '0 1px 2px rgba(16, 24, 40, 0.05)',
+        card: '0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.03)',
+        'elev-1': '0 1px 2px rgba(16, 24, 40, 0.05)',
+        'elev-2': '0 4px 12px -2px rgba(16, 24, 40, 0.08), 0 2px 4px -2px rgba(16, 24, 40, 0.04)',
+        'elev-3': '0 16px 40px -8px rgba(16, 24, 40, 0.18), 0 4px 12px -4px rgba(16, 24, 40, 0.06)',
+        glow: '0 0 0 4px rgb(var(--zaam-500) / 0.12)'
       },
       fontFamily: {
-        sans: ['var(--font-inter)', 'sans-serif'],
-        heading: ['var(--font-poppins)', 'sans-serif'],
+        sans: ['var(--font-sans)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        heading: ['var(--font-display)', 'var(--font-sans)', 'sans-serif'],
+        display: ['var(--font-display)', 'var(--font-sans)', 'sans-serif']
       },
       transitionTimingFunction: {
-        'smooth': 'cubic-bezier(.22,.61,.36,1)'
+        smooth: 'cubic-bezier(.22,.61,.36,1)'
       },
       keyframes: {
         'fade-in': {
-          '0%': { opacity: '0', transform: 'translateY(8px)' },
+          '0%': { opacity: '0', transform: 'translateY(6px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' }
         },
         'scale-in': {
-          '0%': { opacity: '0', transform: 'scale(0.96)' },
+          '0%': { opacity: '0', transform: 'scale(0.97)' },
           '100%': { opacity: '1', transform: 'scale(1)' }
         },
         'slide-in-right': {
           '0%': { transform: 'translateX(100%)' },
           '100%': { transform: 'translateX(0)' }
+        },
+        'slide-in-left': {
+          '0%': { transform: 'translateX(-100%)' },
+          '100%': { transform: 'translateX(0)' }
         }
       },
       animation: {
-        'fade-in': 'fade-in 400ms var(--ease, cubic-bezier(.22,.61,.36,1)) both',
-        'scale-in': 'scale-in 300ms var(--ease, cubic-bezier(.22,.61,.36,1)) both',
-        'slide-in': 'slide-in-right 300ms var(--ease, cubic-bezier(.22,.61,.36,1)) both'
+        'fade-in': 'fade-in 320ms var(--ease, cubic-bezier(.22,.61,.36,1)) both',
+        'scale-in': 'scale-in 180ms var(--ease, cubic-bezier(.22,.61,.36,1)) both',
+        'slide-in': 'slide-in-right 260ms var(--ease, cubic-bezier(.22,.61,.36,1)) both',
+        'slide-in-left': 'slide-in-left 240ms var(--ease, cubic-bezier(.22,.61,.36,1)) both'
       }
     }
   },
-  plugins: []
+  plugins: [
+    // `rail:` styles apply only to the desktop sidebar while it is collapsed to the icon rail.
+    plugin(({ addVariant }) => {
+      addVariant('rail', '[data-sidebar=collapsed] .sb-desktop &');
+      addVariant('expanded', 'html:not([data-sidebar=collapsed]) .sb-desktop &');
+    })
+  ]
 };
 export default config;
-

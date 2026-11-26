@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { useSession } from '@/hooks/use-session';
 import {
@@ -178,8 +177,7 @@ export default function CrmPipelineSettingsPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header
           title="CRM Settings"
           actions={[
@@ -266,12 +264,12 @@ export default function CrmPipelineSettingsPage() {
               <div className="glass-panel rounded-2xl border border-border/50 p-3 space-y-1">
                 <div className="px-2 py-2 text-xs font-bold uppercase tracking-widest text-muted-foreground flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-2"><Settings size={14} /> Pipelines</span>
-                  <button type="button" onClick={() => setShowPipeline(true)} className="text-[10px] font-bold uppercase tracking-wide text-[#D4A017] hover:underline">+ Add</button>
+                  <button type="button" onClick={() => setShowPipeline(true)} className="text-[10px] font-bold uppercase tracking-wide text-zaam-500 hover:underline">+ Add</button>
                 </div>
                 {pipelines.length === 0 ? (
                   <div className="px-2 py-6 text-center space-y-3">
                     <p className="text-sm text-muted-foreground italic">No pipelines yet.</p>
-                    <button type="button" onClick={() => setShowPipeline(true)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D4A017] hover:underline">
+                    <button type="button" onClick={() => setShowPipeline(true)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-zaam-500 hover:underline">
                       <Plus size={14} /> Add Pipeline
                     </button>
                   </div>
@@ -282,12 +280,12 @@ export default function CrmPipelineSettingsPage() {
                       type="button"
                       onClick={() => setSelectedId(p.id)}
                       className={`w-full text-left px-3 py-2.5 rounded-xl text-sm transition ${
-                        selectedId === p.id ? 'bg-[#D4A017]/15 text-foreground font-medium' : 'hover:bg-muted text-muted-foreground'
+                        selectedId === p.id ? 'bg-zaam-500/15 text-foreground font-medium' : 'hover:bg-muted text-muted-foreground'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="truncate">{p.name}</span>
-                        {p.isDefault && <span className="text-[9px] uppercase font-bold text-[#D4A017]">Default</span>}
+                        {p.isDefault && <span className="text-[9px] uppercase font-bold text-zaam-500">Default</span>}
                       </div>
                       <div className="text-[11px] opacity-70 mt-0.5">{p.type} · {(p.stages || []).length} stages</div>
                     </button>
@@ -304,7 +302,7 @@ export default function CrmPipelineSettingsPage() {
                     <button
                       type="button"
                       onClick={() => setShowPipeline(true)}
-                      className="mt-4 inline-flex items-center gap-2 h-10 px-4 rounded-xl text-sm font-medium bg-[#D4A017] hover:bg-[#c49415] text-white shadow-sm"
+                      className="mt-4 inline-flex items-center gap-2 h-10 px-4 rounded-xl text-sm font-medium bg-zaam-500 hover:bg-zaam-600 text-white shadow-sm"
                     >
                       <Plus size={16} /> Add Pipeline
                     </button>
@@ -323,7 +321,7 @@ export default function CrmPipelineSettingsPage() {
                         <button
                           type="button"
                           onClick={() => openStage()}
-                          className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl text-sm font-medium bg-[#D4A017] hover:bg-[#c49415] text-white shadow-sm"
+                          className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl text-sm font-medium bg-zaam-500 hover:bg-zaam-600 text-white shadow-sm"
                         >
                           <Plus size={16} /> Add Stage
                         </button>
@@ -334,7 +332,7 @@ export default function CrmPipelineSettingsPage() {
                       {stages.length === 0 && (
                         <li className="text-sm text-muted-foreground py-8 text-center space-y-3">
                           <p className="italic">No stages — add Qualification, Proposal, Won, Lost, etc.</p>
-                          <button type="button" onClick={() => openStage()} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#D4A017] hover:underline">
+                          <button type="button" onClick={() => openStage()} className="inline-flex items-center gap-1.5 text-sm font-semibold text-zaam-500 hover:underline">
                             <Plus size={14} /> Add Stage
                           </button>
                         </li>

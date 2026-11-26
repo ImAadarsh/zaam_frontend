@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { useSession } from '@/hooks/use-session';
 import { useRoleCheck } from '@/hooks/use-role-check';
@@ -73,9 +72,8 @@ export default function StockTransferReceiptPage() {
     return (
         <div className="min-h-screen app-surface">
             <div className="no-print">
-                <Sidebar />
             </div>
-            <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+            <div className="flex flex-col app-main">
                 <div className="no-print">
                     <Header title="Inventory · Transfer Receipt" />
                 </div>

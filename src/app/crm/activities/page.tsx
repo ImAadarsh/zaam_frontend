@@ -1,7 +1,6 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { FilterBar, type FilterField } from '@/components/filter-bar';
@@ -183,7 +182,7 @@ export default function CrmActivitiesPage() {
         const done = !!info.row.original.completedAt;
         return (
           <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide border ${
-            done ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20' : 'bg-[#D4A017]/10 text-[#D4A017] border-[#D4A017]/25'
+            done ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20' : 'bg-zaam-500/10 text-zaam-500 border-zaam-500/25'
           }`}>
             {done ? 'completed' : 'open'}
           </span>
@@ -214,8 +213,7 @@ export default function CrmActivitiesPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header
           title="Activities"
           actions={[
@@ -291,7 +289,7 @@ export default function CrmActivitiesPage() {
                     setForm({ type: 'task', subject: '', body: '', dueAt: '' });
                     setShowCreate(true);
                   }}
-                  className="inline-flex items-center gap-2 h-10 px-4 rounded-xl text-sm font-medium bg-[#D4A017] hover:bg-[#c49415] text-white shadow-sm"
+                  className="inline-flex items-center gap-2 h-10 px-4 rounded-xl text-sm font-medium bg-zaam-500 hover:bg-zaam-600 text-white shadow-sm"
                 >
                   <Plus size={16} /> Create Activity
                 </button>

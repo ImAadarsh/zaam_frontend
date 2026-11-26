@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { 
   listComplianceDocuments, createComplianceDocument, updateComplianceDocument, deleteComplianceDocument,
@@ -16,6 +15,7 @@ import { ColumnDef } from '@tanstack/react-table';
 import { Pencil, Trash2, Plus, X, FileText, Download, Loader2 } from 'lucide-react';
 import { MediaLink } from '@/components/catalog/media-preview';
 
+import { SearchableSelect } from '@/components/searchable-select';
 type ComplianceDocument = {
   id: string;
   type: 'msds' | 'certificate' | 'safety_data' | 'test_report' | 'other';
@@ -102,7 +102,9 @@ export default function ComplianceDocumentsPage() {
   const ALLOWED_DOC_TYPES = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'image/jpeg', 'image/png', 'text/plain'];
 
   function validDocument(file: File) {
-    if (!ALLOWED_DOC_TYPES.includes(file.type)) {
+    const extOk = /\.(pdf|doc|docx|txt|jpe?g|png)$/i.test(file.name);
+    const mimeOk = !file.type || ALLOWED_DOC_TYPES.includes(file.type) || file.type === 'application/octet-stream';
+    if (!mimeOk && !extOk) {
       toast.error(`${file.name}: invalid file type. Please upload a PDF, Word document, or image.`);
       return false;
     }
@@ -314,8 +316,7 @@ export default function ComplianceDocumentsPage() {
   if (!hydrated || loading) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Catalog · Compliance Documents" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -330,8 +331,7 @@ export default function ComplianceDocumentsPage() {
   if (!hasAccess) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Catalog · Compliance Documents" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -348,8 +348,7 @@ export default function ComplianceDocumentsPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Catalog · Compliance Documents" />
         <main className="flex-1 overflow-auto p-4 md:p-6">
           <div className="max-w-7xl mx-auto">
@@ -366,7 +365,7 @@ export default function ComplianceDocumentsPage() {
                   resetCreateForm();
                   setShowCreate(true);
                 }}
-                className="flex items-center gap-2 px-4 py-2 bg-[#D4A017] text-white rounded hover:bg-[#B89015]"
+                className="flex items-center gap-2 px-4 py-2 bg-zaam-500 text-white rounded hover:bg-zaam-600"
               >
                 <Plus className="h-4 w-4" />
                 Add Document
@@ -392,17 +391,7 @@ export default function ComplianceDocumentsPage() {
                     <div className="grid grid-cols-2 gap-4">
                       <div className="col-span-2">
                         <label className="block text-sm font-medium mb-1.5">Catalog Item *</label>
-                        <select
-                          value={form.catalogItemId}
-                          onChange={e => setForm(prev => ({ ...prev, catalogItemId: e.target.value }))}
-                          className="select"
-                          required
-                        >
-                          <option value="">Select...</option>
-                          {catalogItems.map(item => (
-                            <option key={item.id} value={item.id}>{item.sku} - {item.name}</option>
-                          ))}
-                        </select>
+                        <SearchableSelect value={(form.catalogItemId) == null ? '' : String(form.catalogItemId)} onChange={(v: string) => setForm(prev => ({ ...prev, catalogItemId: v }))} options={catalogItems.map((item) => ({ value: String(item.id), label: `${item.sku}- ${item.name}` }))} emptyLabel={"Select..."} required />
                       </div>
                       <div>
                         <label className="block text-sm font-medium mb-1.5">Type *</label>

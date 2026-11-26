@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import {
   listWarehouses, createWarehouse, updateWarehouse, deleteWarehouse, listLocations,
@@ -16,6 +15,7 @@ import { ColumnDef } from '@tanstack/react-table';
 import { Pencil, Trash2, Plus, X, Tags } from 'lucide-react';
 import { LocationStatusBadge } from '@/components/inventory/location-status-badge';
 
+import { SearchableSelect } from '@/components/searchable-select';
 const NEW_TYPE = '__new__';
 
 /** Type select fed by the organisation's warehouse types, with an inline "Add new type" option. */
@@ -69,7 +69,7 @@ function WarehouseTypeSelect({
           onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void save(); } }}
           className="input"
         />
-        <button type="button" onClick={save} disabled={saving || !name.trim()} className="px-3 py-2 bg-[#D4A017] text-white rounded hover:bg-[#B89015] text-sm disabled:opacity-50">
+        <button type="button" onClick={save} disabled={saving || !name.trim()} className="px-3 py-2 bg-zaam-500 text-white rounded hover:bg-zaam-600 text-sm disabled:opacity-50">
           Add
         </button>
         <button type="button" onClick={() => { setAdding(false); setName(''); }} className="px-3 py-2 bg-muted rounded hover:bg-muted/80 text-sm">
@@ -303,8 +303,7 @@ export default function WarehousesPage() {
   if (!hydrated || loading) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Inventory · Warehouses" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -319,8 +318,7 @@ export default function WarehousesPage() {
   if (!hasAccess) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Inventory · Warehouses" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -337,8 +335,7 @@ export default function WarehousesPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Inventory · Warehouses" />
         <main className="flex-1 overflow-auto p-4 md:p-6">
           <div className="max-w-7xl mx-auto">
@@ -358,7 +355,7 @@ export default function WarehousesPage() {
                 {canCreate && (
                 <button
                   onClick={() => setShowCreate(true)}
-                  className="flex items-center gap-2 px-4 py-2 bg-[#D4A017] text-white rounded hover:bg-[#B89015]"
+                  className="flex items-center gap-2 px-4 py-2 bg-zaam-500 text-white rounded hover:bg-zaam-600"
                 >
                   <Plus className="h-4 w-4" />
                   Add Warehouse
@@ -391,18 +388,7 @@ export default function WarehousesPage() {
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <label className="block text-sm font-medium mb-1.5">Location *</label>
-                        <select
-                          value={form.locationId}
-                          onChange={e => setForm(prev => ({ ...prev, locationId: e.target.value }))}
-                          className="select"
-                          required
-                          disabled={locations.length === 0}
-                        >
-                          <option value="">Select...</option>
-                          {locations.map(loc => (
-                            <option key={loc.id} value={loc.id}>{loc.name}</option>
-                          ))}
-                        </select>
+                        <SearchableSelect value={(form.locationId) == null ? '' : String(form.locationId)} onChange={(v: string) => setForm(prev => ({ ...prev, locationId: v }))} options={locations.map((loc) => ({ value: String(loc.id), label: `${loc.name}` }))} emptyLabel={"Select..."} disabled={locations.length === 0} required />
                       </div>
                       <div>
                         <label className="block text-sm font-medium mb-1.5">Code *</label>
@@ -460,7 +446,7 @@ export default function WarehousesPage() {
                       </div>
                     </div>
                     <div className="flex gap-2 pt-4">
-                      <button type="submit" className="px-4 py-2 bg-[#D4A017] text-white rounded hover:bg-[#B89015]">
+                      <button type="submit" className="px-4 py-2 bg-zaam-500 text-white rounded hover:bg-zaam-600">
                         Create
                       </button>
                       <button type="button" onClick={() => setShowCreate(false)} className="px-4 py-2 bg-muted rounded hover:bg-muted/80">
@@ -534,7 +520,7 @@ export default function WarehousesPage() {
                       </div>
                     </div>
                     <div className="flex gap-2 pt-4">
-                      <button type="submit" className="px-4 py-2 bg-[#D4A017] text-white rounded hover:bg-[#B89015]">
+                      <button type="submit" className="px-4 py-2 bg-zaam-500 text-white rounded hover:bg-zaam-600">
                         Update
                       </button>
                       <button type="button" onClick={() => setEditing(null)} className="px-4 py-2 bg-muted rounded hover:bg-muted/80">

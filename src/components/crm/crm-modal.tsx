@@ -32,7 +32,7 @@ export function CrmModal({
         <div className="sticky top-0 z-10 px-6 py-4 border-b border-border/60 flex items-center justify-between bg-muted/40 backdrop-blur-sm">
           <h2 className="text-lg font-bold text-foreground flex items-center gap-2.5 tracking-tight">
             {Icon ? (
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#D4A017]/15 text-[#D4A017] ring-1 ring-[#D4A017]/25">
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-zaam-500/15 text-zaam-500 ring-1 ring-zaam-500/25">
                 <Icon size={18} />
               </span>
             ) : null}
@@ -75,7 +75,7 @@ export function CrmField({
 
 /** Rounded white/elevated input used in CRM modals. */
 export const crmInputClass =
-  'flex h-11 w-full rounded-xl border border-border/80 bg-background px-3.5 py-2 text-sm text-foreground shadow-sm placeholder:text-muted-foreground/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4A017]/35 focus-visible:border-[#D4A017]/50 disabled:cursor-not-allowed disabled:opacity-50 transition';
+  'flex h-11 w-full rounded-xl border border-border/80 bg-background px-3.5 py-2 text-sm text-foreground shadow-sm placeholder:text-muted-foreground/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zaam-500/35 focus-visible:border-zaam-500/50 disabled:cursor-not-allowed disabled:opacity-50 transition';
 
 export const crmTextareaClass = `${crmInputClass} min-h-[100px] h-auto py-3 resize-none`;
 
@@ -102,7 +102,7 @@ export function CrmModalActions({
       <button
         type="submit"
         disabled={submitting}
-        className="btn flex-1 h-11 gap-2 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white shadow-lg shadow-[#D4A017]/25 border-none"
+        className="btn flex-1 h-11 gap-2 rounded-xl bg-zaam-500 hover:bg-zaam-600 text-white shadow-lg shadow-zaam-500/25 border-none"
       >
         <span>{submitting ? 'Saving…' : submitLabel}</span>
         {!submitting && submitIcon ? submitIcon : null}

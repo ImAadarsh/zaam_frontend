@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { 
   listTaxCodes, createTaxCode, updateTaxCode, deleteTaxCode,
@@ -16,6 +15,7 @@ import { useApiAccess } from '@/hooks/use-api-access';
 import { ColumnDef } from '@tanstack/react-table';
 import { MoreHorizontal, Pencil, Trash2, Plus, X, Receipt } from 'lucide-react';
 
+import { SearchableSelect } from '@/components/searchable-select';
 type TaxCode = {
   id: string;
   code: string;
@@ -263,8 +263,7 @@ export default function TaxCodesPage() {
   if (!hydrated || loading) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Catalog · Tax Codes" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -279,8 +278,7 @@ export default function TaxCodesPage() {
   if (!hasAccess) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Catalog · Tax Codes" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -297,8 +295,7 @@ export default function TaxCodesPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Catalog · Tax Codes" />
         <main className="flex-1 overflow-auto p-4 md:p-6">
           <div className="max-w-7xl mx-auto">
@@ -313,7 +310,7 @@ export default function TaxCodesPage() {
               {canCreate && (
               <button
                 onClick={() => setShowCreate(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-[#D4A017] text-white rounded hover:bg-[#B89015]"
+                className="flex items-center gap-2 px-4 py-2 bg-zaam-500 text-white rounded hover:bg-zaam-600"
               >
                 <Plus className="h-4 w-4" />
                 Add Tax Code
@@ -418,17 +415,7 @@ export default function TaxCodesPage() {
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <label className="block text-sm font-medium mb-1.5">Organization *</label>
-                        <select
-                          value={form.organizationId}
-                          onChange={e => setForm(prev => ({ ...prev, organizationId: e.target.value }))}
-                          className="input"
-                          required
-                        >
-                          <option value="">Select...</option>
-                          {organizations.map(org => (
-                            <option key={org.id} value={org.id}>{org.name}</option>
-                          ))}
-                        </select>
+                        <SearchableSelect value={(form.organizationId) == null ? '' : String(form.organizationId)} onChange={(v: string) => setForm(prev => ({ ...prev, organizationId: v }))} options={organizations.map((org) => ({ value: String(org.id), label: `${org.name}` }))} emptyLabel={"Select..."} required />
                       </div>
                       <div>
                         <label className="block text-sm font-medium mb-1.5">Code *</label>
@@ -629,7 +616,7 @@ export default function TaxCodesPage() {
                       </button>
                       <button
                         type="submit"
-                        className="px-4 py-2 bg-[#D4A017] text-white rounded hover:bg-[#B89015]"
+                        className="px-4 py-2 bg-zaam-500 text-white rounded hover:bg-zaam-600"
                       >
                         Update
                       </button>

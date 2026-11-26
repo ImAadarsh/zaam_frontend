@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { useSession } from '@/hooks/use-session';
 import { useRoleCheck } from '@/hooks/use-role-check';
@@ -21,6 +20,7 @@ import { HrModal, HrField, HrModalActions, hrInputClass, hrTextareaClass } from 
 import { toast } from 'sonner';
 import { Plus, Share2, Target } from 'lucide-react';
 
+import { SearchableSelect } from '@/components/searchable-select';
 export default function HrPerformancePage() {
   const router = useRouter();
   const { session, hydrated } = useSession();
@@ -132,8 +132,7 @@ export default function HrPerformancePage() {
 
   return (
     <div className="flex min-h-screen bg-background">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="Performance & KPI cycles" />
         <main className="p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -144,7 +143,7 @@ export default function HrPerformancePage() {
                   type="button"
                   onClick={() => setTab(t)}
                   className={`h-9 px-3 rounded-xl text-sm ${
-                    tab === t ? 'bg-[#D4A017] text-white' : 'bg-muted'
+                    tab === t ? 'bg-zaam-500 text-white' : 'bg-muted'
                   }`}
                 >
                   {t === 'reviews' ? 'Reviews' : t === 'cycles' ? 'Cycles' : 'KPI share'}
@@ -155,7 +154,7 @@ export default function HrPerformancePage() {
               <button type="button" onClick={() => setOpenCycle(true)} className="h-9 px-3 rounded-xl border text-sm inline-flex items-center gap-1">
                 <Plus size={14} /> Cycle
               </button>
-              <button type="button" onClick={() => setOpenReview(true)} className="h-9 px-3 rounded-xl bg-[#D4A017] text-white text-sm inline-flex items-center gap-1">
+              <button type="button" onClick={() => setOpenReview(true)} className="h-9 px-3 rounded-xl bg-zaam-500 text-white text-sm inline-flex items-center gap-1">
                 <Plus size={14} /> Review
               </button>
             </div>
@@ -238,7 +237,7 @@ export default function HrPerformancePage() {
                       </td>
                       <td className="p-3 text-right">
                         {r.status === 'draft' && (
-                          <button type="button" onClick={() => void share(r.id)} className="inline-flex items-center gap-1 text-xs text-[#D4A017]">
+                          <button type="button" onClick={() => void share(r.id)} className="inline-flex items-center gap-1 text-xs text-zaam-500">
                             <Share2 size={12} /> Share
                           </button>
                         )}
@@ -281,20 +280,10 @@ export default function HrPerformancePage() {
       <HrModal open={openReview} onClose={() => setOpenReview(false)} title="New performance review">
         <form onSubmit={saveReview} className="space-y-3">
           <HrField label="Employee">
-            <select className={hrInputClass} required value={reviewForm.employeeId} onChange={(e) => setReviewForm({ ...reviewForm, employeeId: e.target.value })}>
-              <option value="">Select…</option>
-              {employees.map((e) => (
-                <option key={e.id} value={e.id}>{employeeName(e)}</option>
-              ))}
-            </select>
+            <SearchableSelect value={(reviewForm.employeeId) == null ? '' : String(reviewForm.employeeId)} onChange={(v: string) => setReviewForm({ ...reviewForm, employeeId: v })} options={employees.map((e) => ({ value: String(e.id), label: `${employeeName(e)}` }))} emptyLabel={"Select…"} required />
           </HrField>
           <HrField label="Cycle" hint={cycles.length === 0 ? 'No cycles yet — use the Cycles tab → New cycle first.' : undefined}>
-            <select className={hrInputClass} value={reviewForm.cycleId} onChange={(e) => setReviewForm({ ...reviewForm, cycleId: e.target.value })}>
-              <option value="">None</option>
-              {cycles.map((c) => (
-                <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
-            </select>
+            <SearchableSelect value={(reviewForm.cycleId) == null ? '' : String(reviewForm.cycleId)} onChange={(v: string) => setReviewForm({ ...reviewForm, cycleId: v })} options={cycles.map((c) => ({ value: String(c.id), label: `${c.name}` }))} emptyLabel={"None"} />
           </HrField>
           <HrField label="Internal summary">
             <textarea className={hrTextareaClass} rows={3} value={reviewForm.summary} onChange={(e) => setReviewForm({ ...reviewForm, summary: e.target.value })} />

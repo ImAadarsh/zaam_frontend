@@ -75,7 +75,7 @@ function QuantityCell({
           type="button"
           onClick={() => void save()}
           disabled={saving}
-          className="text-xs font-medium text-[#D4A017] hover:underline disabled:opacity-50"
+          className="text-xs font-medium text-zaam-500 hover:underline disabled:opacity-50"
         >
           {saving ? 'Saving…' : 'Save'}
         </button>

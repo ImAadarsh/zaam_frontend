@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { useSession } from '@/hooks/use-session';
@@ -18,6 +17,7 @@ import { toast } from 'sonner';
 import { ColumnDef } from '@tanstack/react-table';
 import { AlertTriangle, CheckCircle2, Megaphone, MessageSquare, Plus, Send } from 'lucide-react';
 
+import { SearchableSelect } from '@/components/searchable-select';
 export default function HrMessagesPage() {
   const router = useRouter();
   const { session, hydrated } = useSession();
@@ -153,7 +153,7 @@ export default function HrMessagesPage() {
       accessorFn: (r) => r.subject || r.lastBody || '—',
       header: 'Subject',
       cell: ({ row }) => (
-        <button type="button" className="text-left font-medium text-[#D4A017] hover:underline" onClick={() => void openThread(row.original)}>
+        <button type="button" className="text-left font-medium text-zaam-500 hover:underline" onClick={() => void openThread(row.original)}>
           {row.original.subject || 'Untitled thread'}
         </button>
       ),
@@ -209,24 +209,23 @@ export default function HrMessagesPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="HR · Messages" />
         <main className="p-6 md:p-8 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
-                <MessageSquare size={22} className="text-[#D4A017]" /> Staff inbox
+                <MessageSquare size={22} className="text-zaam-500" /> Staff inbox
               </h1>
               <p className="text-sm text-muted-foreground mt-0.5">Threads with employees and org-wide announcements</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => setView('threads')} className={`h-10 px-4 rounded-xl text-sm font-medium ${view === 'threads' ? 'bg-[#D4A017]/15 ring-1 ring-[#D4A017]/30' : 'bg-muted'}`}>Threads</button>
-              <button type="button" onClick={() => setView('announcements')} className={`h-10 px-4 rounded-xl text-sm font-medium ${view === 'announcements' ? 'bg-[#D4A017]/15 ring-1 ring-[#D4A017]/30' : 'bg-muted'}`}>Announcements</button>
+              <button type="button" onClick={() => setView('threads')} className={`h-10 px-4 rounded-xl text-sm font-medium ${view === 'threads' ? 'bg-zaam-500/15 ring-1 ring-zaam-500/30' : 'bg-muted'}`}>Threads</button>
+              <button type="button" onClick={() => setView('announcements')} className={`h-10 px-4 rounded-xl text-sm font-medium ${view === 'announcements' ? 'bg-zaam-500/15 ring-1 ring-zaam-500/30' : 'bg-muted'}`}>Announcements</button>
               <button type="button" onClick={() => setAnnounceOpen(true)} className="inline-flex items-center gap-2 h-10 px-4 rounded-xl border border-border bg-card text-sm font-medium">
                 <Megaphone size={14} /> Announce
               </button>
-              <button type="button" onClick={() => setThreadOpen(true)} className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white text-sm font-medium shadow-lg shadow-[#D4A017]/20">
+              <button type="button" onClick={() => setThreadOpen(true)} className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-zaam-500 hover:bg-zaam-600 text-white text-sm font-medium shadow-lg shadow-zaam-500/20">
                 <Plus size={14} /> New thread
               </button>
             </div>
@@ -269,7 +268,7 @@ export default function HrMessagesPage() {
                     </div>
                     <form onSubmit={onReply} className="mt-3 flex gap-2">
                       <input className={hrInputClass} value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Write a reply…" />
-                      <button type="submit" disabled={saving || !reply.trim()} className="inline-flex items-center gap-1.5 h-10 px-3 rounded-xl bg-[#D4A017] text-white text-sm font-medium disabled:opacity-50">
+                      <button type="submit" disabled={saving || !reply.trim()} className="inline-flex items-center gap-1.5 h-10 px-3 rounded-xl bg-zaam-500 text-white text-sm font-medium disabled:opacity-50">
                         <Send size={14} /> Send
                       </button>
                     </form>
@@ -286,10 +285,7 @@ export default function HrMessagesPage() {
       <HrModal open={threadOpen} onClose={() => setThreadOpen(false)} title="New message thread" icon={MessageSquare}>
         <form onSubmit={onCreateThread} className="space-y-4">
           <HrField label="Employee (optional)">
-            <select className={hrInputClass} value={threadForm.employeeId} onChange={(e) => setThreadForm({ ...threadForm, employeeId: e.target.value })}>
-              <option value="">Org / general</option>
-              {employees.map((e) => <option key={e.id} value={e.id}>{employeeName(e)}</option>)}
-            </select>
+            <SearchableSelect value={(threadForm.employeeId) == null ? '' : String(threadForm.employeeId)} onChange={(v: string) => setThreadForm({ ...threadForm, employeeId: v })} options={employees.map((e) => ({ value: String(e.id), label: `${employeeName(e)}` }))} emptyLabel={"Org / general"} />
           </HrField>
           <HrField label="Subject">
             <input className={hrInputClass} required value={threadForm.subject} onChange={(e) => setThreadForm({ ...threadForm, subject: e.target.value })} />

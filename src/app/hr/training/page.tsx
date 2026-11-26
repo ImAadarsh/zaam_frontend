@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { useSession } from '@/hooks/use-session';
 import { useRoleCheck } from '@/hooks/use-role-check';
@@ -20,6 +19,7 @@ import { HrModal, HrField, HrModalActions, hrInputClass } from '@/components/hr/
 import { toast } from 'sonner';
 import { BookOpen, GraduationCap, Plus, RefreshCw, Sparkles } from 'lucide-react';
 
+import { SearchableSelect } from '@/components/searchable-select';
 export default function HrTrainingPage() {
   const router = useRouter();
   const { session, hydrated } = useSession();
@@ -166,8 +166,7 @@ export default function HrTrainingPage() {
 
   return (
     <div className="flex min-h-screen bg-background">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="Training & certificates" />
         <main className="p-6 space-y-4">
           <p className="text-sm text-muted-foreground max-w-3xl">
@@ -184,7 +183,7 @@ export default function HrTrainingPage() {
                   type="button"
                   onClick={() => setTab(t)}
                   className={`h-9 px-3 rounded-xl text-sm ${
-                    tab === t ? 'bg-[#D4A017] text-white' : 'bg-muted text-foreground'
+                    tab === t ? 'bg-zaam-500 text-white' : 'bg-muted text-foreground'
                   }`}
                 >
                   {t === 'records' ? 'Records' : t === 'courses' ? `Courses (${courses.length})` : 'Expiry queue'}
@@ -204,7 +203,7 @@ export default function HrTrainingPage() {
                   type="button"
                   disabled={seeding}
                   onClick={() => void seedDefaults()}
-                  className="inline-flex items-center gap-2 h-9 px-3 rounded-xl border border-[#D4A017]/40 text-sm"
+                  className="inline-flex items-center gap-2 h-9 px-3 rounded-xl border border-zaam-500/40 text-sm"
                 >
                   <Sparkles size={16} /> {seeding ? 'Loading…' : 'Load starter courses'}
                 </button>
@@ -226,7 +225,7 @@ export default function HrTrainingPage() {
                   }
                   setOpenRecord(true);
                 }}
-                className="inline-flex items-center gap-2 h-9 px-3 rounded-xl bg-[#D4A017] text-white text-sm"
+                className="inline-flex items-center gap-2 h-9 px-3 rounded-xl bg-zaam-500 text-white text-sm"
               >
                 <Plus size={16} /> Record
               </button>
@@ -271,7 +270,7 @@ export default function HrTrainingPage() {
                             type="button"
                             disabled={seeding}
                             onClick={() => void seedDefaults()}
-                            className="inline-flex items-center gap-2 h-9 px-3 rounded-xl bg-[#D4A017] text-white text-sm"
+                            className="inline-flex items-center gap-2 h-9 px-3 rounded-xl bg-zaam-500 text-white text-sm"
                           >
                             <Sparkles size={16} /> {seeding ? 'Loading…' : 'Load starter courses'}
                           </button>
@@ -323,7 +322,7 @@ export default function HrTrainingPage() {
                             <button
                               type="button"
                               onClick={() => setTab('courses')}
-                              className="inline-flex items-center gap-2 h-9 px-3 rounded-xl bg-[#D4A017] text-white text-sm"
+                              className="inline-flex items-center gap-2 h-9 px-3 rounded-xl bg-zaam-500 text-white text-sm"
                             >
                               Go to Courses
                             </button>
@@ -394,19 +393,7 @@ export default function HrTrainingPage() {
       <HrModal open={openRecord} onClose={() => setOpenRecord(false)} title="Assign / complete training">
         <form onSubmit={saveRecord} className="space-y-3">
           <HrField label="Employee">
-            <select
-              className={hrInputClass}
-              required
-              value={recordForm.employeeId}
-              onChange={(e) => setRecordForm({ ...recordForm, employeeId: e.target.value })}
-            >
-              <option value="">Select…</option>
-              {employees.map((e) => (
-                <option key={e.id} value={e.id}>
-                  {employeeName(e)}
-                </option>
-              ))}
-            </select>
+            <SearchableSelect value={(recordForm.employeeId) == null ? '' : String(recordForm.employeeId)} onChange={(v: string) => setRecordForm({ ...recordForm, employeeId: v })} options={employees.map((e) => ({ value: String(e.id), label: `${employeeName(e)}` }))} emptyLabel={"Select…"} required />
           </HrField>
           <HrField label="Course">
             {courses.length === 0 ? (
@@ -417,7 +404,7 @@ export default function HrTrainingPage() {
                     type="button"
                     disabled={seeding}
                     onClick={() => void seedDefaults()}
-                    className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-[#D4A017] text-white text-xs"
+                    className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-zaam-500 text-white text-xs"
                   >
                     <Sparkles size={14} /> Load starters
                   </button>
@@ -434,20 +421,7 @@ export default function HrTrainingPage() {
                 </div>
               </div>
             ) : (
-              <select
-                className={hrInputClass}
-                required
-                value={recordForm.courseId}
-                onChange={(e) => setRecordForm({ ...recordForm, courseId: e.target.value })}
-              >
-                <option value="">Select…</option>
-                {courses.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.title}
-                    {c.code ? ` (${c.code})` : ''}
-                  </option>
-                ))}
-              </select>
+              <SearchableSelect value={(recordForm.courseId) == null ? '' : String(recordForm.courseId)} onChange={(v: string) => setRecordForm({ ...recordForm, courseId: v })} options={courses.map((c) => ({ value: String(c.id), label: `${c.title}${c.code ? ` (${c.code})` : ''}` }))} emptyLabel={"Select…"} required />
             )}
           </HrField>
           <HrField label="Completed at">

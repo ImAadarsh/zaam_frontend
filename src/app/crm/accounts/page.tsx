@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { FilterBar, type FilterField } from '@/components/filter-bar';
@@ -102,7 +101,7 @@ export default function CrmAccountsPage() {
       header: 'Account',
       accessorFn: (r) => displayName(r),
       cell: (info) => (
-        <Link href={`/crm/accounts/${info.row.original.id}`} className="font-semibold text-[#D4A017] hover:underline">
+        <Link href={`/crm/accounts/${info.row.original.id}`} className="font-semibold text-zaam-500 hover:underline">
           {info.getValue() as string}
         </Link>
       ),
@@ -144,7 +143,7 @@ export default function CrmAccountsPage() {
             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border border-border bg-muted/40">
               {r.openTicketsCount ?? 0} tix
             </span>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border border-[#D4A017]/25 bg-[#D4A017]/10 text-[#D4A017]">
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border border-zaam-500/25 bg-zaam-500/10 text-zaam-500">
               {r.openDealsCount ?? 0} deals
             </span>
           </div>
@@ -164,8 +163,7 @@ export default function CrmAccountsPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header
           title="CRM Accounts"
           actions={[
@@ -186,7 +184,7 @@ export default function CrmAccountsPage() {
 
           <p className="text-sm text-muted-foreground">
             Accounts mirror ERP customers. Prefer{' '}
-            <button type="button" onClick={() => router.push('/orders/customers')} className="text-[#D4A017] hover:underline font-medium">
+            <button type="button" onClick={() => router.push('/orders/customers')} className="text-zaam-500 hover:underline font-medium">
               Open in Orders
             </button>{' '}
             for full customer management, or create a lightweight account here.
@@ -213,7 +211,7 @@ export default function CrmAccountsPage() {
                 <button
                   type="button"
                   onClick={() => setShowCreate(true)}
-                  className="inline-flex items-center gap-2 h-10 px-4 rounded-xl text-sm font-medium bg-[#D4A017] hover:bg-[#c49415] text-white shadow-sm"
+                  className="inline-flex items-center gap-2 h-10 px-4 rounded-xl text-sm font-medium bg-zaam-500 hover:bg-zaam-600 text-white shadow-sm"
                 >
                   <Plus size={16} /> New Account
                 </button>

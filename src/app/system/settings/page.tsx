@@ -19,7 +19,6 @@ import {
   ShieldCheck,
   Users
 } from 'lucide-react';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { FileUploadField } from '@/components/file-upload-field';
 import { CrmField, CrmModal, CrmModalActions, crmInputClass } from '@/components/crm/crm-modal';
@@ -27,6 +26,7 @@ import { useSession } from '@/hooks/use-session';
 import { useRoleCheck } from '@/hooks/use-role-check';
 import { getOrganization, listBusinessUnits, listOrganizations, updateBusinessUnit, updateOrganization } from '@/lib/api';
 
+import { SearchableSelect } from '@/components/searchable-select';
 type OrgForm = {
   name: string;
   legalName: string;
@@ -260,8 +260,7 @@ export default function SystemSettingsPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="Settings" />
         <main className="p-6 md:p-8 space-y-6 max-w-6xl">
           {!hydrated ? null : !hasAccess ? (
@@ -274,13 +273,7 @@ export default function SystemSettingsPage() {
                   <p className="text-sm text-muted-foreground">Organisation profile, invoice branding and links to every configuration area.</p>
                 </div>
                 {isSuperAdmin && orgs.length > 1 && (
-                  <select value={orgId} onChange={(e) => setOrgId(e.target.value)} className="h-10 rounded-md border px-3 bg-background text-sm">
-                    {orgs.map((o) => (
-                      <option key={o.id} value={o.id}>
-                        {o.name}
-                      </option>
-                    ))}
-                  </select>
+                  <SearchableSelect value={(orgId) == null ? '' : String(orgId)} onChange={(v: string) => setOrgId(v)} options={orgs.map((o) => ({ value: String(o.id), label: `${o.name}` }))} />
                 )}
               </div>
 
@@ -299,7 +292,7 @@ export default function SystemSettingsPage() {
                       <button
                         type="submit"
                         disabled={saving || !dirty}
-                        className="btn h-10 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white border-none disabled:opacity-50"
+                        className="btn h-10 rounded-xl bg-zaam-500 hover:bg-zaam-600 text-white border-none disabled:opacity-50"
                       >
                         {saving ? 'Saving…' : 'Save profile'}
                       </button>
@@ -327,7 +320,7 @@ export default function SystemSettingsPage() {
 
                   <div className="lg:col-span-2 glass-panel rounded-2xl border border-border/50 p-6 space-y-4">
                     <div className="flex items-center gap-2">
-                      <FileText size={16} className="text-[#D4A017]" />
+                      <FileText size={16} className="text-zaam-500" />
                       <h2 className="font-semibold">Invoice letterhead</h2>
                     </div>
                     <p className="text-xs text-muted-foreground">
@@ -371,9 +364,9 @@ export default function SystemSettingsPage() {
                     <Link
                       key={l.href}
                       href={l.href}
-                      className="group flex items-start gap-3 rounded-2xl border border-border/60 bg-card p-4 hover:border-[#D4A017]/50 transition"
+                      className="group flex items-start gap-3 rounded-2xl border border-border/60 bg-card p-4 hover:border-zaam-500/50 transition"
                     >
-                      <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#D4A017]/15 text-[#D4A017]">{l.icon}</span>
+                      <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-zaam-500/15 text-zaam-500">{l.icon}</span>
                       <span className="flex-1 min-w-0">
                         <span className="block font-medium text-sm">{l.label}</span>
                         <span className="block text-xs text-muted-foreground">{l.description}</span>

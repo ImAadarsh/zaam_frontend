@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { useSession } from '@/hooks/use-session';
 import {
@@ -27,6 +26,7 @@ import {
 import { PmModal, PmField, PmModalActions, pmInputClass, pmTextareaClass } from '@/components/pm/pm-modal';
 import { displayName } from '@/lib/crm-utils';
 
+import { SearchableSelect } from '@/components/searchable-select';
 type Tab =
   | 'overview'
   | 'plan'
@@ -275,8 +275,7 @@ export default function ProjectDetailPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title={loading ? 'Project…' : title} />
         <main className="p-6 md:p-8 space-y-6">
           <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -335,7 +334,7 @@ export default function ProjectDetailPage() {
                       type="button"
                       disabled={actionBusy}
                       onClick={() => void handleComplete()}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium bg-[#D4A017] text-white hover:bg-[#c49415] disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium bg-zaam-500 text-white hover:bg-zaam-600 disabled:opacity-50"
                     >
                       <CheckCircle size={14} /> Complete job
                     </button>
@@ -353,7 +352,7 @@ export default function ProjectDetailPage() {
                 onClick={() => setTab(t.id)}
                 className={`px-3.5 py-2 text-sm font-medium rounded-t-lg transition ${
                   tab === t.id
-                    ? 'text-[#D4A017] border-b-2 border-[#D4A017] bg-[#D4A017]/5'
+                    ? 'text-zaam-500 border-b-2 border-zaam-500 bg-zaam-500/5'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -385,7 +384,7 @@ export default function ProjectDetailPage() {
                   <section className="md:col-span-2 glass-panel rounded-2xl border border-border/50 p-5 space-y-3">
                     <div className="flex items-center justify-between">
                       <h3 className="font-semibold flex items-center gap-2"><Package size={16} /> Deliverables</h3>
-                      <button type="button" onClick={() => { setForm({ status: 'pending' }); setModal('deliverable'); }} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm font-medium bg-[#D4A017] text-white hover:bg-[#c49415]">
+                      <button type="button" onClick={() => { setForm({ status: 'pending' }); setModal('deliverable'); }} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm font-medium bg-zaam-500 text-white hover:bg-zaam-600">
                         <Plus size={14} /> Add Deliverable
                       </button>
                     </div>
@@ -395,7 +394,7 @@ export default function ProjectDetailPage() {
                         <button
                           type="button"
                           onClick={() => { setForm({ status: 'pending' }); setModal('deliverable'); }}
-                          className="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#D4A017] text-white text-sm font-medium hover:bg-[#c49415]"
+                          className="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zaam-500 text-white text-sm font-medium hover:bg-zaam-600"
                         >
                           <Plus size={16} /> Add Deliverable
                         </button>
@@ -442,7 +441,7 @@ export default function ProjectDetailPage() {
                 <div className="space-y-4">
                   <div className="flex justify-between items-center">
                     <h3 className="font-semibold">Work stages</h3>
-                    <button type="button" onClick={() => { setForm({}); setModal('stage'); }} className="text-sm text-[#D4A017] inline-flex items-center gap-1 hover:underline">
+                    <button type="button" onClick={() => { setForm({}); setModal('stage'); }} className="text-sm text-zaam-500 inline-flex items-center gap-1 hover:underline">
                       <Plus size={14} /> Stage
                     </button>
                   </div>
@@ -470,7 +469,7 @@ export default function ProjectDetailPage() {
                         .sort((a, b) => String(a.dueDate || '').localeCompare(String(b.dueDate || '')))
                         .map((m) => (
                           <div key={m.id} className="flex items-center gap-3 text-sm">
-                            <Flag size={14} className="text-[#D4A017] shrink-0" />
+                            <Flag size={14} className="text-zaam-500 shrink-0" />
                             <span className="font-medium flex-1">{m.title}</span>
                             <span className="text-xs text-muted-foreground">{formatDate(m.dueDate)}</span>
                             <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${statusBadgeClass(m.status)}`}>
@@ -630,11 +629,7 @@ export default function ProjectDetailPage() {
       <PmModal open={editOpen} onClose={() => setEditOpen(false)} title="Edit project overview" icon={FolderKanban} wide>
         <form onSubmit={saveOverview} className="space-y-4">
           <PmField label="Status">
-            <select className={pmInputClass} value={editForm.status} onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}>
-              {allowedProjectStatuses(project?.status).map((s) => (
-                <option key={s.value} value={s.value}>{projectStatusOptionLabel(project?.status, s.value, s.label)}</option>
-              ))}
-            </select>
+            <SearchableSelect value={(editForm.status) == null ? '' : String(editForm.status)} onChange={(v: string) => setEditForm({ ...editForm, status: v })} options={allowedProjectStatuses(project?.status).map((s) => ({ value: String(s.value), label: `${projectStatusOptionLabel(project?.status, s.value, s.label)}` }))} />
             {project?.status === 'cancelled' && (
               <p className="text-[11px] text-amber-600 mt-1">Cancelled projects cannot be completed. Reopen to Draft or Active first.</p>
             )}
@@ -694,23 +689,14 @@ export default function ProjectDetailPage() {
                 </PmField>
               </div>
               <PmField label="Assignee">
-                <select className={pmInputClass} value={form.assigneeUserId || ''} onChange={(e) => setForm({ ...form, assigneeUserId: e.target.value })}>
-                  <option value="">Unassigned</option>
-                  {users.map((u) => <option key={u.id} value={u.id}>{userLabel(u)}</option>)}
-                </select>
+                <SearchableSelect value={(form.assigneeUserId || '') == null ? '' : String(form.assigneeUserId || '')} onChange={(v: string) => setForm({ ...form, assigneeUserId: v })} options={users.map((u) => ({ value: String(u.id), label: `${userLabel(u)}` }))} emptyLabel={"Unassigned"} />
               </PmField>
               <PmField label="Due date"><input type="date" className={pmInputClass} value={form.dueDate || ''} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} /></PmField>
               <PmField label="Depends on task" hint="Optional dependency">
-                <select className={pmInputClass} value={form.dependsOnTaskId || ''} onChange={(e) => setForm({ ...form, dependsOnTaskId: e.target.value })}>
-                  <option value="">None</option>
-                  {tasks.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
-                </select>
+                <SearchableSelect value={(form.dependsOnTaskId || '') == null ? '' : String(form.dependsOnTaskId || '')} onChange={(v: string) => setForm({ ...form, dependsOnTaskId: v })} options={tasks.map((t) => ({ value: String(t.id), label: `${t.title}` }))} emptyLabel={"None"} />
               </PmField>
               <PmField label="Work order">
-                <select className={pmInputClass} value={form.workOrderId || ''} onChange={(e) => setForm({ ...form, workOrderId: e.target.value })}>
-                  <option value="">None</option>
-                  {workOrders.map((w) => <option key={w.id} value={w.id}>{w.title}</option>)}
-                </select>
+                <SearchableSelect value={(form.workOrderId || '') == null ? '' : String(form.workOrderId || '')} onChange={(v: string) => setForm({ ...form, workOrderId: v })} options={workOrders.map((w) => ({ value: String(w.id), label: `${w.title}` }))} emptyLabel={"None"} />
               </PmField>
             </>
           )}
@@ -722,16 +708,10 @@ export default function ProjectDetailPage() {
                 </select>
               </PmField>
               <PmField label="Stage">
-                <select className={pmInputClass} value={form.stageId || ''} onChange={(e) => setForm({ ...form, stageId: e.target.value })}>
-                  <option value="">No stage</option>
-                  {stages.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                </select>
+                <SearchableSelect value={(form.stageId || '') == null ? '' : String(form.stageId || '')} onChange={(v: string) => setForm({ ...form, stageId: v })} options={stages.map((s) => ({ value: String(s.id), label: `${s.name}` }))} emptyLabel={"No stage"} />
               </PmField>
               <PmField label="Assignee">
-                <select className={pmInputClass} value={form.assigneeUserId || ''} onChange={(e) => setForm({ ...form, assigneeUserId: e.target.value })}>
-                  <option value="">Unassigned</option>
-                  {users.map((u) => <option key={u.id} value={u.id}>{userLabel(u)}</option>)}
-                </select>
+                <SearchableSelect value={(form.assigneeUserId || '') == null ? '' : String(form.assigneeUserId || '')} onChange={(v: string) => setForm({ ...form, assigneeUserId: v })} options={users.map((u) => ({ value: String(u.id), label: `${userLabel(u)}` }))} emptyLabel={"Unassigned"} />
               </PmField>
               <div className="grid grid-cols-2 gap-3">
                 <PmField label="Scheduled start"><input type="datetime-local" className={pmInputClass} value={form.scheduledStart || ''} onChange={(e) => setForm({ ...form, scheduledStart: e.target.value })} /></PmField>
@@ -752,16 +732,10 @@ export default function ProjectDetailPage() {
           {modal === 'schedule' && (
             <>
               <PmField label="Staff">
-                <select required className={pmInputClass} value={form.userId || ''} onChange={(e) => setForm({ ...form, userId: e.target.value })}>
-                  <option value="">Select user</option>
-                  {users.map((u) => <option key={u.id} value={u.id}>{userLabel(u)}</option>)}
-                </select>
+                <SearchableSelect value={(form.userId || '') == null ? '' : String(form.userId || '')} onChange={(v: string) => setForm({ ...form, userId: v })} options={users.map((u) => ({ value: String(u.id), label: `${userLabel(u)}` }))} emptyLabel={"Select user"} required />
               </PmField>
               <PmField label="Task (optional)">
-                <select className={pmInputClass} value={form.taskId || ''} onChange={(e) => setForm({ ...form, taskId: e.target.value })}>
-                  <option value="">None</option>
-                  {tasks.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
-                </select>
+                <SearchableSelect value={(form.taskId || '') == null ? '' : String(form.taskId || '')} onChange={(v: string) => setForm({ ...form, taskId: v })} options={tasks.map((t) => ({ value: String(t.id), label: `${t.title}` }))} emptyLabel={"None"} />
               </PmField>
               <div className="grid grid-cols-2 gap-3">
                 <PmField label="Start"><input required type="datetime-local" className={pmInputClass} value={form.startAt || ''} onChange={(e) => setForm({ ...form, startAt: e.target.value })} /></PmField>
@@ -773,10 +747,7 @@ export default function ProjectDetailPage() {
           {modal === 'member' && (
             <>
               <PmField label="User">
-                <select required className={pmInputClass} value={form.userId || ''} onChange={(e) => setForm({ ...form, userId: e.target.value })}>
-                  <option value="">Select user</option>
-                  {users.map((u) => <option key={u.id} value={u.id}>{userLabel(u)}</option>)}
-                </select>
+                <SearchableSelect value={(form.userId || '') == null ? '' : String(form.userId || '')} onChange={(v: string) => setForm({ ...form, userId: v })} options={users.map((u) => ({ value: String(u.id), label: `${userLabel(u)}` }))} emptyLabel={"Select user"} required />
               </PmField>
               <PmField label="Role">
                 <select className={pmInputClass} value={form.role || 'member'} onChange={(e) => setForm({ ...form, role: e.target.value })}>
@@ -840,7 +811,7 @@ function EntityList({
           {title === 'Members' ? <Users size={16} /> : null}
           {title}
         </h3>
-        <button type="button" onClick={onAdd} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm font-medium bg-[#D4A017] text-white hover:bg-[#c49415]">
+        <button type="button" onClick={onAdd} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm font-medium bg-zaam-500 text-white hover:bg-zaam-600">
           <Plus size={14} /> {addLabel}
         </button>
       </div>
@@ -850,7 +821,7 @@ function EntityList({
           <button
             type="button"
             onClick={onAdd}
-            className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#D4A017] text-white text-sm font-medium hover:bg-[#c49415]"
+            className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zaam-500 text-white text-sm font-medium hover:bg-zaam-600"
           >
             <Plus size={16} /> {addLabel}
           </button>

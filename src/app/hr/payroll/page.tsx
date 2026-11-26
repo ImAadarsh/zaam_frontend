@@ -1,7 +1,6 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { useSession } from '@/hooks/use-session';
@@ -18,6 +17,7 @@ import { toast } from 'sonner';
 import { ColumnDef } from '@tanstack/react-table';
 import { DollarSign, FileText, Plus } from 'lucide-react';
 
+import { SearchableSelect } from '@/components/searchable-select';
 export default function PayrollPage() {
   const router = useRouter();
   const { session, hydrated } = useSession();
@@ -219,7 +219,7 @@ export default function PayrollPage() {
       header: '',
       cell: ({ row }) => (
         <div className="flex items-center gap-2">
-          <button type="button" className="text-xs text-[#D4A017] hover:underline" onClick={() => setSelectedRun(row.original.id)}>
+          <button type="button" className="text-xs text-zaam-500 hover:underline" onClick={() => setSelectedRun(row.original.id)}>
             Lines / recon
           </button>
           {canCalculate && ['draft', 'calculated'].includes(String(row.original.status || 'draft')) && (
@@ -239,8 +239,7 @@ export default function PayrollPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="HR · Payroll" />
         <main className="p-6 md:p-8 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -250,24 +249,24 @@ export default function PayrollPage() {
                   key={t}
                   type="button"
                   onClick={() => setTab(t)}
-                  className={`h-10 px-4 rounded-xl text-sm font-medium capitalize ${tab === t ? 'bg-[#D4A017]/15 ring-1 ring-[#D4A017]/30' : 'bg-muted'}`}
+                  className={`h-10 px-4 rounded-xl text-sm font-medium capitalize ${tab === t ? 'bg-zaam-500/15 ring-1 ring-zaam-500/30' : 'bg-muted'}`}
                 >
                   {t === 'tax' ? 'P45 / P60' : t}
                 </button>
               ))}
             </div>
             {tab === 'runs' && canCreateRun && (
-              <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white text-sm font-medium shadow-lg shadow-[#D4A017]/20">
+              <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-zaam-500 hover:bg-zaam-600 text-white text-sm font-medium shadow-lg shadow-zaam-500/20">
                 <Plus size={14} /> Create payroll run
               </button>
             )}
             {tab === 'tax' && canCreateTaxDoc && (
-              <button type="button" onClick={() => setTaxOpen(true)} className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white text-sm font-medium shadow-lg shadow-[#D4A017]/20">
+              <button type="button" onClick={() => setTaxOpen(true)} className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-zaam-500 hover:bg-zaam-600 text-white text-sm font-medium shadow-lg shadow-zaam-500/20">
                 <Plus size={14} /> Add P45/P60
               </button>
             )}
             {tab === 'payslips' && canCreateRun && (
-              <button type="button" onClick={() => { setTab('runs'); setOpen(true); }} className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white text-sm font-medium shadow-lg shadow-[#D4A017]/20">
+              <button type="button" onClick={() => { setTab('runs'); setOpen(true); }} className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-zaam-500 hover:bg-zaam-600 text-white text-sm font-medium shadow-lg shadow-zaam-500/20">
                 <Plus size={14} /> Create payroll run
               </button>
             )}
@@ -280,10 +279,10 @@ export default function PayrollPage() {
               real provider returns FPS/EPS success.
             </p>
             <div className="flex gap-3 shrink-0">
-              <a href="/hr/payroll-runs" className="font-medium text-[#D4A017] hover:underline">
+              <a href="/hr/payroll-runs" className="font-medium text-zaam-500 hover:underline">
                 Phase 2 workflow →
               </a>
-              <a href="/hr/payroll/settings" className="font-medium text-[#D4A017] hover:underline">
+              <a href="/hr/payroll/settings" className="font-medium text-zaam-500 hover:underline">
                 Provider settings
               </a>
             </div>
@@ -304,7 +303,7 @@ export default function PayrollPage() {
                         <button
                           type="button"
                           disabled={saving}
-                          className="text-xs font-medium text-[#D4A017] hover:underline disabled:opacity-50"
+                          className="text-xs font-medium text-zaam-500 hover:underline disabled:opacity-50"
                           onClick={() => void onCalculate(selectedRun)}
                         >
                           Run illustrative calculate
@@ -357,7 +356,7 @@ export default function PayrollPage() {
                               <td className="px-5 py-3.5 text-rose-600 font-mono">-{formatMoney(l.taxDeduction)}</td>
                               <td className="px-5 py-3.5 text-rose-600 font-mono">-{formatMoney(l.nationalInsurance)}</td>
                               <td className="px-5 py-3.5 text-rose-600 font-mono">-{formatMoney(l.pensionDeduction)}</td>
-                              <td className="px-5 py-3.5 font-bold text-[#D4A017]">{formatMoney(l.netPay ?? (Number(l.grossPay) - Number(l.taxDeduction || 0) - Number(l.nationalInsurance || 0) - Number(l.pensionDeduction || 0)))}</td>
+                              <td className="px-5 py-3.5 font-bold text-zaam-500">{formatMoney(l.netPay ?? (Number(l.grossPay) - Number(l.taxDeduction || 0) - Number(l.nationalInsurance || 0) - Number(l.pensionDeduction || 0)))}</td>
                               <td className="px-5 py-3.5 text-xs text-muted-foreground">
                                 NI: {formatMoney(l.employerNi)} · Pen: {formatMoney(l.employerPension)}
                               </td>
@@ -385,9 +384,9 @@ export default function PayrollPage() {
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="font-bold text-base text-[#D4A017]">{formatMoney(p.netPay ?? p.net)}</div>
+                    <div className="font-bold text-base text-zaam-500">{formatMoney(p.netPay ?? p.net)}</div>
                     {(p.documentUrl || p.payslipUrl) && (
-                      <a href={p.documentUrl || p.payslipUrl} target="_blank" rel="noreferrer" className="text-xs text-[#D4A017] font-semibold hover:underline inline-flex items-center gap-1 mt-0.5">
+                      <a href={p.documentUrl || p.payslipUrl} target="_blank" rel="noreferrer" className="text-xs text-zaam-500 font-semibold hover:underline inline-flex items-center gap-1 mt-0.5">
                         Download / View Payslip →
                       </a>
                     )}
@@ -406,7 +405,7 @@ export default function PayrollPage() {
                     <div className="font-medium uppercase">{d.docType || d.documentType} · {d.taxYear || '—'}</div>
                     <div className="text-xs text-muted-foreground">{employeeName(d.employee)} · {d.documentName}</div>
                   </div>
-                  {d.documentUrl && <a href={d.documentUrl} className="text-[#D4A017] text-xs hover:underline" target="_blank" rel="noreferrer">Open</a>}
+                  {d.documentUrl && <a href={d.documentUrl} className="text-zaam-500 text-xs hover:underline" target="_blank" rel="noreferrer">Open</a>}
                 </div>
               ))}
             </div>
@@ -419,10 +418,7 @@ export default function PayrollPage() {
           <HrField label="Payroll number"><input className={hrInputClass} required value={form.payrollNumber} onChange={(e) => setForm({ ...form, payrollNumber: e.target.value })} placeholder="PR-2026-03" /></HrField>
           {bus.length > 0 && (
             <HrField label="Business unit">
-              <select className={hrInputClass} value={form.businessUnitId} onChange={(e) => setForm({ ...form, businessUnitId: e.target.value })}>
-                <option value="">All</option>
-                {bus.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-              </select>
+              <SearchableSelect value={(form.businessUnitId) == null ? '' : String(form.businessUnitId)} onChange={(v: string) => setForm({ ...form, businessUnitId: v })} options={bus.map((b) => ({ value: String(b.id), label: `${b.name}` }))} emptyLabel={"All"} />
             </HrField>
           )}
           <div className="grid grid-cols-2 gap-3">
@@ -437,10 +433,7 @@ export default function PayrollPage() {
       <HrModal open={taxOpen} onClose={() => setTaxOpen(false)} title="Add P45 / P60" icon={FileText}>
         <form onSubmit={onTax} className="space-y-4">
           <HrField label="Employee">
-            <select className={hrInputClass} required value={taxForm.employeeId} onChange={(e) => setTaxForm({ ...taxForm, employeeId: e.target.value })}>
-              <option value="">Select…</option>
-              {employees.map((e) => <option key={e.id} value={e.id}>{employeeName(e)}</option>)}
-            </select>
+            <SearchableSelect value={(taxForm.employeeId) == null ? '' : String(taxForm.employeeId)} onChange={(v: string) => setTaxForm({ ...taxForm, employeeId: v })} options={employees.map((e) => ({ value: String(e.id), label: `${employeeName(e)}` }))} emptyLabel={"Select…"} required />
           </HrField>
           <HrField label="Type">
             <select className={hrInputClass} value={taxForm.documentType} onChange={(e) => setTaxForm({ ...taxForm, documentType: e.target.value })}>

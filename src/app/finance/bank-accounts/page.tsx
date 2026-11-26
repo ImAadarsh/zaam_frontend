@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { listBankAccounts, createBankAccount, updateBankAccount, deleteBankAccount, listOrganizations, listBusinessUnits, listLedgerAccounts } from '@/lib/api';
 import { toast } from 'sonner';
@@ -11,6 +10,7 @@ import { useRoleCheck } from '@/hooks/use-role-check';
 import { ColumnDef } from '@tanstack/react-table';
 import { Pencil, Trash2, Plus, X } from 'lucide-react';
 
+import { SearchableSelect } from '@/components/searchable-select';
 const COMMON_CURRENCIES = ['GBP', 'EUR', 'USD'];
 const ISO_CURRENCIES: string[] = (() => {
   const all = (Intl as any).supportedValuesOf?.('currency') as string[] | undefined;
@@ -268,8 +268,7 @@ export default function BankAccountsPage() {
   if (!hydrated || loading) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Finance · Bank Accounts" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -284,8 +283,7 @@ export default function BankAccountsPage() {
   if (!hasAccess) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Finance · Bank Accounts" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -302,8 +300,7 @@ export default function BankAccountsPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Finance · Bank Accounts" />
         <main className="flex-1 overflow-auto p-4 md:p-6">
           <div className="space-y-6">
@@ -404,16 +401,7 @@ export default function BankAccountsPage() {
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <label className="block text-sm font-medium mb-1">Currency *</label>
-                        <select
-                          value={form.currency}
-                          onChange={(e) => setForm({ ...form, currency: e.target.value })}
-                          className="w-full px-3 py-2 border border-border rounded-lg bg-background"
-                          required
-                        >
-                          {currencyOptions(form.currency).map((c) => (
-                            <option key={c} value={c}>{c}</option>
-                          ))}
-                        </select>
+                        <SearchableSelect value={(form.currency) == null ? '' : String(form.currency)} onChange={(v: string) => setForm({ ...form, currency: v })} options={currencyOptions(form.currency).map((c) => ({ value: String(c), label: `${c}` }))} className="w-full" required />
                       </div>
                       <div>
                         <label className="block text-sm font-medium mb-1">Current Balance</label>
@@ -428,16 +416,7 @@ export default function BankAccountsPage() {
                     </div>
                     <div>
                       <label className="block text-sm font-medium mb-1">Ledger Account</label>
-                      <select
-                        value={form.ledgerAccountId}
-                        onChange={(e) => setForm({ ...form, ledgerAccountId: e.target.value })}
-                        className="w-full px-3 py-2 border border-border rounded-lg bg-background"
-                      >
-                        <option value="">None</option>
-                        {ledgerAccounts.map(la => (
-                          <option key={la.id} value={la.id}>{la.accountCode} - {la.accountName}</option>
-                        ))}
-                      </select>
+                      <SearchableSelect value={(form.ledgerAccountId) == null ? '' : String(form.ledgerAccountId)} onChange={(v: string) => setForm({ ...form, ledgerAccountId: v })} options={ledgerAccounts.map((la) => ({ value: String(la.id), label: `${la.accountCode}- ${la.accountName}` }))} emptyLabel={"None"} className="w-full" />
                     </div>
                     <div className="flex items-center gap-2">
                       <input
@@ -549,16 +528,7 @@ export default function BankAccountsPage() {
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <label className="block text-sm font-medium mb-1">Currency *</label>
-                        <select
-                          value={editForm.currency}
-                          onChange={(e) => setEditForm({ ...editForm, currency: e.target.value })}
-                          className="w-full px-3 py-2 border border-border rounded-lg bg-background"
-                          required
-                        >
-                          {currencyOptions(editForm.currency).map((c) => (
-                            <option key={c} value={c}>{c}</option>
-                          ))}
-                        </select>
+                        <SearchableSelect value={(editForm.currency) == null ? '' : String(editForm.currency)} onChange={(v: string) => setEditForm({ ...editForm, currency: v })} options={currencyOptions(editForm.currency).map((c) => ({ value: String(c), label: `${c}` }))} className="w-full" required />
                       </div>
                       <div>
                         <label className="block text-sm font-medium mb-1">Current Balance</label>
@@ -573,16 +543,7 @@ export default function BankAccountsPage() {
                     </div>
                     <div>
                       <label className="block text-sm font-medium mb-1">Ledger Account</label>
-                      <select
-                        value={editForm.ledgerAccountId}
-                        onChange={(e) => setEditForm({ ...editForm, ledgerAccountId: e.target.value })}
-                        className="w-full px-3 py-2 border border-border rounded-lg bg-background"
-                      >
-                        <option value="">None</option>
-                        {ledgerAccounts.map(la => (
-                          <option key={la.id} value={la.id}>{la.accountCode} - {la.accountName}</option>
-                        ))}
-                      </select>
+                      <SearchableSelect value={(editForm.ledgerAccountId) == null ? '' : String(editForm.ledgerAccountId)} onChange={(v: string) => setEditForm({ ...editForm, ledgerAccountId: v })} options={ledgerAccounts.map((la) => ({ value: String(la.id), label: `${la.accountCode}- ${la.accountName}` }))} emptyLabel={"None"} className="w-full" />
                     </div>
                     <div className="flex items-center gap-2">
                       <input

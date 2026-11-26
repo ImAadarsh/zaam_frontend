@@ -2,7 +2,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { useSession } from '@/hooks/use-session';
@@ -20,6 +19,7 @@ import { toast } from 'sonner';
 import { ColumnDef } from '@tanstack/react-table';
 import { Eye, Plus, ShoppingCart, Trash2, X } from 'lucide-react';
 
+import { SearchableSelect } from '@/components/searchable-select';
 type DraftLine = { variantId: string; sku: string; name: string; quantity: number; unitPrice: number; vatRate: number; stock: number };
 type OrderStatus = 'pending' | 'confirmed' | 'processing' | 'completed' | 'cancelled' | 'refunded' | 'on_hold';
 
@@ -321,8 +321,7 @@ export default function B2bOrdersPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="B2B · Orders" />
         <main className="flex-1 overflow-auto p-4 md:p-6 space-y-4">
           <div className="flex items-center justify-between gap-3">
@@ -396,43 +395,15 @@ export default function B2bOrdersPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <label className="block text-xs font-medium text-muted-foreground">
                 Retailer *
-                <select
-                  className="mt-1 w-full border border-border rounded-lg px-3 py-2 bg-background text-sm text-foreground"
-                  value={retailerId}
-                  onChange={(e) => selectRetailer(e.target.value)}
-                >
-                  <option value="">Select retailer…</option>
-                  {retailers.map((r) => (
-                    <option key={r.id} value={r.id}>{r.customer?.companyName || r.email}</option>
-                  ))}
-                </select>
+                <SearchableSelect value={(retailerId) == null ? '' : String(retailerId)} onChange={(v: string) => selectRetailer(v)} options={retailers.map((r) => ({ value: String(r.id), label: `${r.customer?.companyName || r.email}` }))} emptyLabel={"Select retailer…"} className="mt-1 w-full" />
               </label>
               <label className="block text-xs font-medium text-muted-foreground">
                 Shipping method
-                <select
-                  className="mt-1 w-full border border-border rounded-lg px-3 py-2 bg-background text-sm text-foreground"
-                  value={shippingCode}
-                  onChange={(e) => setShippingCode(e.target.value)}
-                >
-                  <option value="">No shipping charge</option>
-                  {shippingMethods.map((m) => (
-                    <option key={m.id} value={m.code}>{m.name} ({gbp(m.price)})</option>
-                  ))}
-                </select>
+                <SearchableSelect value={(shippingCode) == null ? '' : String(shippingCode)} onChange={(v: string) => setShippingCode(v)} options={shippingMethods.map((m) => ({ value: String(m.code), label: `${m.name}(${gbp(m.price)})` }))} emptyLabel={"No shipping charge"} className="mt-1 w-full" />
               </label>
               <label className="block text-xs font-medium text-muted-foreground">
                 Delivery address
-                <select
-                  className="mt-1 w-full border border-border rounded-lg px-3 py-2 bg-background text-sm text-foreground"
-                  value={addressId}
-                  onChange={(e) => setAddressId(e.target.value)}
-                  disabled={!retailerId}
-                >
-                  <option value="">{addresses.length ? 'Select address…' : 'No saved address'}</option>
-                  {addresses.map((a: any) => (
-                    <option key={a.id} value={a.id}>{[a.addressLine1, a.city, a.postalCode].filter(Boolean).join(', ')}</option>
-                  ))}
-                </select>
+                <SearchableSelect value={(addressId) == null ? '' : String(addressId)} onChange={(v: string) => setAddressId(v)} options={addresses.map((a: any) => ({ value: String(a.id), label: `${[a.addressLine1, a.city, a.postalCode].filter(Boolean).join(', ')}` }))} emptyLabel={""} className="mt-1 w-full" disabled={!retailerId} />
               </label>
             </div>
 

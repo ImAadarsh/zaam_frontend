@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { useSession } from '@/hooks/use-session';
 import {
@@ -193,8 +192,7 @@ export default function CrmAccount360Page() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header
           title={loading ? 'Account…' : title}
           actions={
@@ -222,14 +220,14 @@ export default function CrmAccount360Page() {
             <div className="glass-panel rounded-2xl border border-border/50 p-12 text-center">
               <Building2 className="mx-auto mb-3 opacity-40" size={32} />
               <p className="font-medium">Account not found</p>
-              <Link href="/crm/accounts" className="text-sm text-[#D4A017] hover:underline mt-2 inline-block">Back to accounts</Link>
+              <Link href="/crm/accounts" className="text-sm text-zaam-500 hover:underline mt-2 inline-block">Back to accounts</Link>
             </div>
           ) : (
             <>
               <div className="glass-panel rounded-2xl border border-border/50 p-6 flex flex-wrap gap-6 justify-between">
                 <div className="space-y-1">
                   <h1 className="text-2xl font-semibold tracking-tight flex items-center gap-2">
-                    <Building2 className="text-[#D4A017]" size={22} />
+                    <Building2 className="text-zaam-500" size={22} />
                     {title}
                   </h1>
                   <p className="text-sm text-muted-foreground">
@@ -237,7 +235,7 @@ export default function CrmAccount360Page() {
                   </p>
                   <p className="text-xs text-muted-foreground font-mono">
                     ERP customer #{id}{' '}
-                    <Link href="/orders/customers" className="inline-flex items-center gap-1 text-[#D4A017] hover:underline">
+                    <Link href="/orders/customers" className="inline-flex items-center gap-1 text-zaam-500 hover:underline">
                       Open in Orders <ExternalLink size={12} />
                     </Link>
                     {payload.portalRetailer && (
@@ -255,7 +253,7 @@ export default function CrmAccount360Page() {
                   <button type="button" onClick={() => setNoteOpen(true)} className="btn bg-muted gap-2 text-sm">
                     <StickyNote size={16} /> Add note
                   </button>
-                  <button type="button" onClick={() => router.push('/crm/tickets?new=true')} className="inline-flex items-center gap-2 h-9 px-3.5 rounded-xl text-sm font-medium bg-[#D4A017] hover:bg-[#c49415] text-white shadow-sm">
+                  <button type="button" onClick={() => router.push('/crm/tickets?new=true')} className="inline-flex items-center gap-2 h-9 px-3.5 rounded-xl text-sm font-medium bg-zaam-500 hover:bg-zaam-600 text-white shadow-sm">
                     <Plus size={16} /> Create Ticket
                   </button>
                 </div>
@@ -268,7 +266,7 @@ export default function CrmAccount360Page() {
                     type="button"
                     onClick={() => setTab(t.id)}
                     className={`px-4 py-2.5 text-sm font-medium whitespace-nowrap border-b-2 transition ${
-                      tab === t.id ? 'border-[#D4A017] text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'
+                      tab === t.id ? 'border-zaam-500 text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'
                     }`}
                   >
                     {t.label}
@@ -298,7 +296,7 @@ export default function CrmAccount360Page() {
                       <div className="md:col-span-3 border-t border-border/50 pt-4">
                         <div className="flex items-center justify-between mb-3">
                           <h3 className="text-sm font-semibold flex items-center gap-2"><History size={16} /> Recent interactions</h3>
-                          <button type="button" className="text-xs text-[#D4A017] hover:underline" onClick={() => setTab('timeline')}>Full timeline</button>
+                          <button type="button" className="text-xs text-zaam-500 hover:underline" onClick={() => setTab('timeline')}>Full timeline</button>
                         </div>
                         <ul className="space-y-2">
                           {timeline.slice(0, 5).map((item) => (
@@ -324,7 +322,7 @@ export default function CrmAccount360Page() {
                         {idx < timeline.length - 1 && (
                           <span className="absolute left-[7px] top-3 bottom-0 w-px bg-border/60" />
                         )}
-                        <span className="absolute left-0 top-1.5 h-3.5 w-3.5 rounded-full border-2 border-[#D4A017] bg-background" />
+                        <span className="absolute left-0 top-1.5 h-3.5 w-3.5 rounded-full border-2 border-zaam-500 bg-background" />
                         <div className="text-[10px] uppercase font-bold tracking-wide text-muted-foreground mb-0.5">
                           {String(item.type).replace(/_/g, ' ')} · {item.at ? new Date(item.at).toLocaleString() : ''}
                         </div>
@@ -350,7 +348,7 @@ export default function CrmAccount360Page() {
                         <button
                           type="button"
                           onClick={() => openContact()}
-                          className="inline-flex items-center gap-2 h-9 px-3.5 rounded-xl text-sm font-medium bg-[#D4A017] hover:bg-[#c49415] text-white shadow-sm"
+                          className="inline-flex items-center gap-2 h-9 px-3.5 rounded-xl text-sm font-medium bg-zaam-500 hover:bg-zaam-600 text-white shadow-sm"
                         >
                           <Plus size={16} /> Add Contact
                         </button>
@@ -363,7 +361,7 @@ export default function CrmAccount360Page() {
                             <div className="font-medium">
                               {[c.firstName, c.lastName].filter(Boolean).join(' ')}
                               {c.isPrimary && (
-                                <span className="ml-2 text-[10px] uppercase font-bold text-[#D4A017]">Primary</span>
+                                <span className="ml-2 text-[10px] uppercase font-bold text-zaam-500">Primary</span>
                               )}
                             </div>
                             <div className="text-xs text-muted-foreground">
@@ -393,7 +391,7 @@ export default function CrmAccount360Page() {
 
                 {tab === 'tickets' && (
                   <EntityList empty="No open tickets." items={tickets} render={(t: any) => (
-                    <Link href={`/crm/tickets/${t.id}`} className="block hover:text-[#D4A017]">
+                    <Link href={`/crm/tickets/${t.id}`} className="block hover:text-zaam-500">
                       <div className="font-medium font-mono text-xs">{t.ticketNumber}</div>
                       <div className="text-sm">{t.subject}</div>
                     </Link>
@@ -402,7 +400,7 @@ export default function CrmAccount360Page() {
 
                 {tab === 'deals' && (
                   <EntityList empty="No deals." items={deals} render={(d: any) => (
-                    <Link href={`/crm/deals/${d.id}`} className="block hover:text-[#D4A017]">
+                    <Link href={`/crm/deals/${d.id}`} className="block hover:text-zaam-500">
                       <div className="font-medium">{d.name}</div>
                       <div className="text-xs text-muted-foreground">{formatMoney(d.amount, d.currency)} · {d.status}</div>
                     </Link>
@@ -429,7 +427,7 @@ export default function CrmAccount360Page() {
 
                 {tab === 'orders' && (
                   <EntityList empty="No recent orders." items={orders} render={(o: any) => (
-                    <Link href={`/orders/orders/${o.id}`} className="block hover:text-[#D4A017]">
+                    <Link href={`/orders/orders/${o.id}`} className="block hover:text-zaam-500">
                       <div className="font-medium font-mono text-xs">{o.orderNumber}</div>
                       <div className="text-sm">{formatMoney(o.total, o.currency)} · {o.status}</div>
                     </Link>
@@ -543,7 +541,7 @@ export default function CrmAccount360Page() {
 function OverviewStat({ icon: Icon, label, value }: { icon: any; label: string; value: number }) {
   return (
     <div className="rounded-xl border border-border/50 bg-muted/20 p-4 flex items-center gap-3">
-      <div className="p-2 rounded-lg bg-[#D4A017]/10 text-[#D4A017]"><Icon size={18} /></div>
+      <div className="p-2 rounded-lg bg-zaam-500/10 text-zaam-500"><Icon size={18} /></div>
       <div>
         <div className="text-2xl font-semibold">{value}</div>
         <div className="text-xs text-muted-foreground">{label}</div>

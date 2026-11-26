@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 
 /**
@@ -11,7 +10,6 @@ import { Header } from '@/components/header';
 export default function PromotionalPricesPage() {
   return (
     <div className="flex min-h-screen bg-background">
-      <Sidebar />
       <div className="flex-1 flex flex-col min-w-0">
         <Header title="Catalog · Promotional Prices" />
         <main className="flex-1 p-6">

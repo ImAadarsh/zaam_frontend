@@ -33,7 +33,6 @@ import {
   TrendingUp,
   Zap
 } from 'lucide-react';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { DateRangeFilter, rangeForPreset, type DateRange } from '@/components/date-range-filter';
@@ -55,8 +54,8 @@ import {
   type SalesTimeseriesPoint
 } from '@/lib/api';
 
-const GOLD = '#D4A017';
-const GOLD_SOFT = '#E5B84A';
+const GOLD = '#3D5CF5';
+const GOLD_SOFT = '#7489F8';
 const TEAL = '#0d9488';
 const SLATE = '#64748b';
 const COLORS = [GOLD, TEAL, '#3b82f6', '#8b5cf6', '#f97316', GOLD_SOFT, SLATE, '#ef4444'];
@@ -146,7 +145,7 @@ function KpiCard({
   loading?: boolean;
 }) {
   return (
-    <div className="rounded-2xl border border-border/60 bg-card/60 p-4 md:p-5 space-y-2">
+    <div className="rounded-2xl border border-border/60 bg-card p-4 md:p-5 space-y-2">
       <div className="flex items-center justify-between gap-2">
         <div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{label}</div>
         <div className="p-2 rounded-lg bg-muted text-primary">{icon}</div>
@@ -173,7 +172,7 @@ function Panel({
   actions?: React.ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-border/50 bg-card/50 overflow-hidden">
+    <section className="rounded-2xl border border-border/50 bg-card overflow-hidden">
       <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-border/40">
         <h2 className="text-sm font-semibold uppercase tracking-wider truncate">{title}</h2>
         <div className="flex items-center gap-2 shrink-0">{actions}</div>
@@ -230,7 +229,7 @@ function MultiCheck({
         : `${values.length} selected`;
   return (
     <details className="relative group">
-      <summary className="list-none cursor-pointer select-none rounded-xl border border-border bg-card/60 px-3 py-2 text-xs font-medium min-w-[140px] flex items-center justify-between gap-2">
+      <summary className="list-none cursor-pointer select-none rounded-xl border border-border bg-card px-3 py-2 text-xs font-medium min-w-[140px] flex items-center justify-between gap-2">
         <span className="text-muted-foreground">{label}</span>
         <span className="truncate max-w-[120px]">{summary}</span>
       </summary>
@@ -511,8 +510,7 @@ export default function AnalyticsDashboard() {
   if (!hydrated) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Analytics · Sales" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="text-muted-foreground animate-pulse">Loading…</div>
@@ -525,8 +523,7 @@ export default function AnalyticsDashboard() {
   if (!hasAccess) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Analytics · Sales" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -543,8 +540,7 @@ export default function AnalyticsDashboard() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="Analytics · Sales" />
         <main className="flex-1 overflow-auto p-4 md:p-6 space-y-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
@@ -572,7 +568,7 @@ export default function AnalyticsDashboard() {
           </div>
 
           {/* Filters */}
-          <div className="rounded-2xl border border-border/50 bg-card/40 p-4 space-y-3">
+          <div className="rounded-2xl border border-border/50 bg-card p-4 space-y-3">
             <DateRangeFilter
               value={range}
               onChange={setRange}
@@ -595,7 +591,7 @@ export default function AnalyticsDashboard() {
                 onChange={setProductIds}
                 emptyLabel="All products"
               />
-              <div className="inline-flex rounded-xl border border-border bg-card/60 p-1">
+              <div className="inline-flex rounded-xl border border-border bg-card p-1">
                 {(
                   [
                     { id: 'all', label: 'All sales' },

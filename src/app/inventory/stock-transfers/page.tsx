@@ -1,7 +1,6 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import {
   listStockTransfers,
@@ -20,6 +19,7 @@ import { ColumnDef } from '@tanstack/react-table';
 import { Trash2, Plus, X, ArrowRightLeft, Search, Receipt, Loader2, AlertTriangle } from 'lucide-react';
 import { activeWarehouses } from '@/components/inventory/location-status-badge';
 
+import { SearchableSelect } from '@/components/searchable-select';
 type StockTransfer = {
   id: string;
   transferNumber: string;
@@ -72,6 +72,7 @@ export default function StockTransfersPage() {
   const [stockLoading, setStockLoading] = useState(false);
   const [variantSearch, setVariantSearch] = useState('');
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [includeZero, setIncludeZero] = useState(false);
 
   const orgId = session?.user?.organizationId;
 
@@ -107,12 +108,12 @@ export default function StockTransfersPage() {
     }
     let cancelled = false;
     setStockLoading(true);
-    listTransferAvailability({ warehouseId: form.fromWarehouseId })
+    listTransferAvailability({ warehouseId: form.fromWarehouseId, includeZero })
       .then((res) => { if (!cancelled) setStock(res.data || []); })
       .catch(() => { if (!cancelled) toast.error('Could not load stock for that warehouse'); })
       .finally(() => { if (!cancelled) setStockLoading(false); });
     return () => { cancelled = true; };
-  }, [form.fromWarehouseId]);
+  }, [form.fromWarehouseId, includeZero]);
 
   const availableToAdd = useMemo(() => {
     const chosen = new Set(form.lines.map((l) => l.variantId));
@@ -131,12 +132,34 @@ export default function StockTransfersPage() {
       lines: [...prev.lines, {
         variantId: entry.variantId,
         variantSku: entry.variantSku,
-        quantitySent: 1,
+        quantitySent: Math.max(1, Math.min(entry.available || 1, entry.available || 1)),
         available: entry.available
       }]
     }));
     setVariantSearch('');
     setPickerOpen(false);
+  }
+
+  function addAllFiltered() {
+    const toAdd = availableToAdd.filter((e) => e.available > 0 || includeZero);
+    if (!toAdd.length) {
+      toast.error('No matching SKUs to add');
+      return;
+    }
+    setForm((prev) => {
+      const chosen = new Set(prev.lines.map((l) => l.variantId));
+      const extra = toAdd
+        .filter((e) => !chosen.has(e.variantId))
+        .map((entry) => ({
+          variantId: entry.variantId,
+          variantSku: entry.variantSku,
+          quantitySent: entry.available > 0 ? 1 : 0,
+          available: entry.available
+        }));
+      return { ...prev, lines: [...prev.lines, ...extra] };
+    });
+    setPickerOpen(false);
+    toast.success(`Added ${toAdd.length} SKU(s)`);
   }
 
   function removeLine(variantId: string) {
@@ -313,8 +336,7 @@ export default function StockTransfersPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Inventory · Stock Transfers" />
         <main className="flex-1 overflow-auto p-4 md:p-6">
           <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
@@ -378,34 +400,14 @@ export default function StockTransfersPage() {
                       <span className="mb-1.5 block text-sm font-medium">
                         From warehouse <span className="text-destructive">*</span>
                       </span>
-                      <select
-                        value={form.fromWarehouseId}
-                        onChange={(e) => setForm((p) => ({ ...p, fromWarehouseId: e.target.value, lines: [] }))}
-                        className="select"
-                        required
-                      >
-                        <option value="">Select…</option>
-                        {activeWarehouses(warehouses).map((w) => (
-                          <option key={w.id} value={w.id}>{w.name}</option>
-                        ))}
-                      </select>
+                      <SearchableSelect value={(form.fromWarehouseId) == null ? '' : String(form.fromWarehouseId)} onChange={(v: string) => setForm((p) => ({ ...p, fromWarehouseId: v, lines: [] }))} options={activeWarehouses(warehouses).map((w) => ({ value: String(w.id), label: `${w.name}` }))} emptyLabel={"Select…"} required />
                     </label>
 
                     <label className="block">
                       <span className="mb-1.5 block text-sm font-medium">
                         To warehouse <span className="text-destructive">*</span>
                       </span>
-                      <select
-                        value={form.toWarehouseId}
-                        onChange={(e) => setForm((p) => ({ ...p, toWarehouseId: e.target.value }))}
-                        className="select"
-                        required
-                      >
-                        <option value="">Select…</option>
-                        {activeWarehouses(warehouses).filter((w) => w.id !== form.fromWarehouseId).map((w) => (
-                          <option key={w.id} value={w.id}>{w.name}</option>
-                        ))}
-                      </select>
+                      <SearchableSelect value={(form.toWarehouseId) == null ? '' : String(form.toWarehouseId)} onChange={(v: string) => setForm((p) => ({ ...p, toWarehouseId: v }))} options={activeWarehouses(warehouses).filter((w) => w.id !== form.fromWarehouseId).map((w) => ({ value: String(w.id), label: `${w.name}` }))} emptyLabel={"Select…"} required />
                     </label>
 
                     <label className="block">
@@ -423,15 +425,36 @@ export default function StockTransfersPage() {
                   </div>
 
                   <div>
-                    <div className="mb-2 flex items-center justify-between">
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                       <span className="text-sm font-medium">
                         Products <span className="text-destructive">*</span>
                       </span>
-                      {form.fromWarehouseId && (
-                        <span className="text-xs text-muted-foreground">
-                          {stockLoading ? 'Loading stock…' : `${stock.length} SKUs in stock here`}
-                        </span>
-                      )}
+                      <div className="flex items-center gap-3">
+                        {form.fromWarehouseId && (
+                          <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                            <input
+                              type="checkbox"
+                              checked={includeZero}
+                              onChange={(e) => setIncludeZero(e.target.checked)}
+                            />
+                            Include zero-qty
+                          </label>
+                        )}
+                        {form.fromWarehouseId && availableToAdd.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={addAllFiltered}
+                            className="text-xs font-medium text-primary hover:underline"
+                          >
+                            Add all matching ({Math.min(availableToAdd.length, 50)})
+                          </button>
+                        )}
+                        {form.fromWarehouseId && (
+                          <span className="text-xs text-muted-foreground">
+                            {stockLoading ? 'Loading stock…' : `${stock.length} SKUs listed`}
+                          </span>
+                        )}
+                      </div>
                     </div>
 
                     {!form.fromWarehouseId ? (

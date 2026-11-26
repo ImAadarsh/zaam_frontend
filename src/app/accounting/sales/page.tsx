@@ -4,7 +4,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { useSession } from '@/hooks/use-session';
@@ -17,6 +16,7 @@ import { ColumnDef } from '@tanstack/react-table';
 import { Plus, Eye } from 'lucide-react';
 import { toast } from 'sonner';
 
+import { SearchableSelect } from '@/components/searchable-select';
 export default function AccountingSalesPage() {
   const router = useRouter();
   const { session, hydrated } = useSession();
@@ -140,7 +140,7 @@ export default function AccountingSalesPage() {
         accessorKey: 'invoiceNumber',
         header: 'Invoice #',
         cell: ({ row }) => (
-          <Link href={`/finance/invoices/${row.original.id}`} className="font-mono text-xs text-[#D4A017] hover:underline">
+          <Link href={`/finance/invoices/${row.original.id}`} className="font-mono text-xs text-zaam-500 hover:underline">
             {row.original.invoiceNumber}
           </Link>
         ),
@@ -189,8 +189,7 @@ export default function AccountingSalesPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="Sales / Invoicing" />
         <main className="p-6 md:p-8 space-y-4">
           <MtdBanner>VAT on invoices uses UK VAT codes. MTD submission is export-only until HMRC credentials are connected.</MtdBanner>
@@ -221,25 +220,13 @@ export default function AccountingSalesPage() {
               <input className={accInputClass} value={form.invoiceNumber} onChange={(e) => setForm({ ...form, invoiceNumber: e.target.value })} required />
             </AccField>
             <AccField label="Customer">
-              <select
-                className={accInputClass}
-                value={form.customerId}
-                onChange={(e) => {
-                  const customerId = e.target.value;
+              <SearchableSelect value={(form.customerId) == null ? '' : String(form.customerId)} onChange={(v: string) => {
+                  const customerId = v;
                   const c = customers.find((x) => String(x.id) === customerId);
                   const customerName =
                     c?.companyName || [c?.firstName, c?.lastName].filter(Boolean).join(' ') || c?.email || '';
                   setForm({ ...form, customerId, customerName });
-                }}
-                required
-              >
-                <option value="">Select customer…</option>
-                {customers.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.companyName || [c.firstName, c.lastName].filter(Boolean).join(' ') || c.email || c.id}
-                  </option>
-                ))}
-              </select>
+                }} options={customers.map((c) => ({ value: String(c.id), label: `${c.companyName || [c.firstName, c.lastName].filter(Boolean).join(' ') || c.email || c.id}` }))} emptyLabel={"Select customer…"} required />
             </AccField>
             <AccField label="Invoice date">
               <input type="date" className={accInputClass} value={form.invoiceDate} onChange={(e) => setForm({ ...form, invoiceDate: e.target.value })} required />
@@ -262,21 +249,11 @@ export default function AccountingSalesPage() {
               />
             </AccField>
             <AccField label="VAT code">
-              <select
-                className={accInputClass}
-                value={form.vatCode}
-                onChange={(e) => {
-                  const vatCode = e.target.value;
+              <SearchableSelect value={(form.vatCode) == null ? '' : String(form.vatCode)} onChange={(v: string) => {
+                  const vatCode = v;
                   const calc = recalc(form.netAmount, vatCode);
                   setForm({ ...form, vatCode, ...calc });
-                }}
-              >
-                {vatCodes.map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {c.code} — {c.name}
-                  </option>
-                ))}
-              </select>
+                }} options={vatCodes.map((c) => ({ value: String(c.code), label: `${c.code}— ${c.name}` }))} />
             </AccField>
             <AccField label="VAT amount">
               <input type="number" step="0.01" className={accInputClass} value={form.vatAmount} onChange={(e) => setForm({ ...form, vatAmount: e.target.value })} />

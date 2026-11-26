@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { listScheduledReports, createScheduledReport, updateScheduledReport, deleteScheduledReport, listReportDefinitions, runScheduledReportNow } from '@/lib/api';
 import { toast } from 'sonner';
@@ -12,6 +11,7 @@ import { useApiAccess } from '@/hooks/use-api-access';
 import { ColumnDef } from '@tanstack/react-table';
 import { Pencil, Trash2, Plus, X, Play } from 'lucide-react';
 
+import { SearchableSelect } from '@/components/searchable-select';
 const EMPTY_FORM = {
   reportDefinitionId: '',
   scheduleName: '',
@@ -232,8 +232,7 @@ export default function ScheduledReportsPage() {
   if (!hydrated || loading) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Analytics · Automation" />
           <main className="flex-1 p-6 flex justify-center items-center">
             <div className="text-muted-foreground animate-pulse">Loading...</div>
@@ -246,8 +245,7 @@ export default function ScheduledReportsPage() {
   if (!hasAccess) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Analytics · Automation" />
           <main className="flex-1 p-6 flex justify-center items-center">
             <div className="text-center">
@@ -261,8 +259,7 @@ export default function ScheduledReportsPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Analytics · Automation" />
         <main className="flex-1 overflow-auto p-4 md:p-6 pb-24">
           <div className="flex justify-between items-center mb-6">
@@ -311,24 +308,11 @@ export default function ScheduledReportsPage() {
                   
                   <div className="space-y-2">
                     <label className="text-sm font-medium">Source Report <span className="text-destructive">*</span></label>
-                    <select
-                      required
-                      value={form.reportDefinitionId}
-                      onChange={e => setForm({ ...form, reportDefinitionId: e.target.value })}
-                      className="w-full h-10 px-3 rounded-md border border-input bg-background/50 focus:ring-1 focus:ring-primary outline-none"
-                    >
-                      <option value="">-- Choose Report --</option>
-                      {[...reports]
+                    <SearchableSelect value={(form.reportDefinitionId) == null ? '' : String(form.reportDefinitionId)} onChange={(v: string) => setForm({ ...form, reportDefinitionId: v })} options={([...reports]
                         .sort((a: any, b: any) =>
                           Number(b.reportCategory === 'sales') - Number(a.reportCategory === 'sales') ||
                           String(a.reportName || '').localeCompare(String(b.reportName || ''))
-                        )
-                        .map((r: any) => (
-                          <option key={r.id} value={r.id}>
-                            {r.reportName} ({r.reportCode}){r.reportCategory === 'sales' ? ' · sales' : ''}
-                          </option>
-                        ))}
-                    </select>
+                        ).map((r: any) => ({ value: String(r.id), label: `${r.reportName}(${r.reportCode})${r.reportCategory === 'sales' ? ' · sales' : ''}` }))) ?? []} emptyLabel={"-- Choose Report --"} className="w-full focus:ring-1 focus:ring-primary outline-none" required />
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">

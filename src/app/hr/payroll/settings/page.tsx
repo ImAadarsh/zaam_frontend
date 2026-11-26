@@ -1,7 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { useSession } from '@/hooks/use-session';
 import { useRoleCheck } from '@/hooks/use-role-check';
@@ -100,8 +99,7 @@ export default function PayrollProviderSettingsPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="HR · Payroll provider" />
         <main className="p-6 md:p-8 space-y-6 max-w-3xl">
           <div className="flex items-start justify-between gap-3">
@@ -113,7 +111,7 @@ export default function PayrollProviderSettingsPage() {
                 Illustrative / manual until a real provider is configured and returns FPS/EPS success.
               </p>
             </div>
-            <Link href="/hr/payroll" className="text-sm text-[#D4A017] hover:underline">
+            <Link href="/hr/payroll" className="text-sm text-zaam-500 hover:underline">
               ← Payroll runs
             </Link>
           </div>
@@ -232,7 +230,7 @@ export default function PayrollProviderSettingsPage() {
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white text-sm font-medium disabled:opacity-60"
+                className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-zaam-500 hover:bg-zaam-600 text-white text-sm font-medium disabled:opacity-60"
               >
                 <Save size={14} /> {saving ? 'Saving…' : 'Save provider'}
               </button>

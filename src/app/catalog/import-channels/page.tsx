@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import {
   listImportSources,
@@ -18,6 +17,7 @@ import {
   listPriceLists,
   listChannelConnections,
   createWooCommerceConnection,
+  createShopifyConnection,
   testChannelConnection,
   deleteChannelConnection,
   type ProductImportOptions,
@@ -46,6 +46,7 @@ import {
 } from 'lucide-react';
 import { activeWarehouses } from '@/components/inventory/location-status-badge';
 
+import { SearchableSelect } from '@/components/searchable-select';
 type ImportSource = {
   id: string;
   label: string;
@@ -93,8 +94,8 @@ type ImportSummary = {
 
 function StatPill({ label, value, accent }: { label: string; value: number; accent?: boolean }) {
   return (
-    <div className={`rounded-xl p-4 text-center ${accent ? 'bg-[#D4A017]/15 border border-[#D4A017]/30' : 'bg-black/30 border border-white/5'}`}>
-      <div className={`text-2xl font-bold tabular-nums ${accent ? 'text-[#D4A017]' : 'text-white'}`}>{value}</div>
+    <div className={`rounded-xl p-4 text-center ${accent ? 'bg-zaam-500/15 border border-zaam-500/30' : 'bg-black/30 border border-white/5'}`}>
+      <div className={`text-2xl font-bold tabular-nums ${accent ? 'text-zaam-500' : 'text-white'}`}>{value}</div>
       <div className="text-xs text-white/50 mt-1">{label}</div>
     </div>
   );
@@ -143,7 +144,10 @@ export default function ImportChannelsPage() {
 
   const selectedSource = sources.find((s) => s.id === sourceType) ?? DEFAULT_SOURCES[0];
   const wooConnections = connections.filter((c) => c.channel === 'woocommerce' && c.status === 'active');
+  const shopifyConnections = connections.filter((c) => c.channel === 'shopify' && c.status === 'active');
   const isApiMode = selectedSource.format === 'api';
+  const [showAddShopify, setShowAddShopify] = useState(false);
+  const [newShopify, setNewShopify] = useState({ name: '', shopDomain: '', accessToken: '' });
 
   const [options, setOptions] = useState<ProductImportOptions>({
     organizationId: '',
@@ -461,6 +465,30 @@ export default function ImportChannelsPage() {
     }
   }
 
+  async function handleAddShopify(e: React.FormEvent) {
+    e.preventDefault();
+    if (!options.organizationId) {
+      toast.error('Select an organization first');
+      return;
+    }
+    try {
+      const res = await createShopifyConnection({
+        organizationId: options.organizationId,
+        name: newShopify.name,
+        shopDomain: newShopify.shopDomain,
+        accessToken: newShopify.accessToken
+      });
+      setConnections((prev) => [...prev, { ...res.data, channel: 'shopify', status: 'active' }]);
+      setSelectedConnectionId(res.data.id);
+      setSourceType('shopify_api');
+      setShowAddShopify(false);
+      setNewShopify({ name: '', shopDomain: '', accessToken: '' });
+      toast.success(`Shopify store "${res.data.name}" saved`);
+    } catch (e: any) {
+      toast.error(e?.response?.data?.error?.message || 'Failed to save Shopify store');
+    }
+  }
+
   async function handleTestConnection(id: string) {
     setTestingConnId(id);
     try {
@@ -490,11 +518,10 @@ export default function ImportChannelsPage() {
   if (loading) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Catalog · Import Channels" />
           <main className="flex-1 flex items-center justify-center p-8">
-            <Loader2 className="h-8 w-8 animate-spin text-[#D4A017]" />
+            <Loader2 className="h-8 w-8 animate-spin text-zaam-500" />
           </main>
         </div>
       </div>
@@ -503,13 +530,19 @@ export default function ImportChannelsPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Catalog · Import Channels" />
         <main className="flex-1 overflow-auto p-4 md:p-6 max-w-4xl">
-          <p className="text-muted-foreground text-sm mb-6">
-            Import products from Shopify, WooCommerce, or WordPress into catalog items, variants, inventory, prices, and channel mappings — via CSV export or live store API.
-          </p>
+          <div className="mb-6 rounded-xl border border-border bg-card p-4 text-sm space-y-1">
+            <p className="font-medium text-foreground">Channel Import Card — what this page does</p>
+            <p className="text-muted-foreground">
+              One-shot bulk import (CSV or live API) into catalog, variants, stock, prices, and mappings.
+              Use <strong>Shopify</strong> here for CSV/API. For day-to-day Woo browse/import/export use{' '}
+              <a href="/catalog/wordpress-channels" className="text-primary hover:underline">WordPress Channels</a>;
+              for GoodTill use{' '}
+              <a href="/catalog/epos-channels" className="text-primary hover:underline">EPOS Channels</a>.
+            </p>
+          </div>
 
           {!apiReady && (
             <div className="mb-6 flex gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-200">
@@ -525,7 +558,7 @@ export default function ImportChannelsPage() {
                 <button
                   type="button"
                   onClick={() => loadPageData()}
-                  className="mt-3 inline-flex items-center gap-1.5 text-[#D4A017] hover:underline"
+                  className="mt-3 inline-flex items-center gap-1.5 text-zaam-500 hover:underline"
                 >
                   <RefreshCw size={14} /> Retry connection
                 </button>
@@ -533,11 +566,108 @@ export default function ImportChannelsPage() {
             </div>
           )}
 
-          {/* Saved WooCommerce stores */}
-          <section className="mb-6 rounded-2xl border border-border bg-card/50 p-5 md:p-6 space-y-4 shadow-sm">
+          {/* Saved Shopify stores */}
+          <section className="mb-6 rounded-2xl border border-border bg-card p-5 md:p-6 space-y-4 shadow-sm">
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-2">
-                <Store className="h-5 w-5 text-[#D4A017]" />
+                <Store className="h-5 w-5 text-zaam-500" />
+                <h2 className="text-lg font-semibold">Shopify stores</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddShopify(!showAddShopify)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-muted"
+              >
+                <Plus size={14} /> Add Shopify
+              </button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Save shop domain + Admin API access token once, then pick the store when importing via Shopify API.
+            </p>
+            {showAddShopify && (
+              <form onSubmit={handleAddShopify} className="grid gap-3 sm:grid-cols-2 rounded-lg border border-border p-4 bg-background/40">
+                <label className="block text-sm font-medium sm:col-span-2">
+                  Store name
+                  <input
+                    required
+                    className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+                    placeholder="e.g. Zaam Shopify"
+                    value={newShopify.name}
+                    onChange={(e) => setNewShopify({ ...newShopify, name: e.target.value })}
+                  />
+                </label>
+                <label className="block text-sm font-medium">
+                  Shop domain
+                  <input
+                    required
+                    className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+                    placeholder="your-store.myshopify.com"
+                    value={newShopify.shopDomain}
+                    onChange={(e) => setNewShopify({ ...newShopify, shopDomain: e.target.value })}
+                  />
+                </label>
+                <label className="block text-sm font-medium">
+                  Access token
+                  <input
+                    required
+                    type="password"
+                    className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+                    placeholder="shpat_…"
+                    value={newShopify.accessToken}
+                    onChange={(e) => setNewShopify({ ...newShopify, accessToken: e.target.value })}
+                  />
+                </label>
+                <div className="sm:col-span-2 flex gap-2">
+                  <button type="submit" className="btn btn-primary text-sm">Save Shopify store</button>
+                  <button type="button" className="btn btn-outline text-sm" onClick={() => setShowAddShopify(false)}>Cancel</button>
+                </div>
+              </form>
+            )}
+            {shopifyConnections.length === 0 ? (
+              <p className="text-xs text-muted-foreground">No saved Shopify stores yet.</p>
+            ) : (
+              <ul className="space-y-2">
+                {shopifyConnections.map((c) => (
+                  <li key={c.id} className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2 text-sm">
+                    <div>
+                      <div className="font-medium">{c.name}</div>
+                      <div className="text-xs text-muted-foreground">{c.shopDomain || c.keyHint}</div>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        className="text-xs text-primary hover:underline"
+                        onClick={() => {
+                          setSelectedConnectionId(c.id);
+                          setSourceType('shopify_api');
+                          toast.success(`Using ${c.name} for Shopify API import`);
+                        }}
+                      >
+                        Use
+                      </button>
+                      <button
+                        type="button"
+                        className="text-xs text-muted-foreground hover:text-destructive"
+                        onClick={async () => {
+                          await deleteChannelConnection(c.id);
+                          setConnections((prev) => prev.filter((x) => x.id !== c.id));
+                          toast.success('Removed');
+                        }}
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {/* Saved WooCommerce stores */}
+          <section className="mb-6 rounded-2xl border border-border bg-card p-5 md:p-6 space-y-4 shadow-sm">
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-2">
+                <Store className="h-5 w-5 text-zaam-500" />
                 <h2 className="text-lg font-semibold">WooCommerce stores</h2>
               </div>
               <button
@@ -596,7 +726,7 @@ export default function ImportChannelsPage() {
                 <div className="sm:col-span-2 flex gap-2">
                   <button
                     type="submit"
-                    className="rounded-lg bg-[#D4A017] px-4 py-2 text-sm font-medium text-black"
+                    className="rounded-lg bg-zaam-500 px-4 py-2 text-sm font-medium text-white"
                   >
                     Save connection
                   </button>
@@ -664,9 +794,9 @@ export default function ImportChannelsPage() {
           </section>
 
           {/* Step 1 */}
-          <section className="mb-6 rounded-2xl border border-border bg-card/50 p-5 md:p-6 space-y-4 shadow-sm">
+          <section className="mb-6 rounded-2xl border border-border bg-card p-5 md:p-6 space-y-4 shadow-sm">
             <div className="flex items-center gap-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#D4A017]/20 text-sm font-bold text-[#D4A017]">1</span>
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-zaam-500/20 text-sm font-bold text-zaam-500">1</span>
               <h2 className="text-lg font-semibold">Import source</h2>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -694,28 +824,17 @@ export default function ImportChannelsPage() {
 
               {isApiMode ? (
                 <div className="text-sm font-medium space-y-3">
-                  <div className="flex items-center gap-2 text-[#D4A017]">
+                  <div className="flex items-center gap-2 text-zaam-500">
                     <Plug size={16} />
                     Store API credentials
                   </div>
                   {sourceType === 'woocommerce_api' && wooConnections.length > 0 && (
                     <label className="block">
                       Saved WooCommerce store
-                      <select
-                        className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
-                        value={selectedConnectionId}
-                        onChange={(e) => {
-                          setSelectedConnectionId(e.target.value);
+                      <SearchableSelect value={(selectedConnectionId) == null ? '' : String(selectedConnectionId)} onChange={(v: string) => {
+                          setSelectedConnectionId(v);
                           setPreview(null);
-                        }}
-                      >
-                        <option value="">Enter keys manually…</option>
-                        {wooConnections.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.name} — {c.storeUrl}
-                          </option>
-                        ))}
-                      </select>
+                        }} options={wooConnections.map((c) => ({ value: String(c.id), label: `${c.name}— ${c.storeUrl}` }))} emptyLabel={"Enter keys manually…"} className="mt-1 w-full" />
                     </label>
                   )}
                   {sourceType === 'shopify_api' ? (
@@ -789,7 +908,7 @@ export default function ImportChannelsPage() {
                 CSV file
                 <div
                   className={`mt-1.5 rounded-lg border-2 border-dashed px-4 py-6 text-center transition-colors ${
-                    dragOver ? 'border-[#D4A017] bg-[#D4A017]/5' : 'border-border bg-background/50'
+                    dragOver ? 'border-zaam-500 bg-zaam-500/5' : 'border-border bg-background/50'
                   }`}
                   onDragOver={(e) => {
                     e.preventDefault();
@@ -804,7 +923,7 @@ export default function ImportChannelsPage() {
                 >
                   {file ? (
                     <div className="flex items-center justify-center gap-2">
-                      <FileSpreadsheet className="h-5 w-5 text-[#D4A017]" />
+                      <FileSpreadsheet className="h-5 w-5 text-zaam-500" />
                       <span className="truncate max-w-[200px]">{file.name}</span>
                       <button
                         type="button"
@@ -822,7 +941,7 @@ export default function ImportChannelsPage() {
                     <>
                       <Upload className="mx-auto h-8 w-8 text-muted-foreground mb-2" />
                       <p className="text-muted-foreground text-xs">Drag & drop or</p>
-                      <label className="mt-2 inline-block cursor-pointer rounded-lg bg-[#D4A017] px-4 py-2 text-sm font-medium text-black hover:bg-[#e5b12a]">
+                      <label className="mt-2 inline-block cursor-pointer rounded-lg bg-zaam-500 px-4 py-2 text-sm font-medium text-white hover:bg-zaam-400">
                         Choose file
                         <input
                           type="file"
@@ -854,76 +973,32 @@ export default function ImportChannelsPage() {
           </section>
 
           {/* Step 2 */}
-          <section className="mb-6 rounded-2xl border border-border bg-card/50 p-5 md:p-6 space-y-4 shadow-sm">
+          <section className="mb-6 rounded-2xl border border-border bg-card p-5 md:p-6 space-y-4 shadow-sm">
             <div className="flex items-center gap-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#D4A017]/20 text-sm font-bold text-[#D4A017]">2</span>
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-zaam-500/20 text-sm font-bold text-zaam-500">2</span>
               <h2 className="text-lg font-semibold">Import settings</h2>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block text-sm font-medium">
                 Organization <span className="text-red-400">*</span>
-                <select
-                  className="mt-1.5 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm"
-                  value={options.organizationId}
-                  onChange={(e) =>
-                    setOptions({
+                <SearchableSelect value={(options.organizationId) == null ? '' : String(options.organizationId)} onChange={(v: string) => setOptions({
                       ...options,
-                      organizationId: e.target.value,
+                      organizationId: v,
                       businessUnitId: '',
                       priceListId: ''
-                    })
-                  }
-                >
-                  <option value="">Select organization…</option>
-                  {organizations.map((o) => (
-                    <option key={o.id} value={o.id}>{o.name}</option>
-                  ))}
-                </select>
+                    })} options={organizations.map((o) => ({ value: String(o.id), label: `${o.name}` }))} emptyLabel={"Select organization…"} className="mt-1.5 w-full" />
               </label>
               <label className="block text-sm font-medium">
                 Business unit
-                <select
-                  className="mt-1.5 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm"
-                  value={options.businessUnitId}
-                  onChange={(e) => setOptions({ ...options, businessUnitId: e.target.value })}
-                >
-                  <option value="">None</option>
-                  {businessUnits.map((bu) => (
-                    <option key={bu.id} value={bu.id}>{bu.name}</option>
-                  ))}
-                </select>
+                <SearchableSelect value={(options.businessUnitId) == null ? '' : String(options.businessUnitId)} onChange={(v: string) => setOptions({ ...options, businessUnitId: v })} options={businessUnits.map((bu) => ({ value: String(bu.id), label: `${bu.name}` }))} emptyLabel={"None"} className="mt-1.5 w-full" />
               </label>
               <label className="block text-sm font-medium">
                 Warehouse {options.importInventory && <span className="text-red-400">*</span>}
-                <select
-                  className="mt-1.5 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm"
-                  value={options.warehouseId}
-                  onChange={(e) => setOptions({ ...options, warehouseId: e.target.value })}
-                  disabled={!options.importInventory}
-                >
-                  <option value="">
-                    {options.importInventory ? 'Select warehouse…' : 'Enable inventory import first'}
-                  </option>
-                  {activeWarehouses(warehouses).map((w) => (
-                    <option key={w.id} value={w.id}>{w.name} ({w.code})</option>
-                  ))}
-                </select>
+                <SearchableSelect value={(options.warehouseId) == null ? '' : String(options.warehouseId)} onChange={(v: string) => setOptions({ ...options, warehouseId: v })} options={activeWarehouses(warehouses).map((w) => ({ value: String(w.id), label: `${w.name}(${w.code})` }))} emptyLabel={""} className="mt-1.5 w-full" disabled={!options.importInventory} />
               </label>
               <label className="block text-sm font-medium">
                 Price list {options.importPrices && <span className="text-red-400">*</span>}
-                <select
-                  className="mt-1.5 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm"
-                  value={options.priceListId}
-                  onChange={(e) => setOptions({ ...options, priceListId: e.target.value })}
-                  disabled={!options.importPrices}
-                >
-                  <option value="">
-                    {options.importPrices ? 'Select price list…' : 'Enable price import first'}
-                  </option>
-                  {priceLists.map((pl) => (
-                    <option key={pl.id} value={pl.id}>{pl.name}</option>
-                  ))}
-                </select>
+                <SearchableSelect value={(options.priceListId) == null ? '' : String(options.priceListId)} onChange={(v: string) => setOptions({ ...options, priceListId: v })} options={priceLists.map((pl) => ({ value: String(pl.id), label: `${pl.name}` }))} emptyLabel={""} className="mt-1.5 w-full" disabled={!options.importPrices} />
               </label>
               <label className="block text-sm font-medium sm:col-span-2">
                 If product already exists
@@ -960,13 +1035,13 @@ export default function ImportChannelsPage() {
               ).map(([key, label, Icon]) => (
                 <label
                   key={key}
-                  className="flex items-center gap-3 rounded-lg border border-border/60 bg-background/40 px-3 py-2.5 cursor-pointer hover:border-[#D4A017]/30"
+                  className="flex items-center gap-3 rounded-lg border border-border/60 bg-background/40 px-3 py-2.5 cursor-pointer hover:border-zaam-500/30"
                 >
                   <input
                     type="checkbox"
                     checked={options[key]}
                     onChange={(e) => setOptions({ ...options, [key]: e.target.checked })}
-                    className="rounded border-border text-[#D4A017] focus:ring-[#D4A017]"
+                    className="rounded border-border text-zaam-500 focus:ring-zaam-500"
                   />
                   <Icon size={16} className="text-muted-foreground shrink-0" />
                   <span className="text-sm">{label}</span>
@@ -976,9 +1051,9 @@ export default function ImportChannelsPage() {
           </section>
 
           {preview && (
-            <section className="mb-6 rounded-2xl border border-[#D4A017]/25 bg-[#D4A017]/5 p-5 md:p-6 space-y-4">
+            <section className="mb-6 rounded-2xl border border-zaam-500/25 bg-zaam-500/5 p-5 md:p-6 space-y-4">
               <h2 className="text-lg font-semibold flex items-center gap-2">
-                <CheckCircle2 className="text-[#D4A017]" size={20} />
+                <CheckCircle2 className="text-zaam-500" size={20} />
                 Preview
               </h2>
               <div className="grid grid-cols-3 gap-3">
@@ -1019,7 +1094,7 @@ export default function ImportChannelsPage() {
               type="button"
               onClick={handleImport}
               disabled={!canImport || importing}
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#D4A017] px-6 py-3 text-sm font-semibold text-black hover:bg-[#e5b12a] disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-zaam-500 px-6 py-3 text-sm font-semibold text-white hover:bg-zaam-400 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {importing ? <Loader2 size={18} className="animate-spin" /> : <CheckCircle2 size={18} />}
               Run import into ERP
@@ -1030,7 +1105,7 @@ export default function ImportChannelsPage() {
               </span>
             )}
             {importProgress && (
-              <span className="text-sm text-[#D4A017]">{importProgress}</span>
+              <span className="text-sm text-zaam-500">{importProgress}</span>
             )}
           </section>
 
@@ -1051,7 +1126,7 @@ export default function ImportChannelsPage() {
             </section>
           )}
 
-          <section className="rounded-2xl border border-border bg-card/50 p-5 md:p-6">
+          <section className="rounded-2xl border border-border bg-card p-5 md:p-6">
             <h2 className="text-lg font-semibold mb-4">Recent imports</h2>
             {jobs.length === 0 ? (
               <p className="text-sm text-muted-foreground">No imports yet — your history will appear here.</p>

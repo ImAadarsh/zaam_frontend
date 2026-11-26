@@ -3,13 +3,12 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { ArrowLeft, FileText, Loader2, Pencil, Trash2, Truck, PackageCheck, Info } from 'lucide-react';
-import { Sidebar } from '@/components/sidebar';
+import { ArrowLeft, FileText, Loader2, Pencil, Trash2, Truck, PackageCheck, Info, Mail } from 'lucide-react';
 import { Header } from '@/components/header';
 import { useSession } from '@/hooks/use-session';
 import { useRoleCheck } from '@/hooks/use-role-check';
 import { useApiAccess } from '@/hooks/use-api-access';
-import { deletePurchaseOrder, getPurchaseOrder, setPurchaseOrderStatus } from '@/lib/api';
+import { deletePurchaseOrder, getPurchaseOrder, setPurchaseOrderStatus, updateASN } from '@/lib/api';
 import { PurchaseOrderForm } from '@/components/inventory/purchase-order-form';
 import { PurchaseOrderStatusBadge, PO_STATUS_LABELS } from '@/components/inventory/purchase-order-status-badge';
 import { LocationStatusBadge } from '@/components/inventory/location-status-badge';
@@ -45,6 +44,7 @@ export default function PurchaseOrderDetailPage() {
   const canUpdate = can('PATCH', '/api/inventory/purchase-orders/:id');
   const canDelete = can('DELETE', '/api/inventory/purchase-orders/:id');
   const canCreateAsn = can('POST', '/api/inventory/asn');
+  const canUpdateAsn = can('PATCH', '/api/inventory/asn/:id');
   const [loading, setLoading] = useState(true);
   const [po, setPo] = useState<any | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -106,12 +106,16 @@ export default function PurchaseOrderDetailPage() {
   const currency = po?.currency || 'GBP';
   const transitions: PoStatus[] = canUpdate ? po?.allowedTransitions ?? [] : [];
   const lines: any[] = po?.lines ?? [];
+  const receivedValue = lines.reduce(
+    (sum, l) => sum + Number(l.quantityReceived ?? 0) * Number(l.unitPrice ?? 0) * (1 + Number(l.taxRate ?? 0)),
+    0
+  );
+  const outstandingValue = Math.max(0, Number(po?.total ?? 0) - receivedValue);
   const canReceive = po && ['submitted', 'confirmed', 'partial_received'].includes(po.status);
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Inventory · Purchase Order" />
         <main className="flex-1 overflow-y-auto p-4 md:p-6">
           <div className="max-w-6xl mx-auto space-y-6">
@@ -135,10 +139,43 @@ export default function PurchaseOrderDetailPage() {
                         <h1 className="text-3xl font-bold">{po.poNumber}</h1>
                         <PurchaseOrderStatusBadge status={po.status} />
                       </div>
-                      <p className="text-muted-foreground mt-1">{po.supplier?.name ?? 'Unknown supplier'}{po.reference ? ` · Ref ${po.reference}` : ''}</p>
+                      <p className="text-muted-foreground mt-1">
+                        {po.supplier?.name ?? 'Unknown supplier'}
+                        {po.reference ? ` · Ref ${po.reference}` : ''}
+                        {po.direction ? ` · ${po.direction === 'lpoin' ? 'LPO In (received)' : 'LPO Out (issued to supplier)'}` : ''}
+                        {po.quotationRef ? ` · Quote ${po.quotationRef}` : ''}
+                      </p>
+                      {po.quotationAttachmentUrl && (
+                        <a
+                          href={po.quotationAttachmentUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-sm text-primary hover:underline"
+                        >
+                          View quotation attachment
+                        </a>
+                      )}
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      className="btn btn-outline flex items-center gap-2"
+                      onClick={() => window.print()}
+                    >
+                      <FileText className="h-4 w-4" /> Print / PDF
+                    </button>
+                    {po.status !== 'draft' && po.status !== 'cancelled' && (
+                      <a
+                        className="btn btn-outline flex items-center gap-2"
+                        title={po.supplier?.email ? `Opens your email app addressed to ${po.supplier.email}` : 'Opens your email app'}
+                        href={`mailto:${po.supplier?.email ?? ''}?subject=${encodeURIComponent(`Purchase Order ${po.poNumber}`)}&body=${encodeURIComponent(
+                          `Hello ${po.supplier?.name ?? ''},\n\nPlease find purchase order ${po.poNumber} (total ${money(po.total, currency)}) for your confirmation.\nPrint the PO as a PDF from ${typeof window !== 'undefined' ? window.location.href : ''} and attach it to this email.\n\nKind regards`
+                        )}`}
+                      >
+                        <Mail className="h-4 w-4" /> Email supplier
+                      </a>
+                    )}
                     {canUpdate && po.status === 'draft' && (
                       <button onClick={() => setEditing(true)} className="btn btn-outline flex items-center gap-2" disabled={!!busy}>
                         <Pencil className="h-4 w-4" /> Edit
@@ -154,7 +191,7 @@ export default function PurchaseOrderDetailPage() {
                             ? 'px-4 py-2 rounded border border-destructive/40 text-destructive hover:bg-destructive/10 disabled:opacity-50'
                             : t === 'draft'
                               ? 'btn btn-outline'
-                              : 'px-4 py-2 bg-[#D4A017] text-white rounded hover:bg-[#B89015] disabled:opacity-50'
+                              : 'px-4 py-2 bg-zaam-500 text-white rounded hover:bg-zaam-600 disabled:opacity-50'
                         }
                       >
                         {busy === t ? 'Saving…' : ACTION_LABELS[t]}
@@ -239,6 +276,8 @@ export default function PurchaseOrderDetailPage() {
                       <div className="flex justify-between"><span className="text-muted-foreground">Shipping</span><span>{money(po.shippingCost, currency)}</span></div>
                       <div className="flex justify-between"><span className="text-muted-foreground">Other costs</span><span>{money(po.otherCosts, currency)}</span></div>
                       <div className="flex justify-between border-t border-border pt-1 font-semibold"><span>Total</span><span>{money(po.total, currency)}</span></div>
+                      <div className="flex justify-between pt-1"><span className="text-muted-foreground">Received value (via GRN)</span><span>{money(receivedValue, currency)}</span></div>
+                      <div className="flex justify-between"><span className="text-muted-foreground">Outstanding value</span><span>{money(outstandingValue, currency)}</span></div>
                     </div>
                   </div>
                 </div>
@@ -257,10 +296,40 @@ export default function PurchaseOrderDetailPage() {
                           No ASN yet. {canReceive ? 'Create one when the supplier confirms the delivery.' : po.status === 'draft' ? 'Submit the PO first.' : ''}
                         </div>
                       ) : po.asns.map((a: any) => (
-                        <Link key={a.id} href="/inventory/asn" className="flex items-center justify-between px-4 py-3 text-sm hover:bg-muted/50">
-                          <span className="font-medium">{a.asnNumber}</span>
-                          <span className="text-muted-foreground">{fmtDate(a.expectedDate)} · {String(a.status).replace(/_/g, ' ')}</span>
-                        </Link>
+                        <div key={a.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
+                          <Link href={`/inventory/asn?highlightId=${a.id}&purchaseOrderId=${po.id}`} className="font-medium hover:underline">
+                            {a.asnNumber}
+                          </Link>
+                          <span className="flex items-center gap-2 text-muted-foreground">
+                            {fmtDate(a.expectedDate)}
+                            {canUpdateAsn ? (
+                              <select
+                                aria-label={`Status of ${a.asnNumber}`}
+                                className="select h-8 w-auto py-0 text-xs"
+                                value={a.status}
+                                disabled={busy === `asn:${a.id}`}
+                                onChange={async (e) => {
+                                  setBusy(`asn:${a.id}`);
+                                  try {
+                                    await updateASN(a.id, { status: e.target.value as any });
+                                    toast.success(`${a.asnNumber} marked ${e.target.value.replace(/_/g, ' ')}`);
+                                    await load();
+                                  } catch (err: any) {
+                                    toast.error(err?.response?.data?.error?.message || 'Could not update the ASN status');
+                                  } finally {
+                                    setBusy(null);
+                                  }
+                                }}
+                              >
+                                {['pending', 'in_transit', 'arrived', 'receiving', 'completed', 'cancelled'].map((st) => (
+                                  <option key={st} value={st}>{st.replace(/_/g, ' ')}</option>
+                                ))}
+                              </select>
+                            ) : (
+                              <span>{String(a.status).replace(/_/g, ' ')}</span>
+                            )}
+                          </span>
+                        </div>
                       ))}
                     </div>
                   </div>
@@ -268,14 +337,14 @@ export default function PurchaseOrderDetailPage() {
                     <div className="flex items-center justify-between border-b border-border px-4 py-3">
                       <span className="flex items-center gap-2 font-semibold"><PackageCheck className="h-4 w-4" /> GRNs (goods received)</span>
                       {canReceive && (
-                        <Link href="/inventory/grn" className="text-sm text-primary hover:underline">Go to GRN</Link>
+                        <Link href={`/inventory/grn?purchaseOrderId=${po.id}`} className="text-sm text-primary hover:underline">Create GRN</Link>
                       )}
                     </div>
                     <div className="divide-y divide-border">
                       {(po.grns ?? []).length === 0 ? (
                         <div className="px-4 py-4 text-sm text-muted-foreground">No goods received yet. Receive against this PO&apos;s ASN in GRN to book stock in.</div>
                       ) : po.grns.map((g: any) => (
-                        <Link key={g.id} href="/inventory/grn" className="flex items-center justify-between px-4 py-3 text-sm hover:bg-muted/50">
+                        <Link key={g.id} href={`/inventory/grn?highlightId=${g.id}&purchaseOrderId=${po.id}`} className="flex items-center justify-between px-4 py-3 text-sm hover:bg-muted/50">
                           <span className="font-medium">{g.grnNumber}</span>
                           <span className="text-muted-foreground">{fmtDate(g.receivedDate)} · {String(g.status).replace(/_/g, ' ')}</span>
                         </Link>

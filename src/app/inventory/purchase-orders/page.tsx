@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { listPurchaseOrders } from '@/lib/api';
 import { toast } from 'sonner';
@@ -112,6 +111,19 @@ export default function PurchaseOrdersPage() {
       }
     },
     {
+      id: 'receivedPct',
+      header: '% Received',
+      cell: ({ row }) => {
+        const lines = (row.original.lines || []) as Array<{ quantity?: number; quantityReceived?: number }>;
+        if (!lines.length) return <span className="text-sm text-muted-foreground">—</span>;
+        const ordered = lines.reduce((s, l) => s + Number(l.quantity || 0), 0);
+        const received = lines.reduce((s, l) => s + Number(l.quantityReceived || 0), 0);
+        if (!ordered) return <span className="text-sm text-muted-foreground">—</span>;
+        const pct = Math.min(100, Math.round((received / ordered) * 100));
+        return <span className="text-sm tabular-nums">{pct}%</span>;
+      }
+    },
+    {
       accessorKey: 'status',
       header: 'Status',
       cell: ({ row }) => <PurchaseOrderStatusBadge status={row.original.status} />
@@ -135,8 +147,7 @@ export default function PurchaseOrdersPage() {
   if (!hydrated || loading) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Inventory · Purchase Orders" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -151,8 +162,7 @@ export default function PurchaseOrdersPage() {
   if (!hasAccess) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Inventory · Purchase Orders" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -169,8 +179,7 @@ export default function PurchaseOrdersPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Inventory · Purchase Orders" />
         <main className="flex-1 overflow-auto p-4 md:p-6">
           <div className="max-w-7xl mx-auto">
@@ -182,7 +191,7 @@ export default function PurchaseOrdersPage() {
               {canCreate && (
               <button
                 onClick={() => setShowCreate(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-[#D4A017] text-white rounded hover:bg-[#B89015]"
+                className="flex items-center gap-2 px-4 py-2 bg-zaam-500 text-white rounded hover:bg-zaam-600"
               >
                 <Plus className="h-4 w-4" />
                 New Purchase Order

@@ -4,7 +4,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { useSession } from '@/hooks/use-session';
@@ -61,7 +60,7 @@ export default function AccountingPayrollPage() {
       {
         accessorKey: 'payrollNumber',
         header: 'Run #',
-        cell: ({ row }) => <span className="font-mono text-xs text-[#D4A017]">{row.original.payrollNumber}</span>,
+        cell: ({ row }) => <span className="font-mono text-xs text-zaam-500">{row.original.payrollNumber}</span>,
       },
       {
         accessorKey: 'period',
@@ -111,7 +110,7 @@ export default function AccountingPayrollPage() {
               type="button"
               disabled={posting === row.original.id}
               onClick={() => onPost(row.original.id)}
-              className="text-xs font-semibold rounded-lg bg-[#D4A017] text-white px-2.5 py-1.5 hover:bg-[#B89015] disabled:opacity-60"
+              className="text-xs font-semibold rounded-lg bg-zaam-500 text-white px-2.5 py-1.5 hover:bg-zaam-600 disabled:opacity-60"
             >
               {posting === row.original.id ? 'Posting…' : 'Post to ledger'}
             </button>
@@ -124,8 +123,7 @@ export default function AccountingPayrollPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="Payroll → Ledger" />
         <main className="p-6 md:p-8 space-y-4">
           <MtdBanner>
@@ -138,7 +136,7 @@ export default function AccountingPayrollPage() {
             </p>
             <Link
               href="/hr/payroll"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#D4A017] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#B89015]"
+              className="inline-flex items-center gap-2 rounded-xl bg-zaam-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-zaam-600"
             >
               <ExternalLink size={16} /> Open HR Payroll
             </Link>

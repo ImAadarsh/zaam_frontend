@@ -2,7 +2,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { StatCard } from '@/components/stat-card';
 import { DateRangeFilter, rangeForPreset, inRange, bucketsForRange, bucketKey, type DateRange } from '@/components/date-range-filter';
@@ -15,7 +14,7 @@ import {
   ComposedChart, Bar, Line, BarChart, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
 } from 'recharts';
 
-const COLORS = ['#D4A017', '#E5B84A', '#10b981', '#3b82f6', '#8b5cf6', '#ef4444', '#64748b'];
+const COLORS = ['#3D5CF5', '#7489F8', '#10b981', '#3b82f6', '#8b5cf6', '#ef4444', '#64748b'];
 const tooltipStyle = { backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', borderRadius: '8px' };
 const gbp = (n: number) => `£${n.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const countsTowardRevenue = (o: any) => !['cancelled', 'refunded'].includes(o.status);
@@ -112,8 +111,7 @@ export default function B2bDashboard() {
   if (!hydrated || loading) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="B2B · Dashboard" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="text-muted-foreground">Loading...</div>
@@ -125,8 +123,7 @@ export default function B2bDashboard() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="B2B Sale Channel" />
         <main className="flex-1 overflow-auto p-4 md:p-6 space-y-6">
           <div>
@@ -175,7 +172,7 @@ export default function B2bDashboard() {
                     <YAxis yAxisId="right" orientation="right" stroke="hsl(var(--muted-foreground))" fontSize={11} />
                     <Tooltip contentStyle={tooltipStyle} />
                     <Legend />
-                    <Bar yAxisId="left" dataKey="orders" name="Orders" fill="#E5B84A" radius={[6, 6, 0, 0]} />
+                    <Bar yAxisId="left" dataKey="orders" name="Orders" fill="#7489F8" radius={[6, 6, 0, 0]} />
                     <Line yAxisId="right" type="monotone" dataKey="revenue" name="Revenue (£)" stroke="#10b981" strokeWidth={2} dot={false} />
                   </ComposedChart>
                 </ResponsiveContainer>
@@ -213,7 +210,7 @@ export default function B2bDashboard() {
                     <XAxis type="number" stroke="hsl(var(--muted-foreground))" fontSize={11} />
                     <YAxis dataKey="name" type="category" stroke="hsl(var(--muted-foreground))" fontSize={11} width={140} />
                     <Tooltip contentStyle={tooltipStyle} formatter={(v: any, n: any) => (n === 'Revenue (£)' ? gbp(Number(v)) : v)} />
-                    <Bar dataKey="revenue" name="Revenue (£)" fill="#D4A017" radius={[0, 6, 6, 0]} />
+                    <Bar dataKey="revenue" name="Revenue (£)" fill="#3D5CF5" radius={[0, 6, 6, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               )}

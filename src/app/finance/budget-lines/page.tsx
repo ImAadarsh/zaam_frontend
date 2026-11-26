@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { listBudgetLines, createBudgetLine, updateBudgetLine, deleteBudgetLine, listOrganizations, listBusinessUnits, listLedgerAccounts, listFiscalPeriods, listCostCenters } from '@/lib/api';
 import { toast } from 'sonner';
@@ -12,6 +11,7 @@ import { useApiAccess } from '@/hooks/use-api-access';
 import { ColumnDef } from '@tanstack/react-table';
 import { Pencil, Trash2, Plus, X } from 'lucide-react';
 
+import { SearchableSelect } from '@/components/searchable-select';
 type BudgetLine = {
   id: string;
   budgetedAmount: number;
@@ -230,8 +230,7 @@ export default function BudgetLinesPage() {
   if (!hydrated || loading) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Finance · Budget Lines" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -246,8 +245,7 @@ export default function BudgetLinesPage() {
   if (!hasAccess) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Finance · Budget Lines" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -264,8 +262,7 @@ export default function BudgetLinesPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Finance · Budget Lines" />
         <main className="flex-1 overflow-auto p-4 md:p-6">
           <div className="space-y-6">
@@ -299,44 +296,15 @@ export default function BudgetLinesPage() {
                   <form onSubmit={onCreate} className="p-6 space-y-4">
                     <div>
                       <label className="block text-sm font-medium mb-1">Ledger Account *</label>
-                      <select
-                        value={form.ledgerAccountId}
-                        onChange={(e) => setForm({ ...form, ledgerAccountId: e.target.value })}
-                        className="w-full px-3 py-2 border border-border rounded-lg bg-background"
-                        required
-                      >
-                        <option value="">Select Ledger Account</option>
-                        {ledgerAccounts.map(la => (
-                          <option key={la.id} value={la.id}>{la.accountCode} - {la.accountName}</option>
-                        ))}
-                      </select>
+                      <SearchableSelect value={(form.ledgerAccountId) == null ? '' : String(form.ledgerAccountId)} onChange={(v: string) => setForm({ ...form, ledgerAccountId: v })} options={ledgerAccounts.map((la) => ({ value: String(la.id), label: `${la.accountCode}- ${la.accountName}` }))} emptyLabel={"Select Ledger Account"} className="w-full" required />
                     </div>
                     <div>
                       <label className="block text-sm font-medium mb-1">Fiscal Period *</label>
-                      <select
-                        value={form.fiscalPeriodId}
-                        onChange={(e) => setForm({ ...form, fiscalPeriodId: e.target.value })}
-                        className="w-full px-3 py-2 border border-border rounded-lg bg-background"
-                        required
-                      >
-                        <option value="">Select Fiscal Period</option>
-                        {fiscalPeriods.map(fp => (
-                          <option key={fp.id} value={fp.id}>{fp.periodName}</option>
-                        ))}
-                      </select>
+                      <SearchableSelect value={(form.fiscalPeriodId) == null ? '' : String(form.fiscalPeriodId)} onChange={(v: string) => setForm({ ...form, fiscalPeriodId: v })} options={fiscalPeriods.map((fp) => ({ value: String(fp.id), label: `${fp.periodName}` }))} emptyLabel={"Select Fiscal Period"} className="w-full" required />
                     </div>
                     <div>
                       <label className="block text-sm font-medium mb-1">Cost Center</label>
-                      <select
-                        value={form.costCenterId}
-                        onChange={(e) => setForm({ ...form, costCenterId: e.target.value })}
-                        className="w-full px-3 py-2 border border-border rounded-lg bg-background"
-                      >
-                        <option value="">None</option>
-                        {costCenters.map(cc => (
-                          <option key={cc.id} value={cc.id}>{cc.code} - {cc.name}</option>
-                        ))}
-                      </select>
+                      <SearchableSelect value={(form.costCenterId) == null ? '' : String(form.costCenterId)} onChange={(v: string) => setForm({ ...form, costCenterId: v })} options={costCenters.map((cc) => ({ value: String(cc.id), label: `${cc.code}- ${cc.name}` }))} emptyLabel={"None"} className="w-full" />
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                       <div>
@@ -395,44 +363,15 @@ export default function BudgetLinesPage() {
                   <form onSubmit={onUpdate} className="p-6 space-y-4">
                     <div>
                       <label className="block text-sm font-medium mb-1">Ledger Account *</label>
-                      <select
-                        value={editForm.ledgerAccountId}
-                        onChange={(e) => setEditForm({ ...editForm, ledgerAccountId: e.target.value })}
-                        className="w-full px-3 py-2 border border-border rounded-lg bg-background"
-                        required
-                      >
-                        <option value="">Select Ledger Account</option>
-                        {ledgerAccounts.map(la => (
-                          <option key={la.id} value={la.id}>{la.accountCode} - {la.accountName}</option>
-                        ))}
-                      </select>
+                      <SearchableSelect value={(editForm.ledgerAccountId) == null ? '' : String(editForm.ledgerAccountId)} onChange={(v: string) => setEditForm({ ...editForm, ledgerAccountId: v })} options={ledgerAccounts.map((la) => ({ value: String(la.id), label: `${la.accountCode}- ${la.accountName}` }))} emptyLabel={"Select Ledger Account"} className="w-full" required />
                     </div>
                     <div>
                       <label className="block text-sm font-medium mb-1">Fiscal Period *</label>
-                      <select
-                        value={editForm.fiscalPeriodId}
-                        onChange={(e) => setEditForm({ ...editForm, fiscalPeriodId: e.target.value })}
-                        className="w-full px-3 py-2 border border-border rounded-lg bg-background"
-                        required
-                      >
-                        <option value="">Select Fiscal Period</option>
-                        {fiscalPeriods.map(fp => (
-                          <option key={fp.id} value={fp.id}>{fp.periodName}</option>
-                        ))}
-                      </select>
+                      <SearchableSelect value={(editForm.fiscalPeriodId) == null ? '' : String(editForm.fiscalPeriodId)} onChange={(v: string) => setEditForm({ ...editForm, fiscalPeriodId: v })} options={fiscalPeriods.map((fp) => ({ value: String(fp.id), label: `${fp.periodName}` }))} emptyLabel={"Select Fiscal Period"} className="w-full" required />
                     </div>
                     <div>
                       <label className="block text-sm font-medium mb-1">Cost Center</label>
-                      <select
-                        value={editForm.costCenterId}
-                        onChange={(e) => setEditForm({ ...editForm, costCenterId: e.target.value })}
-                        className="w-full px-3 py-2 border border-border rounded-lg bg-background"
-                      >
-                        <option value="">None</option>
-                        {costCenters.map(cc => (
-                          <option key={cc.id} value={cc.id}>{cc.code} - {cc.name}</option>
-                        ))}
-                      </select>
+                      <SearchableSelect value={(editForm.costCenterId) == null ? '' : String(editForm.costCenterId)} onChange={(v: string) => setEditForm({ ...editForm, costCenterId: v })} options={costCenters.map((cc) => ({ value: String(cc.id), label: `${cc.code}- ${cc.name}` }))} emptyLabel={"None"} className="w-full" />
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                       <div>

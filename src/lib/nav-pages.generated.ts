@@ -15,64 +15,6 @@ export const NAV_MODULES: NavModule[] = [
     ]
   },
   {
-    "module": "Identity & Access",
-    "pages": [
-      {
-        "key": "iam.dashboard",
-        "path": "/iam/dashboard",
-        "label": "Overview",
-        "roles": [
-          "ADMIN",
-          "SUPER_ADMIN"
-        ]
-      },
-      {
-        "key": "iam.organizations",
-        "path": "/iam/organizations",
-        "label": "Organizations",
-        "roles": [
-          "ADMIN",
-          "SUPER_ADMIN"
-        ]
-      },
-      {
-        "key": "iam.users",
-        "path": "/iam/users",
-        "label": "Users",
-        "roles": [
-          "ADMIN",
-          "SUPER_ADMIN"
-        ]
-      },
-      {
-        "key": "iam.roles",
-        "path": "/iam/roles",
-        "label": "Roles",
-        "roles": [
-          "ADMIN",
-          "SUPER_ADMIN"
-        ]
-      },
-      {
-        "key": "iam.audit-logs",
-        "path": "/iam/audit-logs",
-        "label": "Audit Logs",
-        "roles": [
-          "ADMIN",
-          "SUPER_ADMIN"
-        ]
-      },
-      {
-        "key": "iam.api-keys",
-        "path": "/iam/api-keys",
-        "label": "API Keys",
-        "roles": [
-          "SUPER_ADMIN"
-        ]
-      }
-    ]
-  },
-  {
     "module": "Product & Catalog",
     "pages": [
       {
@@ -515,6 +457,51 @@ export const NAV_MODULES: NavModule[] = [
           "SUPER_ADMIN",
           "SALES_REP",
           "B2B_M"
+        ]
+      }
+    ]
+  },
+  {
+    "module": "Fulfillment & 3PL",
+    "pages": [
+      {
+        "key": "fulfillment.dashboard",
+        "path": "/fulfillment/dashboard",
+        "label": "Overview",
+        "roles": [
+          "ADMIN",
+          "SUPER_ADMIN",
+          "WAREHOUSE_MANAGER"
+        ]
+      },
+      {
+        "key": "fulfillment.pick-pack",
+        "path": "/fulfillment/pick-pack",
+        "label": "Pick/Pack",
+        "roles": [
+          "ADMIN",
+          "SUPER_ADMIN",
+          "WAREHOUSE_MANAGER"
+        ]
+      },
+      {
+        "key": "fulfillment.shipments",
+        "path": "/fulfillment/shipments",
+        "label": "Shipments",
+        "roles": [
+          "ADMIN",
+          "SUPER_ADMIN",
+          "WAREHOUSE_MANAGER"
+        ]
+      },
+      {
+        "key": "fulfillment.tracking",
+        "path": "/fulfillment/tracking",
+        "label": "Tracking",
+        "roles": [
+          "ADMIN",
+          "SUPER_ADMIN",
+          "WAREHOUSE_MANAGER"
         ]
       }
     ]
@@ -1036,137 +1023,6 @@ export const NAV_MODULES: NavModule[] = [
     ]
   },
   {
-    "module": "Analytics & Reporting",
-    "pages": [
-      {
-        "key": "analytics.dashboard",
-        "path": "/analytics/dashboard",
-        "label": "Sales Dashboard",
-        "roles": [
-          "ADMIN",
-          "SUPER_ADMIN",
-          "FINANCE"
-        ]
-      },
-      {
-        "key": "analytics.reports",
-        "path": "/analytics/reports",
-        "label": "Reports",
-        "roles": [
-          "ADMIN",
-          "SUPER_ADMIN",
-          "FINANCE"
-        ]
-      },
-      {
-        "key": "analytics.scheduled-reports",
-        "path": "/analytics/scheduled-reports",
-        "label": "Scheduled",
-        "roles": [
-          "ADMIN",
-          "SUPER_ADMIN",
-          "FINANCE"
-        ]
-      },
-      {
-        "key": "analytics.exports",
-        "path": "/analytics/exports",
-        "label": "Data Exports",
-        "roles": [
-          "ADMIN",
-          "SUPER_ADMIN",
-          "FINANCE"
-        ]
-      }
-    ]
-  },
-  {
-    "module": "Fulfillment & 3PL",
-    "pages": [
-      {
-        "key": "fulfillment.dashboard",
-        "path": "/fulfillment/dashboard",
-        "label": "Overview",
-        "roles": [
-          "ADMIN",
-          "SUPER_ADMIN",
-          "WAREHOUSE_MANAGER"
-        ]
-      },
-      {
-        "key": "fulfillment.pick-pack",
-        "path": "/fulfillment/pick-pack",
-        "label": "Pick/Pack",
-        "roles": [
-          "ADMIN",
-          "SUPER_ADMIN",
-          "WAREHOUSE_MANAGER"
-        ]
-      },
-      {
-        "key": "fulfillment.shipments",
-        "path": "/fulfillment/shipments",
-        "label": "Shipments",
-        "roles": [
-          "ADMIN",
-          "SUPER_ADMIN",
-          "WAREHOUSE_MANAGER"
-        ]
-      },
-      {
-        "key": "fulfillment.tracking",
-        "path": "/fulfillment/tracking",
-        "label": "Tracking",
-        "roles": [
-          "ADMIN",
-          "SUPER_ADMIN",
-          "WAREHOUSE_MANAGER"
-        ]
-      }
-    ]
-  },
-  {
-    "module": "System & Config",
-    "pages": [
-      {
-        "key": "system.dashboard",
-        "path": "/system/dashboard",
-        "label": "Overview",
-        "roles": [
-          "ADMIN",
-          "SUPER_ADMIN"
-        ]
-      },
-      {
-        "key": "system.settings",
-        "path": "/system/settings",
-        "label": "Settings",
-        "roles": [
-          "ADMIN",
-          "SUPER_ADMIN"
-        ]
-      },
-      {
-        "key": "system.templates",
-        "path": "/system/templates",
-        "label": "Templates",
-        "roles": [
-          "ADMIN",
-          "SUPER_ADMIN"
-        ]
-      },
-      {
-        "key": "system.webhooks",
-        "path": "/system/webhooks",
-        "label": "Webhooks",
-        "roles": [
-          "ADMIN",
-          "SUPER_ADMIN"
-        ]
-      }
-    ]
-  },
-  {
     "module": "CRM & Customer Service",
     "pages": [
       {
@@ -1506,6 +1362,150 @@ export const NAV_MODULES: NavModule[] = [
           "ADMIN",
           "SUPER_ADMIN",
           "SOCIAL_MANAGER"
+        ]
+      }
+    ]
+  },
+  {
+    "module": "Analytics & Reporting",
+    "pages": [
+      {
+        "key": "analytics.dashboard",
+        "path": "/analytics/dashboard",
+        "label": "Sales Dashboard",
+        "roles": [
+          "ADMIN",
+          "SUPER_ADMIN",
+          "FINANCE"
+        ]
+      },
+      {
+        "key": "analytics.reports",
+        "path": "/analytics/reports",
+        "label": "Reports",
+        "roles": [
+          "ADMIN",
+          "SUPER_ADMIN",
+          "FINANCE"
+        ]
+      },
+      {
+        "key": "analytics.scheduled-reports",
+        "path": "/analytics/scheduled-reports",
+        "label": "Scheduled",
+        "roles": [
+          "ADMIN",
+          "SUPER_ADMIN",
+          "FINANCE"
+        ]
+      },
+      {
+        "key": "analytics.exports",
+        "path": "/analytics/exports",
+        "label": "Data Exports",
+        "roles": [
+          "ADMIN",
+          "SUPER_ADMIN",
+          "FINANCE"
+        ]
+      }
+    ]
+  },
+  {
+    "module": "Identity & Access",
+    "pages": [
+      {
+        "key": "iam.dashboard",
+        "path": "/iam/dashboard",
+        "label": "Overview",
+        "roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ]
+      },
+      {
+        "key": "iam.organizations",
+        "path": "/iam/organizations",
+        "label": "Organizations",
+        "roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ]
+      },
+      {
+        "key": "iam.users",
+        "path": "/iam/users",
+        "label": "Users",
+        "roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ]
+      },
+      {
+        "key": "iam.roles",
+        "path": "/iam/roles",
+        "label": "Roles",
+        "roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ]
+      },
+      {
+        "key": "iam.audit-logs",
+        "path": "/iam/audit-logs",
+        "label": "Audit Logs",
+        "roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ]
+      },
+      {
+        "key": "iam.api-keys",
+        "path": "/iam/api-keys",
+        "label": "API Keys",
+        "roles": [
+          "SUPER_ADMIN"
+        ]
+      }
+    ]
+  },
+  {
+    "module": "System & Config",
+    "pages": [
+      {
+        "key": "system.dashboard",
+        "path": "/system/dashboard",
+        "label": "Overview",
+        "roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ]
+      },
+      {
+        "key": "system.settings",
+        "path": "/system/settings",
+        "label": "Settings",
+        "roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ]
+      },
+      {
+        "key": "system.templates",
+        "path": "/system/templates",
+        "label": "Templates",
+        "roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ]
+      },
+      {
+        "key": "system.webhooks",
+        "path": "/system/webhooks",
+        "label": "Webhooks",
+        "roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
         ]
       }
     ]

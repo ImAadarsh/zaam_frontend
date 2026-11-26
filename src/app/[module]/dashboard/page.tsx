@@ -5,7 +5,6 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useApiAccess } from '@/hooks/use-api-access';
 import { DateRangeFilter, rangeForPreset, inRange, bucketsForRange, bucketKey, type DateRange } from '@/components/date-range-filter';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { getSession } from '@/lib/auth';
 import { StatCard } from '@/components/stat-card';
@@ -13,7 +12,7 @@ import { listUsers, listRoles, listAuditLogs, listOrganizations, listBusinessUni
 import { Users, Shield, Key, FileText, UserCog, TrendingUp, Activity, Building2, Briefcase, MapPin, Package2, Tag, DollarSign, Receipt, Truck, Package, Settings, Share2, Globe, Upload, ShoppingCart, Download, Plug } from 'lucide-react';
 import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 
-const COLORS = ['#D4A017', '#E5B84A', '#F0D07C', '#8B7012', '#A68A1A'];
+const COLORS = ['#3D5CF5', '#7489F8', '#A6B4FC', '#2338B0', '#2C47DB'];
 
 export default function ModuleDashboardPage() {
   const router = useRouter();
@@ -388,8 +387,7 @@ export default function ModuleDashboardPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title={`${mod.name} · Dashboard`} />
         <main className="p-4 md:p-6 space-y-6">
           {params.module === 'iam' ? (
@@ -491,8 +489,8 @@ export default function ModuleDashboardPage() {
                     <AreaChart data={chartData.userGrowth}>
                       <defs>
                         <linearGradient id="colorUsers" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#D4A017" stopOpacity={0.3} />
-                          <stop offset="95%" stopColor="#D4A017" stopOpacity={0} />
+                          <stop offset="5%" stopColor="#3D5CF5" stopOpacity={0.3} />
+                          <stop offset="95%" stopColor="#3D5CF5" stopOpacity={0} />
                         </linearGradient>
                       </defs>
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
@@ -505,8 +503,8 @@ export default function ModuleDashboardPage() {
                           borderRadius: '8px'
                         }}
                       />
-                      <Area type="monotone" dataKey="users" stroke="#D4A017" fillOpacity={1} fill="url(#colorUsers)" strokeWidth={2} />
-                      <Area type="monotone" dataKey="active" stroke="#E5B84A" fillOpacity={0.5} fill="#E5B84A" strokeWidth={2} />
+                      <Area type="monotone" dataKey="users" stroke="#3D5CF5" fillOpacity={1} fill="url(#colorUsers)" strokeWidth={2} />
+                      <Area type="monotone" dataKey="active" stroke="#7489F8" fillOpacity={0.5} fill="#7489F8" strokeWidth={2} />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
@@ -530,8 +528,8 @@ export default function ModuleDashboardPage() {
                         }}
                       />
                       <Legend />
-                      <Bar dataKey="logins" fill="#D4A017" radius={[8, 8, 0, 0]} />
-                      <Bar dataKey="actions" fill="#E5B84A" radius={[8, 8, 0, 0]} />
+                      <Bar dataKey="logins" fill="#3D5CF5" radius={[8, 8, 0, 0]} />
+                      <Bar dataKey="actions" fill="#7489F8" radius={[8, 8, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -587,7 +585,7 @@ export default function ModuleDashboardPage() {
                           borderRadius: '8px'
                         }}
                       />
-                      <Bar dataKey="value" fill="#D4A017" radius={[0, 8, 8, 0]} />
+                      <Bar dataKey="value" fill="#3D5CF5" radius={[0, 8, 8, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -684,8 +682,8 @@ export default function ModuleDashboardPage() {
                     <AreaChart data={catalogCharts.growth}>
                       <defs>
                         <linearGradient id="colorCatalog" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#D4A017" stopOpacity={0.3} />
-                          <stop offset="95%" stopColor="#D4A017" stopOpacity={0} />
+                          <stop offset="5%" stopColor="#3D5CF5" stopOpacity={0.3} />
+                          <stop offset="95%" stopColor="#3D5CF5" stopOpacity={0} />
                         </linearGradient>
                       </defs>
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
@@ -698,8 +696,8 @@ export default function ModuleDashboardPage() {
                           borderRadius: '8px'
                         }}
                       />
-                      <Area type="monotone" dataKey="users" name="Created" stroke="#D4A017" fillOpacity={1} fill="url(#colorCatalog)" strokeWidth={2} />
-                      <Area type="monotone" dataKey="active" name="Active" stroke="#E5B84A" fillOpacity={0.5} fill="#E5B84A" strokeWidth={2} />
+                      <Area type="monotone" dataKey="users" name="Created" stroke="#3D5CF5" fillOpacity={1} fill="url(#colorCatalog)" strokeWidth={2} />
+                      <Area type="monotone" dataKey="active" name="Active" stroke="#7489F8" fillOpacity={0.5} fill="#7489F8" strokeWidth={2} />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
@@ -755,7 +753,7 @@ export default function ModuleDashboardPage() {
                           borderRadius: '8px'
                         }}
                       />
-                      <Bar dataKey="value" fill="#D4A017" radius={[0, 8, 8, 0]} />
+                      <Bar dataKey="value" fill="#3D5CF5" radius={[0, 8, 8, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

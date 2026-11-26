@@ -1,7 +1,6 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { useSession } from '@/hooks/use-session';
@@ -20,6 +19,7 @@ import { toast } from 'sonner';
 import { ColumnDef } from '@tanstack/react-table';
 import { BookOpen, Check, Eye, Plus, Thermometer, X } from 'lucide-react';
 
+import { SearchableSelect } from '@/components/searchable-select';
 export default function LeavePage() {
   const router = useRouter();
   const { session, hydrated } = useSession();
@@ -216,7 +216,7 @@ export default function LeavePage() {
       accessorFn: (r) => employeeName(r.employee),
       header: 'Employee',
       cell: ({ row }) => (
-        <button type="button" onClick={() => setDetail(row.original)} className="text-[#D4A017] hover:underline font-medium text-left">
+        <button type="button" onClick={() => setDetail(row.original)} className="text-zaam-500 hover:underline font-medium text-left">
           {employeeName(row.original.employee)}
         </button>
       ),
@@ -246,7 +246,7 @@ export default function LeavePage() {
       header: '',
       cell: ({ row }) => {
         const viewBtn = (
-          <button type="button" onClick={() => setDetail(row.original)} className="p-1.5 rounded-lg text-muted-foreground hover:text-[#D4A017] hover:bg-muted" title="View details">
+          <button type="button" onClick={() => setDetail(row.original)} className="p-1.5 rounded-lg text-muted-foreground hover:text-zaam-500 hover:bg-muted" title="View details">
             <Eye size={16} />
           </button>
         );
@@ -295,27 +295,26 @@ export default function LeavePage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="HR · Leave & SSP" />
         <main className="p-6 md:p-8 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex gap-2">
-              <button type="button" onClick={() => setView('leave')} className={`h-10 px-4 rounded-xl text-sm font-medium ${view === 'leave' ? 'bg-[#D4A017]/15 ring-1 ring-[#D4A017]/30' : 'bg-muted'}`}>Leave requests</button>
-              <button type="button" onClick={() => setView('ssp')} className={`h-10 px-4 rounded-xl text-sm font-medium ${view === 'ssp' ? 'bg-[#D4A017]/15 ring-1 ring-[#D4A017]/30' : 'bg-muted'}`}>SSP / Sick</button>
-              <button type="button" onClick={() => setView('policies')} className={`h-10 px-4 rounded-xl text-sm font-medium ${view === 'policies' ? 'bg-[#D4A017]/15 ring-1 ring-[#D4A017]/30' : 'bg-muted'}`}>Policies</button>
+              <button type="button" onClick={() => setView('leave')} className={`h-10 px-4 rounded-xl text-sm font-medium ${view === 'leave' ? 'bg-zaam-500/15 ring-1 ring-zaam-500/30' : 'bg-muted'}`}>Leave requests</button>
+              <button type="button" onClick={() => setView('ssp')} className={`h-10 px-4 rounded-xl text-sm font-medium ${view === 'ssp' ? 'bg-zaam-500/15 ring-1 ring-zaam-500/30' : 'bg-muted'}`}>SSP / Sick</button>
+              <button type="button" onClick={() => setView('policies')} className={`h-10 px-4 rounded-xl text-sm font-medium ${view === 'policies' ? 'bg-zaam-500/15 ring-1 ring-zaam-500/30' : 'bg-muted'}`}>Policies</button>
             </div>
             <div className="flex gap-2">
               {view === 'ssp' ? (
-                <button type="button" onClick={() => setSickOpen(true)} className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white text-sm font-medium shadow-lg shadow-[#D4A017]/20">
+                <button type="button" onClick={() => setSickOpen(true)} className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-zaam-500 hover:bg-zaam-600 text-white text-sm font-medium shadow-lg shadow-zaam-500/20">
                   <Thermometer size={14} /> Record sick episode
                 </button>
               ) : view === 'policies' ? (
-                <button type="button" onClick={() => setPolicyOpen(true)} className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white text-sm font-medium shadow-lg shadow-[#D4A017]/20">
+                <button type="button" onClick={() => setPolicyOpen(true)} className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-zaam-500 hover:bg-zaam-600 text-white text-sm font-medium shadow-lg shadow-zaam-500/20">
                   <Plus size={14} /> New leave policy
                 </button>
               ) : (
-                <button type="button" onClick={() => { setForm({ employeeId: '', leaveType: 'vacation', startDate: '', endDate: '', totalDays: 1, reason: '', notes: '' }); setOpen(true); }} className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white text-sm font-medium shadow-lg shadow-[#D4A017]/20">
+                <button type="button" onClick={() => { setForm({ employeeId: '', leaveType: 'vacation', startDate: '', endDate: '', totalDays: 1, reason: '', notes: '' }); setOpen(true); }} className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-zaam-500 hover:bg-zaam-600 text-white text-sm font-medium shadow-lg shadow-zaam-500/20">
                   <Plus size={14} /> Create leave request
                 </button>
               )}
@@ -329,7 +328,7 @@ export default function LeavePage() {
                   <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
                     {employeeName(b.employee)} · {b.policyName || (b.leaveType || 'leave').replace(/_/g, ' ')} {b.year}
                   </div>
-                  <div className="mt-1 text-xl font-bold text-[#D4A017]">{b.remainingDays ?? '—'} days</div>
+                  <div className="mt-1 text-xl font-bold text-zaam-500">{b.remainingDays ?? '—'} days</div>
                   <div className="text-xs text-muted-foreground">
                     remaining of {Number(b.entitledDays ?? 0) + Number(b.carriedDays ?? 0)} · {b.usedDays ?? 0} taken{Number(b.pendingDays) > 0 ? ` · ${b.pendingDays} pending` : ''}
                   </div>
@@ -355,7 +354,7 @@ export default function LeavePage() {
               {!policiesApiNote && policies.length === 0 ? (
                 <div className="glass-panel rounded-2xl border border-border/50 p-10 text-center">
                   <p className="text-sm text-muted-foreground mb-3">No leave policies yet.</p>
-                  <button type="button" onClick={() => setPolicyOpen(true)} className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#D4A017] text-white text-sm font-medium">
+                  <button type="button" onClick={() => setPolicyOpen(true)} className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-zaam-500 text-white text-sm font-medium">
                     <Plus size={14} /> New leave policy
                   </button>
                 </div>
@@ -368,7 +367,7 @@ export default function LeavePage() {
               {sick.length === 0 && (
                 <div className="p-8 text-center">
                   <p className="text-sm text-muted-foreground mb-3">No SSP / sick episodes recorded yet.</p>
-                  <button type="button" onClick={() => setSickOpen(true)} className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#D4A017] text-white text-sm font-medium">
+                  <button type="button" onClick={() => setSickOpen(true)} className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-zaam-500 text-white text-sm font-medium">
                     <Thermometer size={14} /> Record sick episode
                   </button>
                 </div>
@@ -401,10 +400,7 @@ export default function LeavePage() {
       <HrModal open={open} onClose={() => setOpen(false)} title="Request leave" icon={Plus}>
         <form onSubmit={onCreate} className="space-y-4">
           <HrField label="Employee">
-            <select className={hrInputClass} required value={form.employeeId} onChange={(e) => setForm({ ...form, employeeId: e.target.value })}>
-              <option value="">Select…</option>
-              {employees.map((e) => <option key={e.id} value={e.id}>{employeeName(e)}</option>)}
-            </select>
+            <SearchableSelect value={(form.employeeId) == null ? '' : String(form.employeeId)} onChange={(v: string) => setForm({ ...form, employeeId: v })} options={employees.map((e) => ({ value: String(e.id), label: `${employeeName(e)}` }))} emptyLabel={"Select…"} required />
           </HrField>
           <HrField label="Type">
             <select className={hrInputClass} value={form.leaveType} onChange={(e) => setForm({ ...form, leaveType: e.target.value })}>
@@ -454,7 +450,7 @@ export default function LeavePage() {
             />
           </HrField>
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" className="accent-[#D4A017]" checked={policyForm.carriesOver} onChange={(e) => setPolicyForm({ ...policyForm, carriesOver: e.target.checked })} />
+            <input type="checkbox" className="accent-zaam-500" checked={policyForm.carriesOver} onChange={(e) => setPolicyForm({ ...policyForm, carriesOver: e.target.checked })} />
             Allow carry-over to next holiday year
           </label>
           <HrField label="Notes">
@@ -467,10 +463,7 @@ export default function LeavePage() {
       <HrModal open={sickOpen} onClose={() => setSickOpen(false)} title="Sick / SSP episode" icon={Thermometer}>
         <form onSubmit={onSick} className="space-y-4">
           <HrField label="Employee">
-            <select className={hrInputClass} required value={sickForm.employeeId} onChange={(e) => setSickForm({ ...sickForm, employeeId: e.target.value })}>
-              <option value="">Select…</option>
-              {employees.map((e) => <option key={e.id} value={e.id}>{employeeName(e)}</option>)}
-            </select>
+            <SearchableSelect value={(sickForm.employeeId) == null ? '' : String(sickForm.employeeId)} onChange={(v: string) => setSickForm({ ...sickForm, employeeId: v })} options={employees.map((e) => ({ value: String(e.id), label: `${employeeName(e)}` }))} emptyLabel={"Select…"} required />
           </HrField>
           <div className="grid grid-cols-2 gap-3">
             <HrField label="Start"><input type="date" className={hrInputClass} required value={sickForm.startDate} onChange={(e) => setSickForm({ ...sickForm, startDate: e.target.value })} /></HrField>

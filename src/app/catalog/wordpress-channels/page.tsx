@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import {
   listChannelConnections,
@@ -56,6 +55,7 @@ import {
 } from 'lucide-react';
 import { activeWarehouses } from '@/components/inventory/location-status-badge';
 
+import { SearchableSelect } from '@/components/searchable-select';
 type WpConnection = {
   id: string;
   name: string;
@@ -498,9 +498,19 @@ export default function WordPressChannelsPage() {
       });
       setImportPhase('Done!');
       setImportResult(res.data.summary);
+      try {
+        sessionStorage.setItem(
+          `zaam_wp_import_result_${selectedConnId}`,
+          JSON.stringify({ at: Date.now(), summary: res.data.summary })
+        );
+      } catch { /* ignore */ }
       toast.success('Import completed');
       const jobsRes = await listProductImportJobs({ organizationId: importOrgId, limit: 20 }).catch(() => null);
       if (jobsRes?.data) setJobs(jobsRes.data);
+      // Refresh browse + sync badges so already-imported products show correctly
+      try {
+        await handleBrowse();
+      } catch { /* browse optional after import */ }
     } catch (e: any) {
       setImportPhase('');
       toast.error(friendlyWooError(e?.response?.data?.error?.message) || 'Import failed');
@@ -565,14 +575,13 @@ export default function WordPressChannelsPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Catalog · WordPress Channels" />
         <main className="flex-1 overflow-auto p-4 md:p-6 max-w-5xl">
 
           {loading ? (
             <div className="flex items-center justify-center py-20">
-              <Loader2 className="h-8 w-8 animate-spin text-[#D4A017]" />
+              <Loader2 className="h-8 w-8 animate-spin text-zaam-500" />
             </div>
           ) : (
             <>
@@ -595,7 +604,7 @@ export default function WordPressChannelsPage() {
                     onClick={() => setActiveTab(id)}
                     className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
                       activeTab === id
-                        ? 'border-[#D4A017] text-[#D4A017]'
+                        ? 'border-zaam-500 text-zaam-500'
                         : 'border-transparent text-muted-foreground hover:text-foreground'
                     }`}
                   >
@@ -620,7 +629,7 @@ export default function WordPressChannelsPage() {
                   </div>
 
                   {showAddForm && (
-                    <form onSubmit={handleSaveConnection} className="rounded-2xl border border-border bg-card/50 p-5 space-y-4">
+                    <form onSubmit={handleSaveConnection} className="rounded-2xl border border-border bg-card p-5 space-y-4">
                       <h3 className="font-semibold text-sm">New WordPress connection</h3>
                       <div className="grid gap-3 sm:grid-cols-2">
                         <label className="block text-sm font-medium sm:col-span-2">
@@ -685,7 +694,7 @@ export default function WordPressChannelsPage() {
                       </div>
                       <div className="flex gap-2">
                         <button type="submit" disabled={savingConn}
-                          className="inline-flex items-center gap-2 rounded-lg bg-[#D4A017] px-4 py-2 text-sm font-medium text-black disabled:opacity-50">
+                          className="inline-flex items-center gap-2 rounded-lg bg-zaam-500 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
                           {savingConn ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
                           Save connection
                         </button>
@@ -706,7 +715,7 @@ export default function WordPressChannelsPage() {
                   ) : (
                     <ul className="divide-y divide-border rounded-2xl border border-border overflow-hidden">
                       {connections.map((c) => (
-                        <li key={c.id} className={`flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-sm bg-background/30 ${selectedConnId === c.id ? 'bg-[#D4A017]/5 border-l-2 border-l-[#D4A017]' : ''}`}>
+                        <li key={c.id} className={`flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-sm bg-background/30 ${selectedConnId === c.id ? 'bg-zaam-500/5 border-l-2 border-l-zaam-500' : ''}`}>
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
                               <span className="font-medium">{c.name}</span>
@@ -777,16 +786,7 @@ export default function WordPressChannelsPage() {
                 <section className="space-y-4">
                   {/* ── Top bar: connection + search + filter toggle ── */}
                   <div className="flex flex-wrap items-center gap-3">
-                    <select
-                      className="rounded-lg border border-border bg-background px-3 py-2 text-sm"
-                      value={selectedConnId}
-                      onChange={(e) => { setSelectedConnId(e.target.value); setWpProducts([]); }}
-                    >
-                      <option value="">Select connection…</option>
-                      {connections.map((c) => (
-                        <option key={c.id} value={c.id}>{c.name}</option>
-                      ))}
-                    </select>
+                    <SearchableSelect value={(selectedConnId) == null ? '' : String(selectedConnId)} onChange={(v: string) => { setSelectedConnId(v); setWpProducts([]); }} options={connections.map((c) => ({ value: String(c.id), label: `${c.name}` }))} emptyLabel={"Select connection…"} />
                     <div className="relative flex-1 min-w-48">
                       <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                       <input
@@ -799,17 +799,17 @@ export default function WordPressChannelsPage() {
                     </div>
                     <button type="button" onClick={() => setShowFilters((v) => !v)}
                       className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors
-                        ${showFilters ? 'border-[#D4A017] bg-[#D4A017]/10 text-[#D4A017]' : 'border-border bg-background text-muted-foreground hover:text-foreground'}`}>
-                      <RefreshCw size={14} className={showFilters ? 'text-[#D4A017]' : ''} />
+                        ${showFilters ? 'border-zaam-500 bg-zaam-500/10 text-zaam-500' : 'border-border bg-background text-muted-foreground hover:text-foreground'}`}>
+                      <RefreshCw size={14} className={showFilters ? 'text-zaam-500' : ''} />
                       Filters
                       {(filterType || filterStock || filterMinPrice || filterMaxPrice || filterStatus !== 'any') && (
-                        <span className="rounded-full bg-[#D4A017] text-black text-[10px] font-bold px-1.5 py-0.5">
+                        <span className="rounded-full bg-zaam-500 text-white text-[10px] font-bold px-1.5 py-0.5">
                           {[filterType, filterStock, filterMinPrice || filterMaxPrice, filterStatus !== 'any' ? filterStatus : ''].filter(Boolean).length}
                         </span>
                       )}
                     </button>
                     <button type="button" onClick={() => handleBrowse(1)} disabled={browsing || !selectedConnId}
-                      className="inline-flex items-center gap-2 rounded-lg bg-[#D4A017] px-4 py-2 text-sm font-medium text-black disabled:opacity-50">
+                      className="inline-flex items-center gap-2 rounded-lg bg-zaam-500 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
                       {browsing ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}
                       Load products
                     </button>
@@ -817,7 +817,7 @@ export default function WordPressChannelsPage() {
 
                   {/* ── Expandable filter panel ── */}
                   {showFilters && (
-                    <div className="rounded-2xl border border-border bg-card/50 p-4 space-y-4">
+                    <div className="rounded-2xl border border-border bg-card p-4 space-y-4">
                       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                         {/* Type */}
                         <div className="space-y-1">
@@ -901,7 +901,7 @@ export default function WordPressChannelsPage() {
                           <X size={12} /> Reset filters
                         </button>
                         <button type="button" onClick={() => handleBrowse(1)} disabled={browsing || !selectedConnId}
-                          className="ml-auto inline-flex items-center gap-2 rounded-lg bg-[#D4A017] px-4 py-2 text-sm font-medium text-black disabled:opacity-50">
+                          className="ml-auto inline-flex items-center gap-2 rounded-lg bg-zaam-500 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
                           {browsing ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />}
                           Apply filters
                         </button>
@@ -920,10 +920,10 @@ export default function WordPressChannelsPage() {
                     </div>
                   )}
                   {health && (
-                    <div className="rounded-2xl border border-border bg-card/50 p-4">
+                    <div className="rounded-2xl border border-border bg-card p-4">
                       <div className="flex flex-wrap items-center justify-between gap-4">
                         <div className="flex items-center gap-2 text-sm font-medium">
-                          <Activity size={16} className="text-[#D4A017]" /> Sync health
+                          <Activity size={16} className="text-zaam-500" /> Sync health
                           {loadingHealth && <Loader2 size={12} className="animate-spin text-muted-foreground" />}
                         </div>
                         <div className="flex flex-wrap gap-4 text-sm">
@@ -953,7 +953,7 @@ export default function WordPressChannelsPage() {
                           </div>
                         </div>
                         <button type="button" onClick={() => handlePushPrices(true)} disabled={pushingPrices}
-                          className="inline-flex items-center gap-2 rounded-lg border border-[#D4A017]/40 bg-[#D4A017]/10 px-3 py-2 text-xs font-medium text-[#D4A017] hover:bg-[#D4A017]/20 disabled:opacity-50">
+                          className="inline-flex items-center gap-2 rounded-lg border border-zaam-500/40 bg-zaam-500/10 px-3 py-2 text-xs font-medium text-zaam-500 hover:bg-zaam-500/20 disabled:opacity-50">
                           {pushingPrices ? <Loader2 size={13} className="animate-spin" /> : <TrendingUp size={13} />}
                           Push prices to WP
                         </button>
@@ -975,14 +975,14 @@ export default function WordPressChannelsPage() {
                           <button type="button" onClick={toggleSelectAll}
                             className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
                             {selectedProductIds.size === wpProducts.length
-                              ? <CheckSquare size={16} className="text-[#D4A017]" />
+                              ? <CheckSquare size={16} className="text-zaam-500" />
                               : <Square size={16} />}
                             {selectedProductIds.size > 0 ? `${selectedProductIds.size} selected` : 'Select all on page'}
                           </button>
                           {selectedProductIds.size > 0 && (
                             <button type="button"
                               onClick={() => { setActiveTab('import'); setImportAll(false); }}
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#D4A017] px-3 py-1.5 text-sm font-medium text-black">
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-zaam-500 px-3 py-1.5 text-sm font-medium text-white">
                               <ArrowDownToLine size={14} />
                               Import {selectedProductIds.size} selected
                             </button>
@@ -1010,10 +1010,10 @@ export default function WordPressChannelsPage() {
                           <tbody className="divide-y divide-border/60">
                             {wpProducts.map((p) => (
                               <tr key={p.id} onClick={() => toggleProduct(p.id)}
-                                className={`cursor-pointer hover:bg-muted/30 ${selectedProductIds.has(p.id) ? 'bg-[#D4A017]/5' : ''}`}>
+                                className={`cursor-pointer hover:bg-muted/30 ${selectedProductIds.has(p.id) ? 'bg-zaam-500/5' : ''}`}>
                                 <td className="px-3 py-3">
                                   {selectedProductIds.has(p.id)
-                                    ? <CheckSquare size={16} className="text-[#D4A017]" />
+                                    ? <CheckSquare size={16} className="text-zaam-500" />
                                     : <Square size={16} className="text-muted-foreground" />}
                                 </td>
                                 <td className="px-3 py-2">
@@ -1055,7 +1055,7 @@ export default function WordPressChannelsPage() {
                                       onClick={() => handleQuickImport(p)}
                                       disabled={quickImporting === p.id}
                                       title="Quick import this product"
-                                      className="rounded-lg border border-[#D4A017]/40 bg-[#D4A017]/10 px-2 py-1 text-xs font-medium text-[#D4A017] hover:bg-[#D4A017]/20 disabled:opacity-50 whitespace-nowrap">
+                                      className="rounded-lg border border-zaam-500/40 bg-zaam-500/10 px-2 py-1 text-xs font-medium text-zaam-500 hover:bg-zaam-500/20 disabled:opacity-50 whitespace-nowrap">
                                       {quickImporting === p.id ? <Loader2 size={11} className="animate-spin" /> : <ArrowDownToLine size={11} />}
                                     </button>
                                     <button type="button"
@@ -1104,47 +1104,27 @@ export default function WordPressChannelsPage() {
                   <h2 className="text-lg font-semibold">Import from WordPress</h2>
                   <p className="text-sm text-muted-foreground">Pull products from your WordPress/WooCommerce store into the ERP catalog.</p>
 
-                  <div className="rounded-2xl border border-border bg-card/50 p-5 space-y-4">
+                  <div className="rounded-2xl border border-border bg-card p-5 space-y-4">
                     <div className="grid gap-4 sm:grid-cols-2">
                       <label className="block text-sm font-medium">
                         Connection <span className="text-red-400">*</span>
-                        <select className="mt-1.5 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm"
-                          value={selectedConnId} onChange={(e) => setSelectedConnId(e.target.value)}>
-                          <option value="">Select connection…</option>
-                          {connections.map((c) => <option key={c.id} value={c.id}>{c.name} — {c.storeUrl}</option>)}
-                        </select>
+                        <SearchableSelect value={(selectedConnId) == null ? '' : String(selectedConnId)} onChange={(v: string) => setSelectedConnId(v)} options={connections.map((c) => ({ value: String(c.id), label: `${c.name}— ${c.storeUrl}` }))} emptyLabel={"Select connection…"} className="mt-1.5 w-full" />
                       </label>
                       <label className="block text-sm font-medium">
                         Organization <span className="text-red-400">*</span>
-                        <select className="mt-1.5 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm"
-                          value={importOrgId} onChange={(e) => setImportOrgId(e.target.value)}>
-                          <option value="">Select organization…</option>
-                          {organizations.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-                        </select>
+                        <SearchableSelect value={(importOrgId) == null ? '' : String(importOrgId)} onChange={(v: string) => setImportOrgId(v)} options={organizations.map((o) => ({ value: String(o.id), label: `${o.name}` }))} emptyLabel={"Select organization…"} className="mt-1.5 w-full" />
                       </label>
                       <label className="block text-sm font-medium">
                         Business unit
-                        <select className="mt-1.5 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm"
-                          value={importBuId} onChange={(e) => setImportBuId(e.target.value)}>
-                          <option value="">None</option>
-                          {businessUnits.map((bu) => <option key={bu.id} value={bu.id}>{bu.name}</option>)}
-                        </select>
+                        <SearchableSelect value={(importBuId) == null ? '' : String(importBuId)} onChange={(v: string) => setImportBuId(v)} options={businessUnits.map((bu) => ({ value: String(bu.id), label: `${bu.name}` }))} emptyLabel={"None"} className="mt-1.5 w-full" />
                       </label>
                       <label className="block text-sm font-medium">
                         Warehouse
-                        <select className="mt-1.5 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm"
-                          value={importWarehouseId} onChange={(e) => setImportWarehouseId(e.target.value)}>
-                          <option value="">None (skip inventory)</option>
-                          {activeWarehouses(warehouses).map((w) => <option key={w.id} value={w.id}>{w.name} ({w.code})</option>)}
-                        </select>
+                        <SearchableSelect value={(importWarehouseId) == null ? '' : String(importWarehouseId)} onChange={(v: string) => setImportWarehouseId(v)} options={activeWarehouses(warehouses).map((w) => ({ value: String(w.id), label: `${w.name}(${w.code})` }))} emptyLabel={"None (skip inventory)"} className="mt-1.5 w-full" />
                       </label>
                       <label className="block text-sm font-medium">
                         Price list
-                        <select className="mt-1.5 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm"
-                          value={importPriceListId} onChange={(e) => setImportPriceListId(e.target.value)}>
-                          <option value="">None (skip prices)</option>
-                          {priceLists.map((pl) => <option key={pl.id} value={pl.id}>{pl.name}</option>)}
-                        </select>
+                        <SearchableSelect value={(importPriceListId) == null ? '' : String(importPriceListId)} onChange={(v: string) => setImportPriceListId(v)} options={priceLists.map((pl) => ({ value: String(pl.id), label: `${pl.name}` }))} emptyLabel={"None (skip prices)"} className="mt-1.5 w-full" />
                       </label>
                       <label className="block text-sm font-medium">
                         If product exists
@@ -1160,11 +1140,11 @@ export default function WordPressChannelsPage() {
                     <div className="rounded-lg border border-border/60 bg-background/40 p-4 space-y-3">
                       <p className="text-sm font-medium">Import scope</p>
                       <label className="flex items-center gap-2 text-sm cursor-pointer">
-                        <input type="radio" checked={importAll} onChange={() => setImportAll(true)} className="text-[#D4A017]" />
+                        <input type="radio" checked={importAll} onChange={() => setImportAll(true)} className="text-zaam-500" />
                         Import all products from WordPress store
                       </label>
                       <label className="flex items-center gap-2 text-sm cursor-pointer">
-                        <input type="radio" checked={!importAll} onChange={() => setImportAll(false)} className="text-[#D4A017]" />
+                        <input type="radio" checked={!importAll} onChange={() => setImportAll(false)} className="text-zaam-500" />
                         Import only selected products ({selectedProductIds.size} selected from Browse tab)
                       </label>
                       {!importAll && selectedProductIds.size === 0 && (
@@ -1176,27 +1156,27 @@ export default function WordPressChannelsPage() {
                   </div>
 
                   <button type="button" onClick={handleImport} disabled={importing || !selectedConnId || !importOrgId}
-                    className="inline-flex items-center gap-2 rounded-lg bg-[#D4A017] px-6 py-3 text-sm font-semibold text-black disabled:opacity-50">
+                    className="inline-flex items-center gap-2 rounded-lg bg-zaam-500 px-6 py-3 text-sm font-semibold text-white disabled:opacity-50">
                     {importing ? <Loader2 size={18} className="animate-spin" /> : <ArrowDownToLine size={18} />}
                     {importing ? 'Importing…' : importAll ? 'Import all products' : `Import ${selectedProductIds.size} products`}
                   </button>
 
                   {importing && (
-                    <div className="rounded-2xl border border-[#D4A017]/30 bg-[#D4A017]/5 p-5 space-y-3">
+                    <div className="rounded-2xl border border-zaam-500/30 bg-zaam-500/5 p-5 space-y-3">
                       <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2 text-[#D4A017] font-medium text-sm">
+                        <div className="flex items-center gap-2 text-zaam-500 font-medium text-sm">
                           <Loader2 size={16} className="animate-spin" />
                           {importPhase}
                         </div>
-                        <span className="font-mono text-lg font-bold text-[#D4A017] tabular-nums">
+                        <span className="font-mono text-lg font-bold text-zaam-500 tabular-nums">
                           {String(Math.floor(importElapsed / 60)).padStart(2, '0')}:{String(importElapsed % 60).padStart(2, '0')}
                         </span>
                       </div>
                       <div className="w-full bg-black/20 rounded-full h-1.5 overflow-hidden">
-                        <div className="h-full bg-[#D4A017] rounded-full animate-pulse" style={{ width: `${Math.min(90, (importElapsed / 60) * 100)}%` }} />
+                        <div className="h-full bg-zaam-500 rounded-full animate-pulse" style={{ width: `${Math.min(90, (importElapsed / 60) * 100)}%` }} />
                       </div>
                       {importElapsed >= 30 && importElapsed < 120 && (
-                        <p className="text-xs text-[#D4A017]/70">
+                        <p className="text-xs text-zaam-500/70">
                           Still running — fetching variations or saving to DB. Please wait…
                         </p>
                       )}
@@ -1224,7 +1204,7 @@ export default function WordPressChannelsPage() {
                             ['Images', (importResult as any).mediaCreated ?? 0]
                           ].map(([label, value]) => (
                             <div key={`c-${label}`} className="rounded-lg border border-border bg-background/50 p-3 text-center">
-                              <div className="text-xl font-bold tabular-nums text-[#D4A017]">{value as number}</div>
+                              <div className="text-xl font-bold tabular-nums text-zaam-500">{value as number}</div>
                               <div className="text-xs text-muted-foreground mt-1">{label as string}</div>
                             </div>
                           ))}
@@ -1266,23 +1246,15 @@ export default function WordPressChannelsPage() {
                   <h2 className="text-lg font-semibold">Export to WordPress</h2>
                   <p className="text-sm text-muted-foreground">Push ERP catalog products to your WordPress/WooCommerce store as new products or update existing ones.</p>
 
-                  <div className="rounded-2xl border border-border bg-card/50 p-5 space-y-4">
+                  <div className="rounded-2xl border border-border bg-card p-5 space-y-4">
                     <div className="grid gap-4 sm:grid-cols-2">
                       <label className="block text-sm font-medium">
                         Connection <span className="text-red-400">*</span>
-                        <select className="mt-1.5 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm"
-                          value={selectedConnId} onChange={(e) => setSelectedConnId(e.target.value)}>
-                          <option value="">Select connection…</option>
-                          {connections.map((c) => <option key={c.id} value={c.id}>{c.name} — {c.storeUrl}</option>)}
-                        </select>
+                        <SearchableSelect value={(selectedConnId) == null ? '' : String(selectedConnId)} onChange={(v: string) => setSelectedConnId(v)} options={connections.map((c) => ({ value: String(c.id), label: `${c.name}— ${c.storeUrl}` }))} emptyLabel={"Select connection…"} className="mt-1.5 w-full" />
                       </label>
                       <label className="block text-sm font-medium">
                         Organization <span className="text-red-400">*</span>
-                        <select className="mt-1.5 w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm"
-                          value={exportOrgId} onChange={(e) => { setExportOrgId(e.target.value); setExportItems([]); }}>
-                          <option value="">Select organization…</option>
-                          {organizations.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-                        </select>
+                        <SearchableSelect value={(exportOrgId) == null ? '' : String(exportOrgId)} onChange={(v: string) => { setExportOrgId(v); setExportItems([]); }} options={organizations.map((o) => ({ value: String(o.id), label: `${o.name}` }))} emptyLabel={"Select organization…"} className="mt-1.5 w-full" />
                       </label>
                       <label className="block text-sm font-medium sm:col-span-2">
                         If product already exists in WordPress
@@ -1298,7 +1270,7 @@ export default function WordPressChannelsPage() {
                     <div className="rounded-lg border border-border/60 bg-background/40 p-4 space-y-3">
                       <p className="text-sm font-medium">Export scope</p>
                       <label className="flex items-center gap-2 text-sm cursor-pointer">
-                        <input type="checkbox" checked={exportAll} onChange={(e) => setExportAll(e.target.checked)} className="text-[#D4A017]" />
+                        <input type="checkbox" checked={exportAll} onChange={(e) => setExportAll(e.target.checked)} className="text-zaam-500" />
                         Export entire ERP catalog (all products)
                       </label>
                       {!exportAll && (
@@ -1317,21 +1289,21 @@ export default function WordPressChannelsPage() {
                             <>
                               <div className="flex items-center gap-2 text-sm">
                                 <button type="button" onClick={() => setSelectedExportIds(new Set(exportItems.map((i) => i.id)))}
-                                  className="text-[#D4A017] hover:underline text-xs">Select all</button>
+                                  className="text-zaam-500 hover:underline text-xs">Select all</button>
                                 <button type="button" onClick={() => setSelectedExportIds(new Set())}
                                   className="text-muted-foreground hover:underline text-xs">Clear</button>
                                 <span className="text-muted-foreground text-xs">{selectedExportIds.size} selected</span>
                               </div>
                               <div className="max-h-64 overflow-y-auto rounded-lg border border-border">
                                 {exportItems.map((item) => (
-                                  <label key={item.id} className={`flex items-center gap-3 px-4 py-2.5 text-sm cursor-pointer hover:bg-muted/30 ${selectedExportIds.has(item.id) ? 'bg-[#D4A017]/5' : ''}`}>
+                                  <label key={item.id} className={`flex items-center gap-3 px-4 py-2.5 text-sm cursor-pointer hover:bg-muted/30 ${selectedExportIds.has(item.id) ? 'bg-zaam-500/5' : ''}`}>
                                     <input type="checkbox" checked={selectedExportIds.has(item.id)}
                                       onChange={(e) => {
                                         const next = new Set(selectedExportIds);
                                         e.target.checked ? next.add(item.id) : next.delete(item.id);
                                         setSelectedExportIds(next);
                                       }}
-                                      className="text-[#D4A017]" />
+                                      className="text-zaam-500" />
                                     <span className="font-mono text-xs text-muted-foreground w-24 truncate shrink-0">{item.sku}</span>
                                     <span className="font-medium truncate">{item.name}</span>
                                     <span className="text-xs text-muted-foreground ml-auto shrink-0 capitalize">{item.status}</span>
@@ -1347,27 +1319,27 @@ export default function WordPressChannelsPage() {
 
                   <button type="button" onClick={handleExport}
                     disabled={exporting || !selectedConnId || !exportOrgId || (!exportAll && selectedExportIds.size === 0)}
-                    className="inline-flex items-center gap-2 rounded-lg bg-[#D4A017] px-6 py-3 text-sm font-semibold text-black disabled:opacity-50">
+                    className="inline-flex items-center gap-2 rounded-lg bg-zaam-500 px-6 py-3 text-sm font-semibold text-white disabled:opacity-50">
                     {exporting ? <Loader2 size={18} className="animate-spin" /> : <ArrowUpFromLine size={18} />}
                     {exporting ? 'Exporting…' : exportAll ? 'Export all to WordPress' : `Export ${selectedExportIds.size} products`}
                   </button>
 
                   {exporting && (
-                    <div className="rounded-2xl border border-[#D4A017]/30 bg-[#D4A017]/5 p-5 space-y-3">
+                    <div className="rounded-2xl border border-zaam-500/30 bg-zaam-500/5 p-5 space-y-3">
                       <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2 text-[#D4A017] font-medium text-sm">
+                        <div className="flex items-center gap-2 text-zaam-500 font-medium text-sm">
                           <Loader2 size={16} className="animate-spin" />
                           Pushing products to WordPress…
                         </div>
-                        <span className="font-mono text-lg font-bold text-[#D4A017] tabular-nums">
+                        <span className="font-mono text-lg font-bold text-zaam-500 tabular-nums">
                           {String(Math.floor(exportElapsed / 60)).padStart(2, '0')}:{String(exportElapsed % 60).padStart(2, '0')}
                         </span>
                       </div>
                       <div className="w-full bg-black/20 rounded-full h-1.5 overflow-hidden">
-                        <div className="h-full bg-[#D4A017] rounded-full animate-pulse" style={{ width: `${Math.min(90, (exportElapsed / 30) * 100)}%` }} />
+                        <div className="h-full bg-zaam-500 rounded-full animate-pulse" style={{ width: `${Math.min(90, (exportElapsed / 30) * 100)}%` }} />
                       </div>
                       {exportElapsed >= 20 && (
-                        <p className="text-xs text-[#D4A017]/70">
+                        <p className="text-xs text-zaam-500/70">
                           Creating WooCommerce products — each product requires an API call to the store.
                         </p>
                       )}
@@ -1398,8 +1370,8 @@ export default function WordPressChannelsPage() {
                           ['Updated', exportResult.updated, false],
                           ['Skipped', exportResult.skipped, false]
                         ].map(([label, value, accent]) => (
-                          <div key={label as string} className={`rounded-lg border p-3 text-center ${accent ? 'border-[#D4A017]/30 bg-[#D4A017]/5' : 'border-border bg-background/50'}`}>
-                            <div className={`text-xl font-bold tabular-nums ${accent ? 'text-[#D4A017]' : 'text-foreground'}`}>{value}</div>
+                          <div key={label as string} className={`rounded-lg border p-3 text-center ${accent ? 'border-zaam-500/30 bg-zaam-500/5' : 'border-border bg-background/50'}`}>
+                            <div className={`text-xl font-bold tabular-nums ${accent ? 'text-zaam-500' : 'text-foreground'}`}>{value}</div>
                             <div className="text-xs text-muted-foreground mt-1">{label}</div>
                           </div>
                         ))}
@@ -1513,7 +1485,7 @@ export default function WordPressChannelsPage() {
               <button type="button"
                 onClick={() => { handleQuickImport(slideoverProduct); setSlideoverProduct(null); }}
                 disabled={quickImporting === slideoverProduct.id}
-                className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-[#D4A017] px-4 py-2.5 text-sm font-semibold text-black disabled:opacity-50">
+                className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-zaam-500 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
                 {quickImporting === slideoverProduct.id ? <Loader2 size={15} className="animate-spin" /> : <ArrowDownToLine size={15} />}
                 {syncStatusMap[slideoverProduct.id]?.inErp ? 'Re-import (update)' : 'Import to ERP'}
               </button>

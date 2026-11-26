@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ColumnDef } from '@tanstack/react-table';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { useSession } from '@/hooks/use-session';
@@ -134,11 +133,10 @@ export default function JobPostingDetailPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="HR · Job posting" />
         <main className="p-6 md:p-8 space-y-6">
-          <Link href="/hr/recruitment" className="inline-flex items-center gap-1.5 text-sm text-[#D4A017] hover:underline">
+          <Link href="/hr/recruitment" className="inline-flex items-center gap-1.5 text-sm text-zaam-500 hover:underline">
             <ArrowLeft size={14} /> Back to recruitment
           </Link>
 
@@ -146,7 +144,7 @@ export default function JobPostingDetailPage() {
           {!loading && !job && (
             <div className="text-center py-16">
               <p className="font-semibold">Job posting not found</p>
-              <Link href="/hr/recruitment" className="text-sm text-[#D4A017] hover:underline mt-2 inline-block">Back</Link>
+              <Link href="/hr/recruitment" className="text-sm text-zaam-500 hover:underline mt-2 inline-block">Back</Link>
             </div>
           )}
 
@@ -154,7 +152,7 @@ export default function JobPostingDetailPage() {
             <>
               <div className="glass-panel rounded-2xl border border-border/50 p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                 <div className="flex items-start gap-4">
-                  <div className="h-14 w-14 rounded-2xl bg-[#D4A017]/15 text-[#D4A017] ring-1 ring-[#D4A017]/25 flex items-center justify-center">
+                  <div className="h-14 w-14 rounded-2xl bg-zaam-500/15 text-zaam-500 ring-1 ring-zaam-500/25 flex items-center justify-center">
                     <Briefcase size={24} />
                   </div>
                   <div>
@@ -185,14 +183,14 @@ export default function JobPostingDetailPage() {
                 {APPLICANT_STAGES.map((s) => (
                   <div key={s.value} className="glass-panel rounded-xl border border-border/40 p-3">
                     <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{s.label}</div>
-                    <div className="mt-1 text-xl font-bold text-[#D4A017]">{stageCounts[s.value] || 0}</div>
+                    <div className="mt-1 text-xl font-bold text-zaam-500">{stageCounts[s.value] || 0}</div>
                   </div>
                 ))}
               </div>
 
               <section className="glass-panel rounded-2xl border border-border/50 overflow-hidden">
                 <div className="px-5 py-4 border-b border-border/50 font-semibold flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-2"><Users size={16} className="text-[#D4A017]" /> Applicants ({applicants.length})</span>
+                  <span className="flex items-center gap-2"><Users size={16} className="text-zaam-500" /> Applicants ({applicants.length})</span>
                   <button
                     type="button"
                     onClick={() => { setAppForm(EMPTY_APPLICANT); setAppOpen(true); }}

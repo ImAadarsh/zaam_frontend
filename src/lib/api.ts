@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { clearSession, getSession, updateAccessToken } from '@/lib/auth';
+import { getApiErrorMessage } from '@/lib/api-error';
 
 export const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? 'http://localhost:4000';
 
@@ -98,6 +99,32 @@ function ensureInterceptors() {
       original.headers = original.headers ?? {};
       original.headers.Authorization = `Bearer ${token}`;
       return axios(original);
+    }
+  );
+
+  // Runs after the token-refresh handler above: every failure leaves here carrying a plain-language message
+  // (in `error.message` and `error.response.data.error.message`) so no screen has to translate it.
+  axios.interceptors.response.use(
+    (response) => response,
+    (error: any) => {
+      try {
+        if (!error?._friendly) {
+          const message = getApiErrorMessage(error);
+          error._friendly = true;
+          error.message = message;
+          if (error.response) {
+            const data = error.response.data;
+            if (data && typeof data === 'object') {
+              data.error = typeof data.error === 'object' && data.error ? { ...data.error, message } : { message };
+            } else {
+              error.response.data = { error: { message } };
+            }
+          }
+        }
+      } catch {
+        /* keep the original error */
+      }
+      return Promise.reject(error);
     }
   );
 
@@ -642,6 +669,88 @@ export async function createCatalogItem(payload: {
   return data as { data: any };
 }
 
+export type CreateCatalogVariantRow = {
+  variantSku: string;
+  name?: string;
+  option1Name?: string;
+  option1Value?: string;
+  option2Name?: string;
+  option2Value?: string;
+  option3Name?: string;
+  option3Value?: string;
+  weightValue?: number;
+  weightUnit?: 'g' | 'kg' | 'lb' | 'oz';
+  lengthValue?: number;
+  widthValue?: number;
+  heightValue?: number;
+  dimensionUnit?: 'cm' | 'm' | 'in' | 'ft';
+  costPrice?: number;
+  sellingPrice?: number;
+  costCurrency?: string;
+  barcode?: string;
+  autoGenerateBarcode?: boolean;
+  warehouseId?: string;
+  rackId?: string;
+  binId?: string;
+  openingQuantity?: number;
+  reorderLevel?: number;
+  reorderQuantity?: number;
+  position?: number;
+  status?: 'active' | 'inactive' | 'discontinued';
+};
+
+/** Atomic product + variants create for the Shopify-style product editor. */
+export async function createCatalogItemWithVariants(payload: {
+  organizationId: string;
+  businessUnitId?: string;
+  sku: string;
+  name: string;
+  description?: string;
+  longDescription?: string;
+  categoryId?: string | null;
+  category?: string;
+  subCategoryId?: string | null;
+  subCategory?: string;
+  brandId?: string | null;
+  brand?: string;
+  manufacturer?: string;
+  uomId?: string | null;
+  uom?: string;
+  packSizeId?: string | null;
+  packSize?: string;
+  costPrice?: number;
+  sellingPrice?: number;
+  currency?: string;
+  supplierSku?: string;
+  leadTimeDays?: number;
+  remarks?: string;
+  hsCode?: string;
+  countryOfOriginId?: string | null;
+  countryOfOrigin?: string | null;
+  taxCodeId?: string;
+  weightValue?: number;
+  weightUnit?: 'g' | 'kg' | 'lb' | 'oz';
+  lengthValue?: number;
+  widthValue?: number;
+  heightValue?: number;
+  dimensionUnit?: 'cm' | 'm' | 'in' | 'ft';
+  barcode?: string;
+  warehouseId?: string;
+  rackId?: string;
+  binId?: string;
+  openingQuantity?: number;
+  reorderLevel?: number;
+  reorderQuantity?: number;
+  status?: 'active' | 'inactive' | 'discontinued';
+  isImpulse?: boolean;
+  variants: CreateCatalogVariantRow[];
+}) {
+  const { data } = await axios.post(`${API_BASE}/api/catalog/items/with-variants`, payload, {
+    headers: authHeaders()
+  });
+  return data as { data: any };
+}
+
 export async function updateCatalogItem(id: string, payload: {
   businessUnitId?: string;
   sku?: string;
@@ -1154,9 +1263,11 @@ export async function createProductMedia(payload: {
   altText?: string;
   position?: number;
   isPrimary?: boolean;
-}, file: File) {
+  /** Attach by reusing an existing org media row (no new upload). */
+  sourceMediaId?: string;
+}, file?: File) {
   const formData = new FormData();
-  formData.append('file', file);
+  if (file) formData.append('file', file);
   Object.keys(payload).forEach(key => {
     const value = payload[key as keyof typeof payload];
     if (value !== undefined && value !== null) {
@@ -1508,6 +1619,19 @@ export async function createWooCommerceConnection(payload: {
   status?: 'active' | 'inactive';
 }) {
   const { data } = await axios.post(`${API_BASE}/api/catalog/channel-connections/woocommerce`, payload, {
+    headers: authHeaders()
+  });
+  return data as { data: any };
+}
+
+export async function createShopifyConnection(payload: {
+  organizationId: string;
+  name: string;
+  shopDomain: string;
+  accessToken: string;
+  status?: 'active' | 'inactive';
+}) {
+  const { data } = await axios.post(`${API_BASE}/api/catalog/channel-connections/shopify`, payload, {
     headers: authHeaders()
   });
   return data as { data: any };
@@ -2825,9 +2949,14 @@ export interface TransferAvailability {
 }
 
 /** Stock that can be sent from a warehouse right now, keyed by variant. */
-export async function listTransferAvailability(params: { warehouseId: string; search?: string }) {
+export async function listTransferAvailability(params: {
+  warehouseId: string;
+  search?: string;
+  includeZero?: boolean;
+}) {
   const q = new URLSearchParams({ warehouseId: params.warehouseId });
   if (params.search) q.append('search', params.search);
+  if (params.includeZero) q.append('includeZero', '1');
   const { data } = await axios.get(
     `${API_BASE}/api/inventory/stock-transfers/availability?${q.toString()}`,
     { headers: authHeaders() }
@@ -5443,6 +5572,7 @@ export async function listPayments(
     currency?: string;
     channel?: string;
     connectionId?: string;
+    orderId?: string;
     dateFrom?: string;
     dateTo?: string;
     minAmount?: string | number;
@@ -6398,6 +6528,7 @@ export async function createB2bNotification(payload: {
   message: string;
   type?: 'promo' | 'system' | 'delivery' | 'credit';
   actionUrl?: string | null;
+  imageUrl?: string | null;
   status?: 'draft' | 'published';
   broadcast?: boolean;
   customerId?: string | null;
@@ -6412,6 +6543,7 @@ export async function updateB2bNotification(id: string, payload: {
   message?: string;
   type?: 'promo' | 'system' | 'delivery' | 'credit';
   actionUrl?: string | null;
+  imageUrl?: string | null;
   status?: 'draft' | 'published';
   broadcast?: boolean;
   customerId?: string | null;
@@ -8957,6 +9089,9 @@ export type PurchaseOrderInput = {
   warehouseId: string;
   poNumber?: string;
   reference?: string;
+  quotationRef?: string;
+  quotationAttachmentUrl?: string;
+  direction?: 'lpout' | 'lpoin';
   orderDate: string;
   expectedDeliveryDate?: string;
   currency?: string;

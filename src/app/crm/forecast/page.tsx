@@ -4,7 +4,6 @@ import { ColumnDef } from '@tanstack/react-table';
 import { RichDataTable } from '@/components/rich-data-table';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { StatCard } from '@/components/stat-card';
 import { useSession } from '@/hooks/use-session';
@@ -13,6 +12,7 @@ import { crmApiError, formatMoney } from '@/lib/crm-utils';
 import { toast } from 'sonner';
 import { TrendingUp, AlertCircle, Columns3 } from 'lucide-react';
 
+import { SearchableSelect } from '@/components/searchable-select';
 export default function CrmForecastPage() {
   const router = useRouter();
   const { session, hydrated } = useSession();
@@ -84,7 +84,7 @@ export default function CrmForecastPage() {
       accessorKey: 'name',
       header: 'Deal',
       cell: (i) => (
-        <Link href={`/crm/deals/${i.row.original.id}`} className="font-medium hover:text-[#D4A017]">
+        <Link href={`/crm/deals/${i.row.original.id}`} className="font-medium hover:text-zaam-500">
           {String(i.getValue() || '—')}
         </Link>
       ),
@@ -118,8 +118,7 @@ export default function CrmForecastPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="Sales Forecast" />
         <main className="p-6 md:p-8 space-y-6">
           {apiMissing && (
@@ -134,16 +133,7 @@ export default function CrmForecastPage() {
 
           <div className="flex flex-wrap items-center gap-3">
             <label className="text-sm text-muted-foreground">Pipeline</label>
-            <select
-              value={pipelineId}
-              onChange={(e) => setPipelineId(e.target.value)}
-              className="rounded-lg border border-border bg-background px-3 py-2 text-sm min-w-[200px]"
-            >
-              <option value="">All pipelines</option>
-              {pipelines.map((p) => (
-                <option key={p.id} value={p.id}>{p.name}</option>
-              ))}
-            </select>
+            <SearchableSelect value={(pipelineId) == null ? '' : String(pipelineId)} onChange={(v: string) => setPipelineId(v)} options={pipelines.map((p) => ({ value: String(p.id), label: `${p.name}` }))} emptyLabel={"All pipelines"} className="min-w-[200px]" />
           </div>
 
           <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
@@ -190,7 +180,7 @@ export default function CrmForecastPage() {
                     </div>
                     <div className="h-2 rounded-full bg-muted overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-[#D4A017]"
+                        className="h-full rounded-full bg-zaam-500"
                         style={{ width: `${Math.max(4, (Number(m.weighted) / maxMonth) * 100)}%` }}
                       />
                     </div>

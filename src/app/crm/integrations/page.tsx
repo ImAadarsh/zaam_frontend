@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { useSession } from '@/hooks/use-session';
@@ -177,7 +176,7 @@ export default function CrmIntegrationsPage() {
         header: 'Name',
         cell: ({ row }) => (
           <div className="flex items-center gap-2">
-            <Key size={15} className="text-[#D4A017]" />
+            <Key size={15} className="text-zaam-500" />
             <span className="font-semibold">{row.original.name}</span>
           </div>
         ),
@@ -233,7 +232,7 @@ export default function CrmIntegrationsPage() {
                 title="Regenerate"
                 disabled={saving}
                 onClick={() => void onRegenerate(key)}
-                className="p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-[#D4A017]"
+                className="p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-zaam-500"
               >
                 <RefreshCw size={15} />
               </button>
@@ -257,8 +256,7 @@ export default function CrmIntegrationsPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header
           title="CRM · Integrations"
           actions={[{ label: 'Create API Key', onClick: () => setShowCreate(true), icon: <Plus size={18} /> }]}
@@ -278,7 +276,7 @@ export default function CrmIntegrationsPage() {
 
           <section className="rounded-2xl border border-border/60 bg-card p-5 space-y-4">
             <div className="flex items-start gap-3">
-              <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#D4A017]/15 text-[#D4A017] ring-1 ring-[#D4A017]/25 shrink-0">
+              <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-zaam-500/15 text-zaam-500 ring-1 ring-zaam-500/25 shrink-0">
                 <Plug size={18} />
               </span>
               <div className="min-w-0 flex-1">
@@ -302,7 +300,7 @@ export default function CrmIntegrationsPage() {
               <button
                 type="button"
                 onClick={() => void copyText(webhookUrl, 'url')}
-                className="inline-flex items-center justify-center gap-2 h-11 px-4 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white text-sm font-medium shrink-0"
+                className="inline-flex items-center justify-center gap-2 h-11 px-4 rounded-xl bg-zaam-500 hover:bg-zaam-600 text-white text-sm font-medium shrink-0"
               >
                 {copied === 'url' ? <Check size={16} /> : <Copy size={16} />}
                 Copy URL
@@ -360,7 +358,7 @@ export default function CrmIntegrationsPage() {
                 <button
                   type="button"
                   onClick={() => setShowCreate(true)}
-                  className="mt-4 inline-flex items-center gap-2 h-10 px-4 rounded-xl text-sm font-medium bg-[#D4A017] hover:bg-[#c49415] text-white shadow-sm"
+                  className="mt-4 inline-flex items-center gap-2 h-10 px-4 rounded-xl text-sm font-medium bg-zaam-500 hover:bg-zaam-600 text-white shadow-sm"
                 >
                   <Plus size={16} /> Create API Key
                 </button>
@@ -483,7 +481,7 @@ export default function CrmIntegrationsPage() {
             setGenerated(null);
             setShowFullKey(false);
           }}
-          className="w-full h-11 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white font-medium"
+          className="w-full h-11 rounded-xl bg-zaam-500 hover:bg-zaam-600 text-white font-medium"
         >
           I&apos;ve saved the key
         </button>

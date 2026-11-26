@@ -136,7 +136,7 @@ export default function CareersPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FDFBF7] text-neutral-900 font-sans selection:bg-[#D4A017]/25 selection:text-neutral-900">
+    <div className="min-h-screen bg-[#F8F9FB] text-neutral-900 font-sans selection:bg-zaam-500/25 selection:text-neutral-900">
       {/* Top Announcement Bar */}
       <div className="bg-neutral-950 text-white text-xs py-2.5 px-4 text-center font-medium border-b border-white/10 flex items-center justify-center gap-2">
         <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
@@ -144,11 +144,11 @@ export default function CareersPage() {
       </div>
 
       {/* Modern Navigation Header */}
-      <header className="sticky top-0 z-40 bg-[#FDFBF7]/90 backdrop-blur-md border-b border-neutral-200/80 transition-all">
+      <header className="sticky top-0 z-40 bg-[#F8F9FB]/90 backdrop-blur-md border-b border-neutral-200/80 transition-all">
         <div className="max-w-6xl mx-auto px-6 h-20 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Link href="/" className="relative h-9 w-32 block">
-              <Image src="/brand/h-golden.png" alt="Zaam" fill className="object-contain object-left" priority />
+              <Image src="/brand/h-black.png" alt="Zaam" fill className="object-contain object-left" priority />
             </Link>
             <div className="h-5 w-[1px] bg-neutral-300 hidden sm:block" />
             <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-800 border border-amber-500/20">
@@ -171,7 +171,7 @@ export default function CareersPage() {
             </Link>
             <a
               href="#open-roles"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white shadow-sm shadow-[#D4A017]/30 transition-all"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-xl bg-zaam-500 hover:bg-zaam-600 text-white shadow-sm shadow-zaam-500/30 transition-all"
             >
               View Roles ({jobs.length})
             </a>
@@ -186,7 +186,7 @@ export default function CareersPage() {
 
         <div className="max-w-4xl mx-auto px-6 text-center space-y-6">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-xs font-bold text-amber-900 uppercase tracking-wider">
-            <span className="w-2 h-2 rounded-full bg-[#D4A017]" />
+            <span className="w-2 h-2 rounded-full bg-zaam-500" />
             Shape The Future With Zaam
           </div>
 
@@ -201,7 +201,7 @@ export default function CareersPage() {
           <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
             <a
               href="#open-roles"
-              className="inline-flex items-center gap-2 h-12 px-7 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white font-semibold text-sm shadow-xl shadow-[#D4A017]/25 hover:shadow-2xl transition-all transform hover:-translate-y-0.5"
+              className="inline-flex items-center gap-2 h-12 px-7 rounded-xl bg-zaam-500 hover:bg-zaam-600 text-white font-semibold text-sm shadow-xl shadow-zaam-500/25 hover:shadow-2xl transition-all transform hover:-translate-y-0.5"
             >
               Browse Open Roles <ArrowRight size={16} />
             </a>
@@ -217,28 +217,28 @@ export default function CareersPage() {
           <div className="pt-8 grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-3xl mx-auto text-left">
             <div className="p-3.5 rounded-2xl bg-white/80 border border-neutral-200/80 shadow-sm">
               <div className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
-                <Coins size={14} className="text-[#D4A017]" /> Top-Tier Pay
+                <Coins size={14} className="text-zaam-500" /> Top-Tier Pay
               </div>
               <div className="text-[11px] text-neutral-500 mt-0.5">Competitive salary & equity</div>
             </div>
 
             <div className="p-3.5 rounded-2xl bg-white/80 border border-neutral-200/80 shadow-sm">
               <div className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
-                <Globe2 size={14} className="text-[#D4A017]" /> Flexible Work
+                <Globe2 size={14} className="text-zaam-500" /> Flexible Work
               </div>
               <div className="text-[11px] text-neutral-500 mt-0.5">Hybrid & remote options</div>
             </div>
 
             <div className="p-3.5 rounded-2xl bg-white/80 border border-neutral-200/80 shadow-sm">
               <div className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
-                <ShieldCheck size={14} className="text-[#D4A017]" /> Visa Support
+                <ShieldCheck size={14} className="text-zaam-500" /> Visa Support
               </div>
               <div className="text-[11px] text-neutral-500 mt-0.5">UK sponsorship available</div>
             </div>
 
             <div className="p-3.5 rounded-2xl bg-white/80 border border-neutral-200/80 shadow-sm">
               <div className="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
-                <Heart size={14} className="text-[#D4A017]" /> Health & Pension
+                <Heart size={14} className="text-zaam-500" /> Health & Pension
               </div>
               <div className="text-[11px] text-neutral-500 mt-0.5">Comprehensive coverage</div>
             </div>
@@ -249,7 +249,7 @@ export default function CareersPage() {
       {/* Perks & Benefits Grid */}
       <section id="benefits" className="py-20 max-w-6xl mx-auto px-6 border-b border-neutral-200/70">
         <div className="text-center max-w-2xl mx-auto mb-14 space-y-3">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#D4A017]">Perks & Wellbeing</span>
+          <span className="text-xs font-bold uppercase tracking-wider text-zaam-500">Perks & Wellbeing</span>
           <h2 className="text-3xl font-extrabold text-neutral-950">Designed for ambitious craftspeople</h2>
           <p className="text-sm text-neutral-600">
             We give our team the freedom, resources, and environment needed to do exceptional work without friction.
@@ -258,7 +258,7 @@ export default function CareersPage() {
 
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           <div className="p-6 rounded-3xl bg-white border border-neutral-200/80 shadow-sm hover:shadow-md transition-shadow space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-amber-500/10 text-[#D4A017] flex items-center justify-center">
+            <div className="w-12 h-12 rounded-2xl bg-amber-500/10 text-zaam-500 flex items-center justify-center">
               <Laptop size={24} />
             </div>
             <h3 className="font-bold text-base text-neutral-900">Modern Hardware & Workspace</h3>
@@ -303,7 +303,7 @@ export default function CareersPage() {
       <section id="open-roles" className="py-20 max-w-6xl mx-auto px-6">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
           <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-[#D4A017]">Join Our Team</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-zaam-500">Join Our Team</span>
             <h2 className="text-3xl font-extrabold text-neutral-950 mt-1">Open Positions ({jobs.length})</h2>
             <p className="text-sm text-neutral-600 mt-1">
               No account or login required. Apply directly below and our recruitment team will reach out.
@@ -318,7 +318,7 @@ export default function CareersPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by role or keyword…"
-              className="w-full h-11 pl-10 pr-4 rounded-2xl border border-neutral-300 bg-white text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-[#D4A017]/40 focus:border-[#D4A017] shadow-sm transition-all"
+              className="w-full h-11 pl-10 pr-4 rounded-2xl border border-neutral-300 bg-white text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-zaam-500/40 focus:border-zaam-500 shadow-sm transition-all"
             />
             {searchQuery && (
               <button
@@ -376,7 +376,7 @@ export default function CareersPage() {
         {/* Empty State */}
         {!loading && filteredJobs.length === 0 && (
           <div className="rounded-3xl border border-neutral-200 bg-white p-12 text-center max-w-md mx-auto my-8 shadow-sm">
-            <div className="w-14 h-14 rounded-2xl bg-amber-500/10 text-[#D4A017] flex items-center justify-center mx-auto mb-4">
+            <div className="w-14 h-14 rounded-2xl bg-amber-500/10 text-zaam-500 flex items-center justify-center mx-auto mb-4">
               <Briefcase size={26} />
             </div>
             <h3 className="font-bold text-lg text-neutral-900">No positions found</h3>
@@ -404,7 +404,7 @@ export default function CareersPage() {
             {filteredJobs.map((job) => (
               <div
                 key={job.id}
-                className="group relative rounded-3xl border border-neutral-200/90 bg-white hover:border-[#D4A017]/60 p-6 sm:p-7 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col md:flex-row md:items-center justify-between gap-6"
+                className="group relative rounded-3xl border border-neutral-200/90 bg-white hover:border-zaam-500/60 p-6 sm:p-7 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col md:flex-row md:items-center justify-between gap-6"
               >
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center gap-2.5">
@@ -429,7 +429,7 @@ export default function CareersPage() {
                   </div>
 
                   <div>
-                    <h3 className="text-xl sm:text-2xl font-bold text-neutral-950 group-hover:text-[#c49415] transition-colors">
+                    <h3 className="text-xl sm:text-2xl font-bold text-neutral-950 group-hover:text-zaam-600 transition-colors">
                       {job.title}
                     </h3>
                     {job.description && (
@@ -450,7 +450,7 @@ export default function CareersPage() {
                   <button
                     type="button"
                     onClick={() => openApply(job)}
-                    className="w-full md:w-auto inline-flex items-center justify-center gap-2 h-12 px-6 rounded-2xl bg-[#D4A017] hover:bg-[#c49415] text-white text-sm font-bold shadow-md shadow-[#D4A017]/25 hover:shadow-xl transition-all transform hover:-translate-y-0.5"
+                    className="w-full md:w-auto inline-flex items-center justify-center gap-2 h-12 px-6 rounded-2xl bg-zaam-500 hover:bg-zaam-600 text-white text-sm font-bold shadow-md shadow-zaam-500/25 hover:shadow-xl transition-all transform hover:-translate-y-0.5"
                   >
                     Apply Now <ArrowRight size={15} />
                   </button>
@@ -465,7 +465,7 @@ export default function CareersPage() {
       <section id="process" className="py-20 bg-white border-y border-neutral-200/70">
         <div className="max-w-6xl mx-auto px-6">
           <div className="text-center max-w-2xl mx-auto mb-16 space-y-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#D4A017]">Transparent & Fast</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-zaam-500">Transparent & Fast</span>
             <h2 className="text-3xl font-extrabold text-neutral-950">Our 4-Step Hiring Process</h2>
             <p className="text-sm text-neutral-600">
               We respect your time. Our hiring process is streamlined, collaborative, and typically takes 10 to 14 days from first application to formal offer.
@@ -473,7 +473,7 @@ export default function CareersPage() {
           </div>
 
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="p-6 rounded-3xl bg-[#FDFBF7] border border-neutral-200/80 space-y-3 relative">
+            <div className="p-6 rounded-3xl bg-[#F8F9FB] border border-neutral-200/80 space-y-3 relative">
               <span className="text-3xl font-black text-amber-500/40">01</span>
               <h3 className="font-bold text-base text-neutral-900">Application Review</h3>
               <p className="text-xs text-neutral-600 leading-relaxed">
@@ -481,7 +481,7 @@ export default function CareersPage() {
               </p>
             </div>
 
-            <div className="p-6 rounded-3xl bg-[#FDFBF7] border border-neutral-200/80 space-y-3 relative">
+            <div className="p-6 rounded-3xl bg-[#F8F9FB] border border-neutral-200/80 space-y-3 relative">
               <span className="text-3xl font-black text-amber-500/40">02</span>
               <h3 className="font-bold text-base text-neutral-900">Discovery Chat</h3>
               <p className="text-xs text-neutral-600 leading-relaxed">
@@ -489,7 +489,7 @@ export default function CareersPage() {
               </p>
             </div>
 
-            <div className="p-6 rounded-3xl bg-[#FDFBF7] border border-neutral-200/80 space-y-3 relative">
+            <div className="p-6 rounded-3xl bg-[#F8F9FB] border border-neutral-200/80 space-y-3 relative">
               <span className="text-3xl font-black text-amber-500/40">03</span>
               <h3 className="font-bold text-base text-neutral-900">Technical Deep Dive</h3>
               <p className="text-xs text-neutral-600 leading-relaxed">
@@ -497,7 +497,7 @@ export default function CareersPage() {
               </p>
             </div>
 
-            <div className="p-6 rounded-3xl bg-[#FDFBF7] border border-neutral-200/80 space-y-3 relative">
+            <div className="p-6 rounded-3xl bg-[#F8F9FB] border border-neutral-200/80 space-y-3 relative">
               <span className="text-3xl font-black text-amber-500/40">04</span>
               <h3 className="font-bold text-base text-neutral-900">Offer & Welcome</h3>
               <p className="text-xs text-neutral-600 leading-relaxed">
@@ -522,7 +522,7 @@ export default function CareersPage() {
 
             <div>
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-500/10 text-amber-900 border border-amber-500/20">
-                <Briefcase size={13} className="text-[#D4A017]" /> Application for Position
+                <Briefcase size={13} className="text-zaam-500" /> Application for Position
               </div>
               <h2 className="text-2xl sm:text-3xl font-black text-neutral-950 mt-2">
                 {selectedJob.title}
@@ -530,17 +530,17 @@ export default function CareersPage() {
               <div className="flex flex-wrap items-center gap-3 text-xs text-neutral-600 mt-2">
                 {selectedJob.department && (
                   <span className="inline-flex items-center gap-1 font-semibold text-neutral-800">
-                    <Building2 size={13} className="text-[#D4A017]" /> {selectedJob.department}
+                    <Building2 size={13} className="text-zaam-500" /> {selectedJob.department}
                   </span>
                 )}
                 {selectedJob.location && (
                   <span className="inline-flex items-center gap-1">
-                    <MapPin size={13} className="text-[#D4A017]" /> {selectedJob.location}
+                    <MapPin size={13} className="text-zaam-500" /> {selectedJob.location}
                   </span>
                 )}
                 {selectedJob.employmentType && (
                   <span className="inline-flex items-center gap-1 capitalize">
-                    <Clock size={13} className="text-[#D4A017]" /> {selectedJob.employmentType.replace(/_/g, ' ')}
+                    <Clock size={13} className="text-zaam-500" /> {selectedJob.employmentType.replace(/_/g, ' ')}
                   </span>
                 )}
               </div>
@@ -576,7 +576,7 @@ export default function CareersPage() {
                       value={form.firstName}
                       onChange={(e) => setForm({ ...form, firstName: e.target.value })}
                       placeholder="e.g. Amit"
-                      className="w-full h-11 px-4 rounded-xl border border-neutral-300 bg-neutral-50/60 text-sm text-neutral-900 focus:bg-white focus:border-[#D4A017] focus:outline-none focus:ring-2 focus:ring-[#D4A017]/20 transition-all"
+                      className="w-full h-11 px-4 rounded-xl border border-neutral-300 bg-neutral-50/60 text-sm text-neutral-900 focus:bg-white focus:border-zaam-500 focus:outline-none focus:ring-2 focus:ring-zaam-500/20 transition-all"
                     />
                   </div>
                   <div>
@@ -587,7 +587,7 @@ export default function CareersPage() {
                       value={form.lastName}
                       onChange={(e) => setForm({ ...form, lastName: e.target.value })}
                       placeholder="e.g. Kumar"
-                      className="w-full h-11 px-4 rounded-xl border border-neutral-300 bg-neutral-50/60 text-sm text-neutral-900 focus:bg-white focus:border-[#D4A017] focus:outline-none focus:ring-2 focus:ring-[#D4A017]/20 transition-all"
+                      className="w-full h-11 px-4 rounded-xl border border-neutral-300 bg-neutral-50/60 text-sm text-neutral-900 focus:bg-white focus:border-zaam-500 focus:outline-none focus:ring-2 focus:ring-zaam-500/20 transition-all"
                     />
                   </div>
                 </div>
@@ -601,7 +601,7 @@ export default function CareersPage() {
                       value={form.email}
                       onChange={(e) => setForm({ ...form, email: e.target.value })}
                       placeholder="amit.kumar@example.com"
-                      className="w-full h-11 px-4 rounded-xl border border-neutral-300 bg-neutral-50/60 text-sm text-neutral-900 focus:bg-white focus:border-[#D4A017] focus:outline-none focus:ring-2 focus:ring-[#D4A017]/20 transition-all"
+                      className="w-full h-11 px-4 rounded-xl border border-neutral-300 bg-neutral-50/60 text-sm text-neutral-900 focus:bg-white focus:border-zaam-500 focus:outline-none focus:ring-2 focus:ring-zaam-500/20 transition-all"
                     />
                   </div>
                   <div>
@@ -611,7 +611,7 @@ export default function CareersPage() {
                       value={form.phone}
                       onChange={(e) => setForm({ ...form, phone: e.target.value })}
                       placeholder="+44 7123 456789"
-                      className="w-full h-11 px-4 rounded-xl border border-neutral-300 bg-neutral-50/60 text-sm text-neutral-900 focus:bg-white focus:border-[#D4A017] focus:outline-none focus:ring-2 focus:ring-[#D4A017]/20 transition-all"
+                      className="w-full h-11 px-4 rounded-xl border border-neutral-300 bg-neutral-50/60 text-sm text-neutral-900 focus:bg-white focus:border-zaam-500 focus:outline-none focus:ring-2 focus:ring-zaam-500/20 transition-all"
                     />
                   </div>
                 </div>
@@ -624,7 +624,7 @@ export default function CareersPage() {
                       value={form.linkedinUrl}
                       onChange={(e) => setForm({ ...form, linkedinUrl: e.target.value })}
                       placeholder="https://linkedin.com/in/..."
-                      className="w-full h-11 px-4 rounded-xl border border-neutral-300 bg-neutral-50/60 text-sm text-neutral-900 focus:bg-white focus:border-[#D4A017] focus:outline-none focus:ring-2 focus:ring-[#D4A017]/20 transition-all"
+                      className="w-full h-11 px-4 rounded-xl border border-neutral-300 bg-neutral-50/60 text-sm text-neutral-900 focus:bg-white focus:border-zaam-500 focus:outline-none focus:ring-2 focus:ring-zaam-500/20 transition-all"
                     />
                   </div>
                   <div>
@@ -634,7 +634,7 @@ export default function CareersPage() {
                       value={form.portfolioUrl}
                       onChange={(e) => setForm({ ...form, portfolioUrl: e.target.value })}
                       placeholder="https://github.com/..."
-                      className="w-full h-11 px-4 rounded-xl border border-neutral-300 bg-neutral-50/60 text-sm text-neutral-900 focus:bg-white focus:border-[#D4A017] focus:outline-none focus:ring-2 focus:ring-[#D4A017]/20 transition-all"
+                      className="w-full h-11 px-4 rounded-xl border border-neutral-300 bg-neutral-50/60 text-sm text-neutral-900 focus:bg-white focus:border-zaam-500 focus:outline-none focus:ring-2 focus:ring-zaam-500/20 transition-all"
                     />
                   </div>
                 </div>
@@ -644,7 +644,7 @@ export default function CareersPage() {
                   <select
                     value={form.rtwStatus}
                     onChange={(e) => setForm({ ...form, rtwStatus: e.target.value })}
-                    className="w-full h-11 px-4 rounded-xl border border-neutral-300 bg-neutral-50/60 text-sm text-neutral-900 focus:bg-white focus:border-[#D4A017] focus:outline-none focus:ring-2 focus:ring-[#D4A017]/20 transition-all"
+                    className="w-full h-11 px-4 rounded-xl border border-neutral-300 bg-neutral-50/60 text-sm text-neutral-900 focus:bg-white focus:border-zaam-500 focus:outline-none focus:ring-2 focus:ring-zaam-500/20 transition-all"
                   >
                     <option value="uk_citizen">British / Irish Citizen</option>
                     <option value="settled_status">EU Settled / Pre-Settled Status</option>
@@ -673,7 +673,7 @@ export default function CareersPage() {
                     value={form.notes}
                     onChange={(e) => setForm({ ...form, notes: e.target.value })}
                     placeholder="Tell us briefly about your experience, past projects, and why you are interested in joining Zaam…"
-                    className="w-full p-3.5 rounded-xl border border-neutral-300 bg-neutral-50/60 text-sm text-neutral-900 focus:bg-white focus:border-[#D4A017] focus:outline-none focus:ring-2 focus:ring-[#D4A017]/20 transition-all resize-none"
+                    className="w-full p-3.5 rounded-xl border border-neutral-300 bg-neutral-50/60 text-sm text-neutral-900 focus:bg-white focus:border-zaam-500 focus:outline-none focus:ring-2 focus:ring-zaam-500/20 transition-all resize-none"
                   />
                 </div>
 
@@ -688,7 +688,7 @@ export default function CareersPage() {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="inline-flex items-center gap-2 h-11 px-7 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white text-xs font-bold shadow-lg shadow-[#D4A017]/25 disabled:opacity-50 transition-all"
+                    className="inline-flex items-center gap-2 h-11 px-7 rounded-xl bg-zaam-500 hover:bg-zaam-600 text-white text-xs font-bold shadow-lg shadow-zaam-500/25 disabled:opacity-50 transition-all"
                   >
                     {submitting ? 'Submitting…' : <><Send size={14} /> Submit Application</>}
                   </button>
@@ -705,7 +705,7 @@ export default function CareersPage() {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="relative h-7 w-24">
-                <Image src="/brand/h-golden.png" alt="Zaam" fill className="object-contain object-left" />
+                <Image src="/brand/h-black.png" alt="Zaam" fill className="object-contain object-left" />
               </div>
               <span className="text-neutral-400">·</span>
               <span>Global Enterprise Software & Fintech Platform</span>

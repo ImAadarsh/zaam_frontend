@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ColumnDef } from '@tanstack/react-table';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { useSession } from '@/hooks/use-session';
@@ -44,6 +43,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 
+import { SearchableSelect } from '@/components/searchable-select';
 const EMPTY_JOB = {
   title: '',
   department: '',
@@ -275,7 +275,7 @@ export default function RecruitmentPage() {
       accessorFn: (j) => j.title || '',
       header: 'Title',
       cell: ({ row }) => (
-        <Link href={`/hr/recruitment/jobs/${row.original.id}`} className="text-[#D4A017] hover:underline font-semibold">
+        <Link href={`/hr/recruitment/jobs/${row.original.id}`} className="text-zaam-500 hover:underline font-semibold">
           {row.original.title}
         </Link>
       ),
@@ -292,7 +292,7 @@ export default function RecruitmentPage() {
       id: 'applicants',
       accessorFn: (j) => applicantCount[String(j.id)] || 0,
       header: 'Applicants',
-      cell: ({ getValue }) => <span className="font-bold text-[#D4A017]">{String(getValue())}</span>,
+      cell: ({ getValue }) => <span className="font-bold text-zaam-500">{String(getValue())}</span>,
     },
     {
       id: 'status',
@@ -311,13 +311,13 @@ export default function RecruitmentPage() {
       enableSorting: false,
       cell: ({ row }) => (
         <div className="flex items-center gap-2 whitespace-nowrap">
-          <Link href={`/hr/recruitment/jobs/${row.original.id}`} className="p-1.5 rounded-lg text-muted-foreground hover:text-[#D4A017] hover:bg-muted" title="Open job">
+          <Link href={`/hr/recruitment/jobs/${row.original.id}`} className="p-1.5 rounded-lg text-muted-foreground hover:text-zaam-500 hover:bg-muted" title="Open job">
             <Eye size={16} />
           </Link>
           <button
             type="button"
             onClick={() => setSelectedJob(String(row.original.id) === selectedJob ? null : String(row.original.id))}
-            className="text-xs text-muted-foreground hover:text-[#D4A017]"
+            className="text-xs text-muted-foreground hover:text-zaam-500"
           >
             {String(row.original.id) === selectedJob ? 'Show all applicants' : 'Filter applicants'}
           </button>
@@ -341,7 +341,7 @@ export default function RecruitmentPage() {
           <button
             type="button"
             onClick={() => setViewApplicant(row.original)}
-            className="font-semibold text-foreground hover:text-[#D4A017] hover:underline text-left block"
+            className="font-semibold text-foreground hover:text-zaam-500 hover:underline text-left block"
           >
             {String(getValue() || '—')}
           </button>
@@ -362,7 +362,7 @@ export default function RecruitmentPage() {
       cell: ({ row }) => {
         const jid = row.original.jobPostingId || row.original.jobPosting?.id;
         return jid ? (
-          <Link href={`/hr/recruitment/jobs/${jid}`} className="text-[#D4A017] hover:underline font-medium">
+          <Link href={`/hr/recruitment/jobs/${jid}`} className="text-zaam-500 hover:underline font-medium">
             {row.original.jobPosting?.title || `Job #${jid}`}
           </Link>
         ) : '—';
@@ -378,7 +378,7 @@ export default function RecruitmentPage() {
             href={cv}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-xs text-[#D4A017] font-semibold hover:underline bg-[#D4A017]/10 hover:bg-[#D4A017]/20 px-2.5 py-1 rounded-lg transition-colors"
+            className="inline-flex items-center gap-1 text-xs text-zaam-500 font-semibold hover:underline bg-zaam-500/10 hover:bg-zaam-500/20 px-2.5 py-1 rounded-lg transition-colors"
           >
             <FileText size={13} /> View CV <ExternalLink size={10} />
           </a>
@@ -432,7 +432,7 @@ export default function RecruitmentPage() {
               <button
                 type="button"
                 onClick={() => openHireModal(a)}
-                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold bg-[#D4A017] hover:bg-[#c49415] text-white shadow-sm transition-all"
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold bg-zaam-500 hover:bg-zaam-600 text-white shadow-sm transition-all"
               >
                 <UserPlus size={13} /> Hire as Employee
               </button>
@@ -447,8 +447,7 @@ export default function RecruitmentPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="HR · Recruitment & Hiring" />
         <main className="p-6 md:p-8 space-y-6">
           {apiMissing && (
@@ -466,14 +465,14 @@ export default function RecruitmentPage() {
               href="/careers"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 h-10 px-4 rounded-xl border border-[#D4A017]/40 bg-[#D4A017]/10 hover:bg-[#D4A017]/20 text-[#D4A017] text-sm font-semibold transition-colors"
+              className="inline-flex items-center gap-2 h-10 px-4 rounded-xl border border-zaam-500/40 bg-zaam-500/10 hover:bg-zaam-500/20 text-zaam-500 text-sm font-semibold transition-colors"
             >
               <Globe size={15} /> Public Careers Page
             </a>
             <button type="button" onClick={() => openApplicant(selectedJob)} className="inline-flex items-center gap-2 h-10 px-4 rounded-xl border border-border bg-card hover:bg-muted text-sm font-medium">
               <Users size={14} /> Add applicant
             </button>
-            <button type="button" onClick={openJob} className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white text-sm font-medium shadow-lg shadow-[#D4A017]/20">
+            <button type="button" onClick={openJob} className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-zaam-500 hover:bg-zaam-600 text-white text-sm font-medium shadow-lg shadow-zaam-500/20">
               <Plus size={14} /> Create job
             </button>
           </div>
@@ -482,7 +481,7 @@ export default function RecruitmentPage() {
           <section className="glass-panel rounded-2xl border border-border/50 overflow-hidden">
             <div className="px-5 py-4 border-b border-border/50 font-semibold flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Briefcase size={16} className="text-[#D4A017]" /> Active Job Postings ({jobs.length})
+                <Briefcase size={16} className="text-zaam-500" /> Active Job Postings ({jobs.length})
               </div>
               <div className="text-xs text-muted-foreground">Click a job to filter applicants below</div>
             </div>
@@ -499,9 +498,9 @@ export default function RecruitmentPage() {
           <section className="glass-panel rounded-2xl border border-border/50 overflow-hidden">
             <div className="px-5 py-4 border-b border-border/50 font-semibold flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <Users size={16} className="text-[#D4A017]" /> Job Applicants ({visibleApplicants.length})
+                <Users size={16} className="text-zaam-500" /> Job Applicants ({visibleApplicants.length})
                 {selectedJobTitle && (
-                  <button type="button" onClick={() => setSelectedJob(null)} className="ml-2 inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-full bg-[#D4A017]/15 text-[#D4A017]">
+                  <button type="button" onClick={() => setSelectedJob(null)} className="ml-2 inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-full bg-zaam-500/15 text-zaam-500">
                     Filtered by: {selectedJobTitle} <X size={12} />
                   </button>
                 )}
@@ -546,10 +545,7 @@ export default function RecruitmentPage() {
       <HrModal open={appOpen} onClose={() => setAppOpen(false)} title="Add candidate" icon={Users}>
         <form onSubmit={saveApplicant} className="space-y-4">
           <HrField label="Select Job Posting *">
-            <select className={hrInputClass} required value={appForm.jobPostingId} onChange={(e) => setAppForm({ ...appForm, jobPostingId: e.target.value })}>
-              <option value="">Select a job…</option>
-              {jobs.map((j) => <option key={j.id} value={j.id}>{j.title}</option>)}
-            </select>
+            <SearchableSelect value={(appForm.jobPostingId) == null ? '' : String(appForm.jobPostingId)} onChange={(v: string) => setAppForm({ ...appForm, jobPostingId: v })} options={jobs.map((j) => ({ value: String(j.id), label: `${j.title}` }))} emptyLabel={"Select a job…"} required />
           </HrField>
           <div className="grid grid-cols-2 gap-3">
             <HrField label="First name *"><input className={hrInputClass} required value={appForm.firstName} onChange={(e) => setAppForm({ ...appForm, firstName: e.target.value })} /></HrField>
@@ -594,15 +590,15 @@ export default function RecruitmentPage() {
 
             {/* Contact Details */}
             <div className="grid grid-cols-2 gap-3 text-sm">
-              <div className="p-3.5 rounded-xl border border-border/40 bg-card/50">
+              <div className="p-3.5 rounded-xl border border-border/40 bg-card">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                  <Mail size={13} className="text-[#D4A017]" /> Email
+                  <Mail size={13} className="text-zaam-500" /> Email
                 </div>
                 <div className="mt-1 font-medium">{viewApplicant.email || '—'}</div>
               </div>
-              <div className="p-3.5 rounded-xl border border-border/40 bg-card/50">
+              <div className="p-3.5 rounded-xl border border-border/40 bg-card">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                  <Phone size={13} className="text-[#D4A017]" /> Phone
+                  <Phone size={13} className="text-zaam-500" /> Phone
                 </div>
                 <div className="mt-1 font-medium">{viewApplicant.phone || '—'}</div>
               </div>
@@ -611,12 +607,12 @@ export default function RecruitmentPage() {
             {/* CV & Documents Section */}
             <div className="space-y-2">
               <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                <FileText size={14} className="text-[#D4A017]" /> Submitted Documents & Resume
+                <FileText size={14} className="text-zaam-500" /> Submitted Documents & Resume
               </div>
               {viewApplicant.cvUrl ? (
-                <div className="p-4 rounded-xl border border-[#D4A017]/30 bg-[#D4A017]/5 flex items-center justify-between">
+                <div className="p-4 rounded-xl border border-zaam-500/30 bg-zaam-500/5 flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-[#D4A017]/15 text-[#D4A017] flex items-center justify-center font-bold">
+                    <div className="w-10 h-10 rounded-lg bg-zaam-500/15 text-zaam-500 flex items-center justify-center font-bold">
                       <FileText size={20} />
                     </div>
                     <div>
@@ -630,7 +626,7 @@ export default function RecruitmentPage() {
                     href={viewApplicant.cvUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white text-xs font-bold shadow-sm transition-all"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zaam-500 hover:bg-zaam-600 text-white text-xs font-bold shadow-sm transition-all"
                   >
                     View / Download <ExternalLink size={12} />
                   </a>
@@ -675,7 +671,7 @@ export default function RecruitmentPage() {
                 <button
                   type="button"
                   onClick={() => openHireModal(viewApplicant)}
-                  className="inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white text-xs font-bold shadow-md shadow-[#D4A017]/25"
+                  className="inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-zaam-500 hover:bg-zaam-600 text-white text-xs font-bold shadow-md shadow-zaam-500/25"
                 >
                   <UserPlus size={14} /> Hire & Convert to Employee →
                 </button>
@@ -695,7 +691,7 @@ export default function RecruitmentPage() {
         >
           <form onSubmit={handleConvertToEmployee} className="space-y-5">
             <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-900 flex items-start gap-2.5">
-              <CheckCircle2 size={16} className="text-[#D4A017] shrink-0 mt-0.5" />
+              <CheckCircle2 size={16} className="text-zaam-500 shrink-0 mt-0.5" />
               <div>
                 Hiring <strong>{[hireApplicant.firstName, hireApplicant.lastName].filter(Boolean).join(' ')}</strong> will:
                 <ul className="list-disc list-inside mt-1 space-y-0.5 opacity-90">
@@ -710,7 +706,7 @@ export default function RecruitmentPage() {
             {/* Employee Record Section */}
             <div className="space-y-3">
               <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                <Users size={14} className="text-[#D4A017]" /> 1. Employee Record Details
+                <Users size={14} className="text-zaam-500" /> 1. Employee Record Details
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -801,21 +797,21 @@ export default function RecruitmentPage() {
             <div className="space-y-3 pt-3 border-t border-border/40">
               <div className="flex items-center justify-between">
                 <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                  <Key size={14} className="text-[#D4A017]" /> 2. User Account & Login Credentials
+                  <Key size={14} className="text-zaam-500" /> 2. User Account & Login Credentials
                 </div>
                 <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold">
                   <input
                     type="checkbox"
                     checked={hireForm.createUserAccount}
                     onChange={(e) => setHireForm({ ...hireForm, createUserAccount: e.target.checked })}
-                    className="rounded border-border text-[#D4A017] focus:ring-[#D4A017]"
+                    className="rounded border-border text-zaam-500 focus:ring-zaam-500"
                   />
                   <span>Provision Login</span>
                 </label>
               </div>
 
               {hireForm.createUserAccount && (
-                <div className="p-4 rounded-xl border border-border/50 bg-card/50 space-y-3">
+                <div className="p-4 rounded-xl border border-border/50 bg-card space-y-3">
                   <HrField label="Login Email Address *">
                     <input
                       type="email"
@@ -847,17 +843,7 @@ export default function RecruitmentPage() {
                     </HrField>
 
                     <HrField label="Portal Role Assignment">
-                      <select
-                        className={hrInputClass}
-                        value={hireForm.roleCode}
-                        onChange={(e) => setHireForm({ ...hireForm, roleCode: e.target.value })}
-                      >
-                        {roles.map((r) => (
-                          <option key={r.id} value={r.code}>
-                            {r.name} ({r.code})
-                          </option>
-                        ))}
-                      </select>
+                      <SearchableSelect value={(hireForm.roleCode) == null ? '' : String(hireForm.roleCode)} onChange={(v: string) => setHireForm({ ...hireForm, roleCode: v })} options={roles.map((r) => ({ value: String(r.code), label: `${r.name}(${r.code})` }))} />
                     </HrField>
                   </div>
                 </div>

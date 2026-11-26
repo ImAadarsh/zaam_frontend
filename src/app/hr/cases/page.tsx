@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { useSession } from '@/hooks/use-session';
 import { useRoleCheck } from '@/hooks/use-role-check';
@@ -13,6 +12,7 @@ import { HrModal, HrField, HrModalActions, hrInputClass, hrTextareaClass } from 
 import { toast } from 'sonner';
 import { Lock, Plus, ShieldAlert } from 'lucide-react';
 
+import { SearchableSelect } from '@/components/searchable-select';
 export default function HrCasesPage() {
   const router = useRouter();
   const { session, hydrated } = useSession();
@@ -76,8 +76,7 @@ export default function HrCasesPage() {
 
   return (
     <div className="flex min-h-screen bg-background">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="Employee relations cases" />
         <main className="p-6 space-y-4">
           <div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4 text-sm flex gap-3">
@@ -98,7 +97,7 @@ export default function HrCasesPage() {
             <button
               type="button"
               onClick={() => setOpen(true)}
-              className="inline-flex items-center gap-2 h-9 px-3 rounded-xl bg-[#D4A017] text-white text-sm"
+              className="inline-flex items-center gap-2 h-9 px-3 rounded-xl bg-zaam-500 text-white text-sm"
             >
               <Plus size={16} /> Open case
             </button>
@@ -122,7 +121,7 @@ export default function HrCasesPage() {
                   {items.map((c) => (
                     <tr key={c.id} className="border-t hover:bg-muted/30">
                       <td className="p-3">
-                        <Link href={`/hr/cases/${c.id}`} className="text-[#D4A017] hover:underline font-medium">
+                        <Link href={`/hr/cases/${c.id}`} className="text-zaam-500 hover:underline font-medium">
                           {c.title}
                         </Link>
                       </td>
@@ -151,12 +150,7 @@ export default function HrCasesPage() {
       <HrModal open={open} onClose={() => setOpen(false)} title="Open ER case">
         <form onSubmit={onCreate} className="space-y-3">
           <HrField label="Employee">
-            <select className={hrInputClass} required value={form.employeeId} onChange={(e) => setForm({ ...form, employeeId: e.target.value })}>
-              <option value="">Select…</option>
-              {employees.map((e) => (
-                <option key={e.id} value={e.id}>{employeeName(e)}</option>
-              ))}
-            </select>
+            <SearchableSelect value={(form.employeeId) == null ? '' : String(form.employeeId)} onChange={(v: string) => setForm({ ...form, employeeId: v })} options={employees.map((e) => ({ value: String(e.id), label: `${employeeName(e)}` }))} emptyLabel={"Select…"} required />
           </HrField>
           <HrField label="Type">
             <select className={hrInputClass} value={form.caseType} onChange={(e) => setForm({ ...form, caseType: e.target.value })}>

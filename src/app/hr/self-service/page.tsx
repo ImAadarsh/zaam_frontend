@@ -1,7 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { useSession } from '@/hooks/use-session';
 import {
@@ -59,6 +58,7 @@ import {
   Megaphone,
 } from 'lucide-react';
 
+import { SearchableSelect } from '@/components/searchable-select';
 export default function SelfServicePage() {
   const router = useRouter();
   const { session, hydrated } = useSession();
@@ -500,8 +500,7 @@ export default function SelfServicePage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="HR · Self-service" />
         <main className="p-6 md:p-8 space-y-6">
           {apiMissing && (
@@ -520,7 +519,7 @@ export default function SelfServicePage() {
 
           {!loading && !me && (
             <div className="glass-panel rounded-2xl border border-border/50 p-10 text-center">
-              <User className="mx-auto text-[#D4A017] mb-3" size={28} />
+              <User className="mx-auto text-zaam-500 mb-3" size={28} />
               <h2 className="font-semibold text-lg">No employee profile linked</h2>
               <p className="text-sm text-muted-foreground mt-1 max-w-md mx-auto">
                 Ask your HR administrator to link your user account ({session?.user?.email}) to an employee record to access self-service features.
@@ -533,7 +532,7 @@ export default function SelfServicePage() {
               {/* Profile banner & Quick actions */}
               <div className="glass-panel rounded-2xl border border-border/50 p-5 flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
-                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-[#D4A017] to-amber-400 text-white flex items-center justify-center font-bold text-xl shadow-md shadow-[#D4A017]/20">
+                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-zaam-500 to-amber-400 text-white flex items-center justify-center font-bold text-xl shadow-md shadow-zaam-500/20">
                     {(me.firstName?.[0] || 'E') + (me.lastName?.[0] || '')}
                   </div>
                   <div>
@@ -572,16 +571,7 @@ export default function SelfServicePage() {
                     <option value="gps">GPS (clock only)</option>
                   </select>
                   {mySites.length > 0 && (
-                    <select
-                      className="h-10 px-2 rounded-xl border border-border bg-card text-xs max-w-[140px]"
-                      value={clockSiteId}
-                      onChange={(e) => setClockSiteId(e.target.value)}
-                    >
-                      <option value="">Site (optional)</option>
-                      {mySites.map((s) => (
-                        <option key={s.id} value={s.id}>{s.name}</option>
-                      ))}
-                    </select>
+                    <SearchableSelect value={(clockSiteId) == null ? '' : String(clockSiteId)} onChange={(v: string) => setClockSiteId(v)} options={mySites.map((s) => ({ value: String(s.id), label: `${s.name}` }))} emptyLabel={"Site (optional)"} className="max-w-[140px]" />
                   )}
                   {clockMethod === 'pin' && (
                     <input
@@ -633,7 +623,7 @@ export default function SelfServicePage() {
                   <button
                     type="button"
                     onClick={() => setLeaveOpen(true)}
-                    className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white text-sm font-medium shadow-lg shadow-[#D4A017]/20"
+                    className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-zaam-500 hover:bg-zaam-600 text-white text-sm font-medium shadow-lg shadow-zaam-500/20"
                   >
                     <Calendar size={14} /> Request leave
                   </button>
@@ -670,7 +660,7 @@ export default function SelfServicePage() {
                     onClick={() => setTab(id)}
                     className={`inline-flex items-center gap-2 h-10 px-4 rounded-xl text-sm font-medium transition-colors ${
                       tab === id
-                        ? 'bg-[#D4A017] text-white shadow-md shadow-[#D4A017]/20'
+                        ? 'bg-zaam-500 text-white shadow-md shadow-zaam-500/20'
                         : 'bg-muted/70 hover:bg-muted text-foreground'
                     }`}
                   >
@@ -685,7 +675,7 @@ export default function SelfServicePage() {
                   <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     <div className="glass-panel rounded-2xl border border-border/50 p-5 space-y-3">
                       <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                        <Briefcase size={14} className="text-[#D4A017]" /> Employment Details
+                        <Briefcase size={14} className="text-zaam-500" /> Employment Details
                       </div>
                       <div className="space-y-2 text-sm">
                         <div className="flex justify-between">
@@ -709,7 +699,7 @@ export default function SelfServicePage() {
 
                     <div className="glass-panel rounded-2xl border border-border/50 p-5 space-y-3">
                       <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                        <Hash size={14} className="text-[#D4A017]" /> Tax & Payroll Identifiers
+                        <Hash size={14} className="text-zaam-500" /> Tax & Payroll Identifiers
                       </div>
                       <div className="space-y-2 text-sm">
                         <div className="flex justify-between">
@@ -729,7 +719,7 @@ export default function SelfServicePage() {
 
                     <div className="glass-panel rounded-2xl border border-border/50 p-5 space-y-3">
                       <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                        <MapPin size={14} className="text-[#D4A017]" /> Contact & Emergency
+                        <MapPin size={14} className="text-zaam-500" /> Contact & Emergency
                       </div>
                       <div className="space-y-2 text-sm">
                         <div className="flex justify-between">
@@ -797,7 +787,7 @@ export default function SelfServicePage() {
                                 href={c.contractDocumentUrl}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center gap-1 text-xs text-[#D4A017] font-semibold hover:underline"
+                                className="inline-flex items-center gap-1 text-xs text-zaam-500 font-semibold hover:underline"
                               >
                                 View <ExternalLink size={12} />
                               </a>
@@ -844,7 +834,7 @@ export default function SelfServicePage() {
                     {messageThreads.map((t) => (
                       <div key={t.id} className="px-5 py-4 space-y-2 text-sm">
                         <div className="font-medium flex items-center gap-2">
-                          <MessageSquare size={14} className="text-[#D4A017]" />
+                          <MessageSquare size={14} className="text-zaam-500" />
                           {t.subject || 'Conversation'}
                         </div>
                         {t.lastBody && <p className="text-xs text-muted-foreground line-clamp-2">{t.lastBody}</p>}
@@ -855,7 +845,7 @@ export default function SelfServicePage() {
                               type="button"
                               disabled={ackingId === t.announcementId}
                               onClick={() => void handleAckAnnouncement(t.announcementId!)}
-                              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-[#D4A017] hover:bg-[#c49415] text-white text-[11px] font-semibold disabled:opacity-50"
+                              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-zaam-500 hover:bg-zaam-600 text-white text-[11px] font-semibold disabled:opacity-50"
                             >
                               {ackingId === t.announcementId ? 'Saving…' : 'Acknowledge'}
                             </button>
@@ -871,7 +861,7 @@ export default function SelfServicePage() {
                     {announcements.map((a) => (
                       <div key={a.id} className="px-5 py-4 space-y-2 text-sm">
                         <div className="font-medium flex items-center gap-2">
-                          <Megaphone size={14} className="text-[#D4A017]" />
+                          <Megaphone size={14} className="text-zaam-500" />
                           {a.title}
                         </div>
                         <p className="text-xs text-muted-foreground whitespace-pre-wrap">{a.body}</p>
@@ -880,7 +870,7 @@ export default function SelfServicePage() {
                             type="button"
                             disabled={ackingId === a.id}
                             onClick={() => void handleAckAnnouncement(a.id)}
-                            className="inline-flex items-center gap-2 h-9 px-3 rounded-lg bg-[#D4A017] hover:bg-[#c49415] text-white text-xs font-semibold disabled:opacity-50"
+                            className="inline-flex items-center gap-2 h-9 px-3 rounded-lg bg-zaam-500 hover:bg-zaam-600 text-white text-xs font-semibold disabled:opacity-50"
                           >
                             {ackingId === a.id ? 'Saving…' : 'Acknowledge'}
                           </button>
@@ -934,7 +924,7 @@ export default function SelfServicePage() {
                       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         <div className="glass-panel rounded-xl border border-border/40 p-4">
                           <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Share Code</div>
-                          <div className="mt-1 font-mono text-sm font-bold text-[#D4A017]">{immigration.shareCode || '—'}</div>
+                          <div className="mt-1 font-mono text-sm font-bold text-zaam-500">{immigration.shareCode || '—'}</div>
                         </div>
                         <div className="glass-panel rounded-xl border border-border/40 p-4">
                           <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Visa Type / Category</div>
@@ -984,7 +974,7 @@ export default function SelfServicePage() {
                         {docs
                           .filter((d) => d.isRtw)
                           .map((d: any) => (
-                            <div key={d.id} className="p-4 rounded-xl border border-border/40 bg-card/50 flex items-center justify-between">
+                            <div key={d.id} className="p-4 rounded-xl border border-border/40 bg-card flex items-center justify-between">
                               <div>
                                 <div className="font-medium text-sm">{d.documentName}</div>
                                 <div className="text-xs text-muted-foreground capitalize">
@@ -996,7 +986,7 @@ export default function SelfServicePage() {
                                   href={d.documentUrl}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="inline-flex items-center gap-1 text-xs text-[#D4A017] font-semibold hover:underline"
+                                  className="inline-flex items-center gap-1 text-xs text-zaam-500 font-semibold hover:underline"
                                 >
                                   View <ExternalLink size={12} />
                                 </a>
@@ -1014,7 +1004,7 @@ export default function SelfServicePage() {
                   {pension ? (
                     <div className="glass-panel rounded-2xl border border-border/50 p-6 space-y-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-[#D4A017]/10 text-[#D4A017] flex items-center justify-center">
+                        <div className="w-10 h-10 rounded-xl bg-zaam-500/10 text-zaam-500 flex items-center justify-center">
                           <PiggyBank size={22} />
                         </div>
                         <div>
@@ -1081,14 +1071,14 @@ export default function SelfServicePage() {
                         </p>
                       </div>
                       <div className="text-right">
-                        <div className="text-2xl font-black text-[#D4A017]">{onboardingPct}%</div>
+                        <div className="text-2xl font-black text-zaam-500">{onboardingPct}%</div>
                         <div className="text-xs text-muted-foreground">{completedTasks} of {totalTasks} tasks completed</div>
                       </div>
                     </div>
 
                     <div className="w-full bg-muted rounded-full h-3 overflow-hidden">
                       <div
-                        className="bg-gradient-to-r from-[#D4A017] to-amber-500 h-3 rounded-full transition-all duration-500"
+                        className="bg-gradient-to-r from-zaam-500 to-amber-500 h-3 rounded-full transition-all duration-500"
                         style={{ width: `${onboardingPct}%` }}
                       />
                     </div>
@@ -1107,7 +1097,7 @@ export default function SelfServicePage() {
                           <div
                             key={task.id}
                             className={`p-4 md:p-5 flex items-center justify-between gap-4 transition-colors ${
-                              isDone ? 'bg-muted/10' : 'bg-card/30'
+                              isDone ? 'bg-muted/10' : 'bg-card'
                             }`}
                           >
                             <div className="flex items-start gap-3.5">
@@ -1162,7 +1152,7 @@ export default function SelfServicePage() {
                     <div className="flex flex-wrap items-center justify-between gap-4">
                       <div>
                         <div className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-                          <Clock size={13} className="text-[#D4A017]" />
+                          <Clock size={13} className="text-zaam-500" />
                           Today · {formatDate(todayDateStr)}
                         </div>
 
@@ -1246,11 +1236,11 @@ export default function SelfServicePage() {
                       <div className="p-4 rounded-xl bg-card border border-border/40 space-y-2.5">
                         <div className="flex justify-between items-center text-xs">
                           <span className="font-semibold text-foreground flex items-center gap-1.5">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#D4A017]" />
+                            <span className="w-1.5 h-1.5 rounded-full bg-zaam-500" />
                             Shift progress toward {autoClockOutLimitHours}h limit:
                           </span>
                           <span className="font-mono text-muted-foreground">
-                            <strong className="text-foreground">{shiftProgressPct}%</strong> · <span className="text-[#D4A017] font-semibold">{formatElapsedTime(remainingSeconds)}</span> until auto clock-out
+                            <strong className="text-foreground">{shiftProgressPct}%</strong> · <span className="text-zaam-500 font-semibold">{formatElapsedTime(remainingSeconds)}</span> until auto clock-out
                           </span>
                         </div>
 
@@ -1261,7 +1251,7 @@ export default function SelfServicePage() {
                                 ? 'bg-rose-500'
                                 : shiftProgressPct >= 80
                                 ? 'bg-amber-500'
-                                : 'bg-gradient-to-r from-emerald-500 via-[#D4A017] to-amber-500'
+                                : 'bg-gradient-to-r from-emerald-500 via-zaam-500 to-amber-500'
                             }`}
                             style={{ width: `${Math.min(100, Math.max(3, shiftProgressPct))}%` }}
                           />
@@ -1366,7 +1356,7 @@ export default function SelfServicePage() {
                       />
                       <button
                         type="button"
-                        className="h-9 px-3 rounded-xl bg-[#D4A017] text-white text-sm"
+                        className="h-9 px-3 rounded-xl bg-zaam-500 text-white text-sm"
                         onClick={async () => {
                           try {
                             const res = await setHrMeAttendancePin(newPin);
@@ -1451,7 +1441,7 @@ export default function SelfServicePage() {
                     <button
                       type="button"
                       onClick={() => setLeaveOpen(true)}
-                      className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white text-sm font-medium shadow-md shadow-[#D4A017]/20"
+                      className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-zaam-500 hover:bg-zaam-600 text-white text-sm font-medium shadow-md shadow-zaam-500/20"
                     >
                       <Calendar size={14} /> Request leave
                     </button>
@@ -1463,7 +1453,7 @@ export default function SelfServicePage() {
                         <button
                           type="button"
                           onClick={() => setLeaveOpen(true)}
-                          className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#D4A017] text-white text-sm font-medium"
+                          className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-zaam-500 text-white text-sm font-medium"
                         >
                           Request leave
                         </button>
@@ -1497,9 +1487,9 @@ export default function SelfServicePage() {
                         <div className="text-xs text-muted-foreground mt-0.5">Gross Pay: {formatMoney(p.grossPay)}</div>
                       </div>
                       <div className="text-right">
-                        <div className="font-bold text-[#D4A017]">{formatMoney(p.netPay)}</div>
+                        <div className="font-bold text-zaam-500">{formatMoney(p.netPay)}</div>
                         {p.payslipUrl && (
-                          <a href={p.payslipUrl} className="text-xs text-[#D4A017] hover:underline inline-flex items-center gap-1 mt-0.5" target="_blank" rel="noreferrer">
+                          <a href={p.payslipUrl} className="text-xs text-zaam-500 hover:underline inline-flex items-center gap-1 mt-0.5" target="_blank" rel="noreferrer">
                             View Payslip <ExternalLink size={11} />
                           </a>
                         )}
@@ -1529,7 +1519,7 @@ export default function SelfServicePage() {
                         </div>
                       </div>
                       {d.documentUrl && (
-                        <a href={d.documentUrl} className="inline-flex items-center gap-1 text-xs text-[#D4A017] font-semibold hover:underline" target="_blank" rel="noreferrer">
+                        <a href={d.documentUrl} className="inline-flex items-center gap-1 text-xs text-zaam-500 font-semibold hover:underline" target="_blank" rel="noreferrer">
                           Open <ExternalLink size={12} />
                         </a>
                       )}

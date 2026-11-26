@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { FilterBar, type FilterField } from '@/components/filter-bar';
@@ -14,6 +13,7 @@ import { ColumnDef } from '@tanstack/react-table';
 import { AlertCircle, Flag, Plus } from 'lucide-react';
 import { PmModal, PmField, PmModalActions, pmInputClass, pmTextareaClass } from '@/components/pm/pm-modal';
 
+import { SearchableSelect } from '@/components/searchable-select';
 export default function PmMilestonesPage() {
   const router = useRouter();
   const { session, hydrated } = useSession();
@@ -122,7 +122,7 @@ export default function PmMilestonesPage() {
         const p = info.row.original.project;
         const pid = info.row.original.projectId;
         return (
-          <Link href={`/projects/projects/${p?.id || pid}`} className="text-[#D4A017] hover:underline text-sm">
+          <Link href={`/projects/projects/${p?.id || pid}`} className="text-zaam-500 hover:underline text-sm">
             {p?.name || `#${pid}`}
           </Link>
         );
@@ -171,8 +171,7 @@ export default function PmMilestonesPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="Milestones" actions={[{ label: 'Create Milestone', onClick: () => setShowCreate(true), icon: <Plus size={18} /> }]} />
         <main className="p-6 md:p-8 space-y-5">
           {apiMissing && (
@@ -202,7 +201,7 @@ export default function PmMilestonesPage() {
               <button
                 type="button"
                 onClick={() => setShowCreate(true)}
-                className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#D4A017] text-white text-sm font-medium hover:bg-[#c49415]"
+                className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zaam-500 text-white text-sm font-medium hover:bg-zaam-600"
               >
                 <Plus size={16} /> Create Milestone
               </button>
@@ -216,10 +215,7 @@ export default function PmMilestonesPage() {
       <PmModal open={showCreate} onClose={() => setShowCreate(false)} title="Create Milestone" icon={Flag}>
         <form onSubmit={handleCreate} className="space-y-4">
           <PmField label="Project">
-            <select required className={pmInputClass} value={form.projectId} onChange={(e) => setForm({ ...form, projectId: e.target.value })}>
-              <option value="">Select project</option>
-              {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
+            <SearchableSelect value={(form.projectId) == null ? '' : String(form.projectId)} onChange={(v: string) => setForm({ ...form, projectId: v })} options={projects.map((p) => ({ value: String(p.id), label: `${p.name}` }))} emptyLabel={"Select project"} required />
           </PmField>
           <PmField label="Title">
             <input required className={pmInputClass} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />

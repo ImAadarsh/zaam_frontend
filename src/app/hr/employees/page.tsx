@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { listEmployees, createEmployee, updateEmployee, deleteEmployee, listUserOptions } from '@/lib/api';
 import { toast } from 'sonner';
@@ -14,6 +13,7 @@ import Link from 'next/link';
 import { Pencil, Trash2, Plus, Eye, Users } from 'lucide-react';
 import { HrModal, HrField, HrModalActions, hrInputClass, hrTextareaClass } from '@/components/hr/hr-modal';
 
+import { SearchableSelect } from '@/components/searchable-select';
 type Employee = {
   id: string;
   employeeNumber: string;
@@ -52,7 +52,7 @@ const emptyForm = {
 };
 
 const GOLD_BTN =
-  'inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white text-sm font-medium shadow-lg shadow-[#D4A017]/20';
+  'inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-zaam-500 hover:bg-zaam-600 text-white text-sm font-medium shadow-lg shadow-zaam-500/20';
 
 export default function EmployeesPage() {
   const router = useRouter();
@@ -204,7 +204,7 @@ export default function EmployeesPage() {
         accessorKey: 'name',
         header: 'Name',
         cell: ({ row }) => (
-          <Link href={`/hr/employees/${row.original.id}`} className="font-medium text-[#D4A017] hover:underline">
+          <Link href={`/hr/employees/${row.original.id}`} className="font-medium text-zaam-500 hover:underline">
             {row.original.firstName} {row.original.lastName}
           </Link>
         ),
@@ -233,7 +233,7 @@ export default function EmployeesPage() {
         id: 'actions',
         cell: ({ row }) => (
           <div className="flex gap-2">
-            <Link href={`/hr/employees/${row.original.id}`} className="p-1.5 hover:bg-muted rounded text-[#D4A017]" title="Employee 360">
+            <Link href={`/hr/employees/${row.original.id}`} className="p-1.5 hover:bg-muted rounded text-zaam-500" title="Employee 360">
               <Eye size={16} />
             </Link>
             <button
@@ -276,8 +276,7 @@ export default function EmployeesPage() {
   if (!hydrated || loading) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="HR · Employees" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full text-muted-foreground">Loading...</div>
@@ -290,8 +289,7 @@ export default function EmployeesPage() {
   if (!hasAccess) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="HR · Employees" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="text-center py-16">
@@ -306,8 +304,7 @@ export default function EmployeesPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="HR · Employees" />
         <main className="flex-1 overflow-auto p-4 md:p-6">
           <div className="space-y-6">
@@ -324,7 +321,7 @@ export default function EmployeesPage() {
 
             {items.length === 0 ? (
               <div className="glass-panel rounded-2xl border border-border/50 p-12 text-center">
-                <Users className="mx-auto text-[#D4A017] mb-3" size={28} />
+                <Users className="mx-auto text-zaam-500 mb-3" size={28} />
                 <h2 className="font-semibold text-lg">No employees yet</h2>
                 <p className="text-sm text-muted-foreground mt-1 mb-4">Create your first UK employee record to get started.</p>
                 <button type="button" onClick={() => setShowCreate(true)} className={GOLD_BTN}>
@@ -345,12 +342,7 @@ export default function EmployeesPage() {
               <input className={hrInputClass} required value={form.employeeNumber} onChange={(e) => setForm({ ...form, employeeNumber: e.target.value })} />
             </HrField>
             <HrField label="User account">
-              <select className={hrInputClass} value={form.userId} onChange={(e) => setForm({ ...form, userId: e.target.value })}>
-                <option value="">None</option>
-                {users.map((u) => (
-                  <option key={u.id} value={u.id}>{u.email}</option>
-                ))}
-              </select>
+              <SearchableSelect value={(form.userId) == null ? '' : String(form.userId)} onChange={(v: string) => setForm({ ...form, userId: v })} options={users.map((u) => ({ value: String(u.id), label: `${u.email}` }))} emptyLabel={"None"} />
             </HrField>
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -426,12 +418,7 @@ export default function EmployeesPage() {
               <input className={hrInputClass} required value={editForm.employeeNumber} onChange={(e) => setEditForm({ ...editForm, employeeNumber: e.target.value })} />
             </HrField>
             <HrField label="User account">
-              <select className={hrInputClass} value={editForm.userId} onChange={(e) => setEditForm({ ...editForm, userId: e.target.value })}>
-                <option value="">None</option>
-                {users.map((u) => (
-                  <option key={u.id} value={u.id}>{u.email}</option>
-                ))}
-              </select>
+              <SearchableSelect value={(editForm.userId) == null ? '' : String(editForm.userId)} onChange={(v: string) => setEditForm({ ...editForm, userId: v })} options={users.map((u) => ({ value: String(u.id), label: `${u.email}` }))} emptyLabel={"None"} />
             </HrField>
           </div>
           <div className="grid grid-cols-2 gap-3">

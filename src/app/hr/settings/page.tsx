@@ -1,7 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { useSession } from '@/hooks/use-session';
 import { useRoleCheck } from '@/hooks/use-role-check';
@@ -149,7 +148,7 @@ function ApprovalSteps({
       </div>
       <button
         type="button"
-        className="inline-flex items-center gap-1 text-xs text-[#D4A017] hover:underline"
+        className="inline-flex items-center gap-1 text-xs text-zaam-500 hover:underline"
         onClick={() => onChange([...steps, 'hr'])}
       >
         <Plus size={12} /> Add approval step
@@ -241,8 +240,7 @@ export default function HrSettingsPage() {
   if (!hydrated || !hasAccess) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="HR · Settings" />
           <main className="p-6 text-muted-foreground">{!hasAccess ? 'Access denied' : 'Loading…'}</main>
         </div>
@@ -252,12 +250,11 @@ export default function HrSettingsPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="HR · Settings" />
         <main className="p-6 md:p-8 space-y-6 max-w-3xl">
           <div className="flex items-start gap-3">
-            <div className="p-2.5 rounded-xl bg-[#D4A017]/10 text-[#D4A017]">
+            <div className="p-2.5 rounded-xl bg-zaam-500/10 text-zaam-500">
               <Settings size={20} />
             </div>
             <div>
@@ -483,7 +480,7 @@ export default function HrSettingsPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white text-sm font-medium shadow-lg shadow-[#D4A017]/20 disabled:opacity-50"
+                  className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-zaam-500 hover:bg-zaam-600 text-white text-sm font-medium shadow-lg shadow-zaam-500/20 disabled:opacity-50"
                 >
                   <Save size={14} /> {saving ? 'Saving…' : 'Save settings'}
                 </button>

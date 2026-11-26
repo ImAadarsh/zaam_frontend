@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { listReportDefinitions, createReportDefinition, updateReportDefinition, deleteReportDefinition, listReportDatasets, runReportDefinition } from '@/lib/api';
 import { DateRangeFilter, rangeForPreset, type DateRange } from '@/components/date-range-filter';
@@ -12,6 +11,7 @@ import { useRoleCheck } from '@/hooks/use-role-check';
 import { ColumnDef } from '@tanstack/react-table';
 import { Pencil, Trash2, Plus, X, Play, Download, Loader2 } from 'lucide-react';
 
+import { SearchableSelect } from '@/components/searchable-select';
 export default function ReportsPage() {
   const router = useRouter();
   const { session, hydrated } = useSession();
@@ -196,8 +196,7 @@ export default function ReportsPage() {
   if (!hydrated || loading) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Analytics · Reports" />
           <main className="flex-1 p-6 flex justify-center items-center">
             <div className="text-muted-foreground animate-pulse">Loading...</div>
@@ -210,8 +209,7 @@ export default function ReportsPage() {
   if (!hasAccess) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Analytics · Reports" />
           <main className="flex-1 p-6 flex justify-center items-center">
             <div className="text-center">
@@ -226,8 +224,7 @@ export default function ReportsPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Analytics · Reports" />
         <main className="flex-1 overflow-auto p-4 md:p-6 pb-24">
           <div className="flex justify-between items-center mb-6">
@@ -322,18 +319,8 @@ export default function ReportsPage() {
 
                   <div className="space-y-2">
                     <label className="text-sm font-medium">Data source</label>
-                    <select
-                      value={form.dataset}
-                      onChange={e => setForm({ ...form, dataset: e.target.value })}
-                      className="w-full h-10 px-3 rounded-md border border-input bg-background/50 focus:ring-1 focus:ring-primary outline-none"
-                    >
-                      <option value="">Category default</option>
-                      {[...datasets]
-                        .sort((a, b) => Number(b.category === 'sales') - Number(a.category === 'sales') || a.label.localeCompare(b.label))
-                        .map((d) => (
-                          <option key={d.key} value={d.key}>{d.label} ({d.category})</option>
-                        ))}
-                    </select>
+                    <SearchableSelect value={(form.dataset) == null ? '' : String(form.dataset)} onChange={(v: string) => setForm({ ...form, dataset: v })} options={([...datasets]
+                        .sort((a, b) => Number(b.category === 'sales') - Number(a.category === 'sales') || a.label.localeCompare(b.label)).map((d) => ({ value: String(d.key), label: `${d.label}(${d.category})` }))) ?? []} emptyLabel={"Category default"} className="w-full focus:ring-1 focus:ring-primary outline-none" />
                     <p className="text-xs text-muted-foreground">
                       Prefer sales datasets (sales by day, top products, orders) for the sales command center.
                     </p>

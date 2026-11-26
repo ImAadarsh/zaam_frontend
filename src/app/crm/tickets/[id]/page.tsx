@@ -2,7 +2,6 @@
 
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import {
     getTicket,
@@ -215,8 +214,7 @@ export default function TicketDetailPage() {
 
     return (
         <div className="min-h-screen app-surface">
-            <Sidebar />
-            <div className="flex flex-col min-w-0 lg:ml-[280px]">
+            <div className="flex flex-col min-w-0 app-main">
                 <Header
                     title={`Ticket #${ticket.ticketNumber} - ${ticket.subject}`}
                     actions={canAssign ? [
@@ -408,14 +406,14 @@ export default function TicketDetailPage() {
                                             <button
                                                 type="button"
                                                 onClick={openAssignModal}
-                                                className="text-xs font-semibold text-[#D4A017] hover:text-[#c49415] hover:underline transition"
+                                                className="text-xs font-semibold text-zaam-500 hover:text-zaam-600 hover:underline transition"
                                             >
                                                 {ticket.assignedTo ? 'Change' : 'Assign'}
                                             </button>
                                         )}
                                     </div>
                                     <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-muted/40 border border-border/50">
-                                        <div className="h-8 w-8 rounded-full bg-[#D4A017]/15 text-[#D4A017] flex items-center justify-center font-bold text-xs ring-1 ring-[#D4A017]/30">
+                                        <div className="h-8 w-8 rounded-full bg-zaam-500/15 text-zaam-500 flex items-center justify-center font-bold text-xs ring-1 ring-zaam-500/30">
                                             {ticket.assignedTo?.firstName?.[0]?.toUpperCase() || <User size={14} />}
                                         </div>
                                         <div className="flex flex-col min-w-0">
@@ -436,7 +434,7 @@ export default function TicketDetailPage() {
                                         <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest block mb-2">Assignment History</span>
                                         <ul className="space-y-2 text-xs text-muted-foreground">
                                             {ticket.assignments.map((a: any) => (
-                                                <li key={a.id} className="flex flex-col border-l-2 border-[#D4A017]/40 pl-2.5 py-0.5">
+                                                <li key={a.id} className="flex flex-col border-l-2 border-zaam-500/40 pl-2.5 py-0.5">
                                                     <div className="flex items-center justify-between text-foreground font-medium">
                                                         <span>{displayName(a.assignedTo)}</span>
                                                         <span className="text-[10px] text-muted-foreground font-normal">
@@ -485,7 +483,7 @@ export default function TicketDetailPage() {
                     >
                         {loadingUsers ? (
                             <div className="flex items-center gap-2 text-sm text-muted-foreground italic py-2">
-                                <div className="h-4 w-4 border-2 border-[#D4A017] border-t-transparent rounded-full animate-spin" />
+                                <div className="h-4 w-4 border-2 border-zaam-500 border-t-transparent rounded-full animate-spin" />
                                 Loading CRM staff…
                             </div>
                         ) : assignableUsers.length === 0 ? (

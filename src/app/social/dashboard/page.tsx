@@ -144,7 +144,7 @@ export default function SocialDashboard() {
                   <XAxis dataKey="day" tick={{ fontSize: 11 }} />
                   <YAxis tick={{ fontSize: 11 }} />
                   <Tooltip />
-                  <Area type="monotone" dataKey="value" stroke="#D4A017" fill="#D4A01733" />
+                  <Area type="monotone" dataKey="value" stroke="#3D5CF5" fill="#3D5CF533" />
                 </AreaChart>
               </ResponsiveContainer>
             </div>

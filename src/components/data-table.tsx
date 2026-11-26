@@ -56,7 +56,7 @@ export function DataTable<T extends Record<string, any>>(props: {
     <div className="space-y-3 animate-fade-in">
       <div className="flex items-center justify-between">
         <input
-          className="w-64 rounded-md border border-zaam-soft bg-[#F5F5F5] p-2 focus:ring-2 focus:ring-[#D4A017]/40 focus:border-[#D4A017] outline-none transition-shadow"
+          className="w-64 rounded-md border border-zaam-soft bg-[#F5F5F5] p-2 focus:ring-2 focus:ring-zaam-500/40 focus:border-zaam-500 outline-none transition-shadow"
           placeholder="Search..."
           value={q}
           onChange={(e) => { setQ(e.target.value); setPage(1); }}
@@ -95,8 +95,8 @@ export function DataTable<T extends Record<string, any>>(props: {
       <div className="flex items-center justify-between text-sm">
         <div>Page {page} of {maxPage}</div>
         <div className="flex gap-2">
-          <button className="px-3 py-1 border border-zaam-soft rounded-md disabled:opacity-50 hover:border-[#D4A017]" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>Prev</button>
-          <button className="px-3 py-1 border border-zaam-soft rounded-md disabled:opacity-50 hover:border-[#D4A017]" disabled={page >= maxPage} onClick={() => setPage((p) => Math.min(maxPage, p + 1))}>Next</button>
+          <button className="px-3 py-1 border border-zaam-soft rounded-md disabled:opacity-50 hover:border-zaam-500" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>Prev</button>
+          <button className="px-3 py-1 border border-zaam-soft rounded-md disabled:opacity-50 hover:border-zaam-500" disabled={page >= maxPage} onClick={() => setPage((p) => Math.min(maxPage, p + 1))}>Next</button>
         </div>
       </div>
     </div>

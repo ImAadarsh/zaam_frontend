@@ -4,7 +4,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { StatCard } from '@/components/stat-card';
 import { useSession } from '@/hooks/use-session';
@@ -76,8 +75,7 @@ export default function AccountingDashboardPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="UK Accounting Dashboard" />
         <main className="p-6 md:p-8 space-y-6">
           <MtdBanner />
@@ -127,7 +125,7 @@ export default function AccountingDashboardPage() {
             <div className="lg:col-span-2 glass-panel rounded-2xl border border-border/50 overflow-hidden">
               <div className="px-5 py-4 flex items-center justify-between border-b border-border/50">
                 <h2 className="font-semibold">Recent journals</h2>
-                <Link href="/accounting/ledger?tab=journals" className="text-sm text-[#D4A017] hover:underline">
+                <Link href="/accounting/ledger?tab=journals" className="text-sm text-zaam-500 hover:underline">
                   View all
                 </Link>
               </div>

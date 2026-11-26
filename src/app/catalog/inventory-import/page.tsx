@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import {
   previewInventoryExcelImport,
@@ -240,8 +239,7 @@ export default function InventoryImportPage() {
   if (!hasAccess) {
     return (
       <div className="flex min-h-screen">
-        <Sidebar />
-        <main className="flex-1 lg:ml-[280px] p-8">
+        <main className="flex-1 app-main p-8">
           <p className="text-muted-foreground">You do not have permission to import inventory.</p>
         </main>
       </div>
@@ -267,8 +265,7 @@ export default function InventoryImportPage() {
 
   return (
     <div className="flex min-h-screen bg-background">
-      <Sidebar />
-      <main className="flex-1 lg:ml-[280px]">
+      <main className="flex-1 app-main">
         <Header title="Catalog · Inventory Import" />
         <div className="p-6 space-y-6 max-w-6xl">
           <div className="flex flex-wrap items-start justify-between gap-3">

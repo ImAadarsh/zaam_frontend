@@ -5,15 +5,15 @@ import {
 
 export const modules = [
   {
-    slug: 'iam', name: 'Identity & Access', icon: Shield, color: '#D4A017',
+    slug: 'iam', name: 'Identity & Access', icon: Shield, color: '#3D5CF5',
     description: 'Users, Roles, API Keys, Audit'
   },
   {
-    slug: 'catalog', name: 'Product & Catalog', icon: Package2, color: '#D4A017',
+    slug: 'catalog', name: 'Product & Catalog', icon: Package2, color: '#3D5CF5',
     description: 'Products, Variants, Classifications, Price Lists'
   },
   {
-    slug: 'channels', name: 'Channels & Integrations', icon: Plug, color: '#D4A017',
+    slug: 'channels', name: 'Channels & Integrations', icon: Plug, color: '#3D5CF5',
     description: 'Channel mappings, WordPress, EPOS/GoodTill, order sync'
   },
   {
@@ -25,7 +25,7 @@ export const modules = [
     description: 'Orders, Customers, Returns'
   },
   {
-    slug: 'b2b', name: 'B2B Sale Channel', icon: Store, color: '#D4A017',
+    slug: 'b2b', name: 'B2B Sale Channel', icon: Store, color: '#3D5CF5',
     description: 'Wholesale portal, retailers, pricing, orders'
   },
   {
@@ -33,23 +33,23 @@ export const modules = [
     description: 'Pick/Pack, Shipments, Tracking'
   },
   {
-    slug: 'finance', name: 'Payments & Invoicing', icon: Wallet, color: '#D4A017',
+    slug: 'finance', name: 'Payments & Invoicing', icon: Wallet, color: '#3D5CF5',
     description: 'Gateways, Payments, Invoices'
   },
   {
-    slug: 'accounting', name: 'Finance & Accounting', icon: Landmark, color: '#D4A017',
+    slug: 'accounting', name: 'Finance & Accounting', icon: Landmark, color: '#3D5CF5',
     description: 'UK ledger, VAT, invoices, bills, payroll journals'
   },
   {
-    slug: 'hr', name: 'HR & Payroll', icon: Users, color: '#D4A017',
+    slug: 'hr', name: 'HR & Payroll', icon: Users, color: '#3D5CF5',
     description: 'Employees, immigration/RTW, leave, payroll, pension, recruitment'
   },
   {
-    slug: 'crm', name: 'CRM & Service', icon: Headset, color: '#D4A017',
+    slug: 'crm', name: 'CRM & Service', icon: Headset, color: '#3D5CF5',
     description: 'Accounts, Leads, Pipeline, Integrations, Tickets & Tiers'
   },
   {
-    slug: 'projects', name: 'Project Management', icon: FolderKanban, color: '#D4A017',
+    slug: 'projects', name: 'Project Management', icon: FolderKanban, color: '#3D5CF5',
     description: 'Jobs, work orders, tasks, milestones, staff schedule & progress'
   },
   {

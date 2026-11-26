@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import {
   listOrganizations,
@@ -518,8 +517,7 @@ export default function OrganizationsPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header
           title="IAM · Manage Organization"
           actions={
@@ -544,7 +542,7 @@ export default function OrganizationsPage() {
           </div>
 
           {loading ? (
-            <div className="p-8 text-center rounded-2xl border border-border bg-card/50 animate-pulse">
+            <div className="p-8 text-center rounded-2xl border border-border bg-card animate-pulse">
               Loading...
             </div>
           ) : organizations.length === 0 ? (

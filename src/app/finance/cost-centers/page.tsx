@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { listCostCenters, createCostCenter, updateCostCenter, deleteCostCenter, listOrganizations, listBusinessUnits, listUserOptions } from '@/lib/api';
 import { toast } from 'sonner';
@@ -12,6 +11,7 @@ import { useApiAccess } from '@/hooks/use-api-access';
 import { ColumnDef } from '@tanstack/react-table';
 import { Pencil, Trash2, Plus, X } from 'lucide-react';
 
+import { SearchableSelect } from '@/components/searchable-select';
 type CostCenter = {
   id: string;
   code: string;
@@ -194,8 +194,7 @@ export default function CostCentersPage() {
   if (!hydrated || loading) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Finance · Cost Centers" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -210,8 +209,7 @@ export default function CostCentersPage() {
   if (!hasAccess) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Finance · Cost Centers" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -228,8 +226,7 @@ export default function CostCentersPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Finance · Cost Centers" />
         <main className="flex-1 overflow-auto p-4 md:p-6">
           <div className="space-y-6">
@@ -267,30 +264,11 @@ export default function CostCentersPage() {
                   <form onSubmit={onCreate} className="p-6 space-y-4">
                     <div>
                       <label className="block text-sm font-medium mb-1">Organization *</label>
-                      <select
-                        value={form.organizationId}
-                        onChange={(e) => setForm({ ...form, organizationId: e.target.value })}
-                        className="w-full px-3 py-2 border border-border rounded-lg bg-background"
-                        required
-                      >
-                        <option value="">Select Organization</option>
-                        {organizations.map(org => (
-                          <option key={org.id} value={org.id}>{org.name}</option>
-                        ))}
-                      </select>
+                      <SearchableSelect value={(form.organizationId) == null ? '' : String(form.organizationId)} onChange={(v: string) => setForm({ ...form, organizationId: v })} options={organizations.map((org) => ({ value: String(org.id), label: `${org.name}` }))} emptyLabel={"Select Organization"} className="w-full" required />
                     </div>
                     <div>
                       <label className="block text-sm font-medium mb-1">Business Unit</label>
-                      <select
-                        value={form.businessUnitId}
-                        onChange={(e) => setForm({ ...form, businessUnitId: e.target.value })}
-                        className="w-full px-3 py-2 border border-border rounded-lg bg-background"
-                      >
-                        <option value="">None</option>
-                        {businessUnits.map(bu => (
-                          <option key={bu.id} value={bu.id}>{bu.name}</option>
-                        ))}
-                      </select>
+                      <SearchableSelect value={(form.businessUnitId) == null ? '' : String(form.businessUnitId)} onChange={(v: string) => setForm({ ...form, businessUnitId: v })} options={businessUnits.map((bu) => ({ value: String(bu.id), label: `${bu.name}` }))} emptyLabel={"None"} className="w-full" />
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                       <div>
@@ -325,18 +303,7 @@ export default function CostCentersPage() {
                     </div>
                     <div>
                       <label className="block text-sm font-medium mb-1">Manager</label>
-                      <select
-                        value={form.managerId}
-                        onChange={(e) => setForm({ ...form, managerId: e.target.value })}
-                        className="w-full px-3 py-2 border border-border rounded-lg bg-background"
-                      >
-                        <option value="">None</option>
-                        {users.map(user => (
-                          <option key={user.id} value={user.id}>
-                            {user.firstName || ''} {user.lastName || ''} ({user.email})
-                          </option>
-                        ))}
-                      </select>
+                      <SearchableSelect value={(form.managerId) == null ? '' : String(form.managerId)} onChange={(v: string) => setForm({ ...form, managerId: v })} options={users.map((user) => ({ value: String(user.id), label: `${user.firstName || ''}${user.lastName || ''}(${user.email})` }))} emptyLabel={"None"} className="w-full" />
                     </div>
                     <div>
                       <label className="block text-sm font-medium mb-1">Status</label>
@@ -375,16 +342,7 @@ export default function CostCentersPage() {
                   <form onSubmit={onUpdate} className="p-6 space-y-4">
                     <div>
                       <label className="block text-sm font-medium mb-1">Business Unit</label>
-                      <select
-                        value={editForm.businessUnitId}
-                        onChange={(e) => setEditForm({ ...editForm, businessUnitId: e.target.value })}
-                        className="w-full px-3 py-2 border border-border rounded-lg bg-background"
-                      >
-                        <option value="">None</option>
-                        {businessUnits.map(bu => (
-                          <option key={bu.id} value={bu.id}>{bu.name}</option>
-                        ))}
-                      </select>
+                      <SearchableSelect value={(editForm.businessUnitId) == null ? '' : String(editForm.businessUnitId)} onChange={(v: string) => setEditForm({ ...editForm, businessUnitId: v })} options={businessUnits.map((bu) => ({ value: String(bu.id), label: `${bu.name}` }))} emptyLabel={"None"} className="w-full" />
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                       <div>
@@ -419,18 +377,7 @@ export default function CostCentersPage() {
                     </div>
                     <div>
                       <label className="block text-sm font-medium mb-1">Manager</label>
-                      <select
-                        value={editForm.managerId}
-                        onChange={(e) => setEditForm({ ...editForm, managerId: e.target.value })}
-                        className="w-full px-3 py-2 border border-border rounded-lg bg-background"
-                      >
-                        <option value="">None</option>
-                        {users.map(user => (
-                          <option key={user.id} value={user.id}>
-                            {user.firstName || ''} {user.lastName || ''} ({user.email})
-                          </option>
-                        ))}
-                      </select>
+                      <SearchableSelect value={(editForm.managerId) == null ? '' : String(editForm.managerId)} onChange={(v: string) => setEditForm({ ...editForm, managerId: v })} options={users.map((user) => ({ value: String(user.id), label: `${user.firstName || ''}${user.lastName || ''}(${user.email})` }))} emptyLabel={"None"} className="w-full" />
                     </div>
                     <div>
                       <label className="block text-sm font-medium mb-1">Status</label>

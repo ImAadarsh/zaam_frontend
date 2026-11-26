@@ -10,6 +10,7 @@ import { useSession } from '@/hooks/use-session';
 import { useRoleCheck } from '@/hooks/use-role-check';
 import { getMetaConnectUrl, getMetaInsights, listSocialAccounts } from '@/lib/api';
 
+import { SearchableSelect } from '@/components/searchable-select';
 export default function SocialInsightsPage() {
   const router = useRouter();
   const { session, hydrated } = useSession();
@@ -73,13 +74,7 @@ export default function SocialInsightsPage() {
           <p className="text-sm text-muted-foreground">Real Graph time series. Empty charts mean Graph returned no points — they are never invented.</p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <select value={accountId} onChange={(e) => setAccountId(e.target.value)} className="h-10 rounded-md border px-3 bg-background">
-            {organic.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.accountName} ({a.platform})
-              </option>
-            ))}
-          </select>
+          <SearchableSelect value={(accountId) == null ? '' : String(accountId)} onChange={(v: string) => setAccountId(v)} options={organic.map((a) => ({ value: String(a.id), label: `${a.accountName}(${a.platform})` }))} />
           <select value={preset} onChange={(e) => setPreset(e.target.value)} className="h-10 rounded-md border px-3 bg-background">
             <option value="last_7d">Last 7 days</option>
             <option value="last_28d">Last 28 days</option>
@@ -128,7 +123,7 @@ export default function SocialInsightsPage() {
                       <XAxis dataKey="day" tick={{ fontSize: 10 }} />
                       <YAxis tick={{ fontSize: 10 }} />
                       <Tooltip />
-                      <Area type="monotone" dataKey="value" stroke="#D4A017" fill="#D4A01733" />
+                      <Area type="monotone" dataKey="value" stroke="#3D5CF5" fill="#3D5CF533" />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>

@@ -3,7 +3,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { useSession } from '@/hooks/use-session';
@@ -16,6 +15,7 @@ import { ColumnDef } from '@tanstack/react-table';
 import { Plus } from 'lucide-react';
 import { toast } from 'sonner';
 
+import { SearchableSelect } from '@/components/searchable-select';
 export default function AccountingExpensesPage() {
   const router = useRouter();
   const { session, hydrated } = useSession();
@@ -145,7 +145,7 @@ export default function AccountingExpensesPage() {
         header: 'Receipt',
         cell: ({ row }) =>
           row.original.receiptUrl ? (
-            <a href={row.original.receiptUrl} target="_blank" rel="noreferrer" className="text-[#D4A017] text-xs hover:underline">
+            <a href={row.original.receiptUrl} target="_blank" rel="noreferrer" className="text-zaam-500 text-xs hover:underline">
               View
             </a>
           ) : (
@@ -164,7 +164,7 @@ export default function AccountingExpensesPage() {
               <button
                 type="button"
                 disabled={pending !== null}
-                className="text-xs font-semibold text-[#D4A017] hover:underline disabled:opacity-50 disabled:no-underline"
+                className="text-xs font-semibold text-zaam-500 hover:underline disabled:opacity-50 disabled:no-underline"
                 onClick={() => onStatusAction(row.original, 'approve')}
               >
                 {busy && pending?.action === 'approve' ? 'Approving…' : 'Approve'}
@@ -187,8 +187,7 @@ export default function AccountingExpensesPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="Expenses" />
         <main className="p-6 md:p-8 space-y-4">
           {stub ? (
@@ -214,23 +213,12 @@ export default function AccountingExpensesPage() {
       <AccModal open={open} onClose={() => setOpen(false)} title="Create Expense" icon={Plus} wide>
         <form onSubmit={onCreate} className="space-y-3" noValidate>
           <AccField label="Employee" error={errors.employeeId} hint={employees.length ? undefined : 'No employees found for this organisation'}>
-            <select className={accInputClass} value={form.employeeId} onChange={(e) => setForm({ ...form, employeeId: e.target.value })}>
-              <option value="">{employees.length ? 'Select…' : 'No employees'}</option>
-              {employees.map((e) => (
-                <option key={e.id} value={e.id}>
-                  {[e.firstName, e.lastName].filter(Boolean).join(' ') || e.employeeNumber}
-                </option>
-              ))}
-            </select>
+            <SearchableSelect value={(form.employeeId) == null ? '' : String(form.employeeId)} onChange={(v: string) => setForm({ ...form, employeeId: v })} options={employees.map((e) => ({ value: String(e.id), label: `${[e.firstName, e.lastName].filter(Boolean).join(' ') || e.employeeNumber}` }))} emptyLabel={""} />
           </AccField>
           <div className="grid grid-cols-2 gap-3">
             <AccField label="Date" error={errors.expenseDate}><input type="date" className={accInputClass} value={form.expenseDate} onChange={(e) => setForm({ ...form, expenseDate: e.target.value })} required /></AccField>
             <AccField label="Category">
-              <select className={accInputClass} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
-                {['travel', 'meals', 'office', 'mileage', 'other'].map((c) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
+              <SearchableSelect value={(form.category) == null ? '' : String(form.category)} onChange={(v: string) => setForm({ ...form, category: v })} options={['travel', 'meals', 'office', 'mileage', 'other'].map((c) => ({ value: String(c), label: `${c}` }))} />
             </AccField>
             <AccField label="Amount (gross)" error={errors.amount}><input type="number" step="0.01" min="0.01" className={accInputClass} value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} required /></AccField>
             <AccField label="VAT" error={errors.taxAmount}><input type="number" step="0.01" min="0" className={accInputClass} value={form.vatAmount} onChange={(e) => setForm({ ...form, vatAmount: e.target.value })} /></AccField>

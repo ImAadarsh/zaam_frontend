@@ -12,6 +12,7 @@ import {
 import { FloatingDropdown } from '@/components/inventory/floating-dropdown';
 import { activeWarehouses } from '@/components/inventory/location-status-badge';
 
+import { SearchableSelect } from '@/components/searchable-select';
 type FormLine = {
   variantId: string;
   sku: string;
@@ -52,6 +53,9 @@ export function PurchaseOrderForm({
     warehouseId: purchaseOrder?.warehouse?.id ?? '',
     poNumber: purchaseOrder?.poNumber ?? '',
     reference: purchaseOrder?.reference ?? '',
+    quotationRef: purchaseOrder?.quotationRef ?? '',
+    quotationAttachmentUrl: purchaseOrder?.quotationAttachmentUrl ?? '',
+    direction: (purchaseOrder?.direction as 'lpout' | 'lpoin') || 'lpout',
     orderDate: dateOnly(purchaseOrder?.orderDate) || today(),
     expectedDeliveryDate: dateOnly(purchaseOrder?.expectedDeliveryDate),
     currency: purchaseOrder?.currency ?? 'GBP',
@@ -156,6 +160,9 @@ export function PurchaseOrderForm({
       warehouseId: form.warehouseId,
       poNumber: form.poNumber.trim() || undefined,
       reference: form.reference.trim() || undefined,
+      quotationRef: form.quotationRef.trim() || undefined,
+      quotationAttachmentUrl: form.quotationAttachmentUrl.trim() || undefined,
+      direction: form.direction,
       orderDate: form.orderDate,
       expectedDeliveryDate: form.expectedDeliveryDate || undefined,
       currency: form.currency,
@@ -204,24 +211,14 @@ export function PurchaseOrderForm({
           <div className="grid gap-4 sm:grid-cols-3">
             <label className="block">
               <span className="mb-1.5 block text-sm font-medium">Supplier <span className="text-destructive">*</span></span>
-              <select
-                value={form.supplierId}
-                onChange={(e) => {
-                  const sup = suppliers.find((s) => s.id === e.target.value);
-                  setForm((p) => ({ ...p, supplierId: e.target.value, currency: !editing && sup?.currency ? sup.currency : p.currency }));
-                }}
-                className="select"
-              >
-                <option value="">Select…</option>
-                {supplierOptions.map((s) => <option key={s.id} value={s.id}>{s.name}{s.code ? ` (${s.code})` : ''}</option>)}
-              </select>
+              <SearchableSelect value={(form.supplierId) == null ? '' : String(form.supplierId)} onChange={(v: string) => {
+                  const sup = suppliers.find((s) => s.id === v);
+                  setForm((p) => ({ ...p, supplierId: v, currency: !editing && sup?.currency ? sup.currency : p.currency }));
+                }} options={supplierOptions.map((s) => ({ value: String(s.id), label: `${s.name}${s.code ? ` (${s.code})` : ''}` }))} emptyLabel={"Select…"} />
             </label>
             <label className="block">
               <span className="mb-1.5 block text-sm font-medium">Deliver to warehouse <span className="text-destructive">*</span></span>
-              <select value={form.warehouseId} onChange={(e) => setForm((p) => ({ ...p, warehouseId: e.target.value }))} className="select">
-                <option value="">Select…</option>
-                {warehouseOptions.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
-              </select>
+              <SearchableSelect value={(form.warehouseId) == null ? '' : String(form.warehouseId)} onChange={(v: string) => setForm((p) => ({ ...p, warehouseId: v }))} options={warehouseOptions.map((w) => ({ value: String(w.id), label: `${w.name}` }))} emptyLabel={"Select…"} />
               <span className="mt-1 block text-xs text-muted-foreground">Only active warehouses are listed.</span>
             </label>
             <label className="block">
@@ -244,13 +241,45 @@ export function PurchaseOrderForm({
             </label>
             <label className="block">
               <span className="mb-1.5 block text-sm font-medium">Currency</span>
-              <select value={form.currency} onChange={(e) => setForm((p) => ({ ...p, currency: e.target.value }))} className="select">
-                {[...new Set([form.currency, ...CURRENCIES])].map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
+              <SearchableSelect value={(form.currency) == null ? '' : String(form.currency)} onChange={(v: string) => setForm((p) => ({ ...p, currency: v }))} options={[...new Set([form.currency, ...CURRENCIES])].map((c) => ({ value: String(c), label: `${c}` }))} />
             </label>
             <label className="block sm:col-span-3">
               <span className="mb-1.5 block text-sm font-medium">Supplier reference</span>
               <input type="text" value={form.reference} onChange={(e) => setForm((p) => ({ ...p, reference: e.target.value }))} className="input" />
+            </label>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-3">
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium">Direction</span>
+              <select
+                value={form.direction}
+                onChange={(e) => setForm((p) => ({ ...p, direction: e.target.value as 'lpout' | 'lpoin' }))}
+                className="select"
+              >
+                <option value="lpout">LPO Out — issued to a supplier</option>
+                <option value="lpoin">LPO In — received from a customer or other party</option>
+              </select>
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium">Quotation ref (optional)</span>
+              <input
+                type="text"
+                value={form.quotationRef}
+                onChange={(e) => setForm((p) => ({ ...p, quotationRef: e.target.value }))}
+                className="input"
+                placeholder="Not required before PO"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium">Quotation attachment URL</span>
+              <input
+                type="url"
+                value={form.quotationAttachmentUrl}
+                onChange={(e) => setForm((p) => ({ ...p, quotationAttachmentUrl: e.target.value }))}
+                className="input"
+                placeholder="https://…"
+              />
             </label>
           </div>
 

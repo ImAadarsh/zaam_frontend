@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { listApiKeys, createApiKey, updateApiKey, deleteApiKey, listOrganizations } from '@/lib/api';
 import { toast } from 'sonner';
@@ -11,6 +10,7 @@ import { useRoleCheck } from '@/hooks/use-role-check';
 import { ColumnDef } from '@tanstack/react-table';
 import { MoreHorizontal, Key, Plus, X, Copy, Trash2, Eye, EyeOff, Check, Pencil } from 'lucide-react';
 
+import { SearchableSelect } from '@/components/searchable-select';
 type ApiKey = {
   id: string;
   name: string;
@@ -388,8 +388,7 @@ export default function ApiKeysPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="IAM · API Keys" />
         <main className="p-4 md:p-6 space-y-6">
           {/* Header Actions */}
@@ -466,16 +465,7 @@ export default function ApiKeysPage() {
                     <label className="block text-sm font-medium text-foreground mb-2">
                       Organization <span className="text-destructive">*</span>
                     </label>
-                    <select
-                      value={form.organizationId}
-                      onChange={(e) => setForm(prev => ({ ...prev, organizationId: e.target.value }))}
-                      className="w-full px-4 py-2 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-                    >
-                      <option value="">Select organization</option>
-                      {organizations.map(org => (
-                        <option key={org.id} value={org.id}>{org.name}</option>
-                      ))}
-                    </select>
+                    <SearchableSelect value={(form.organizationId) == null ? '' : String(form.organizationId)} onChange={(v: string) => setForm(prev => ({ ...prev, organizationId: v }))} options={organizations.map((org) => ({ value: String(org.id), label: `${org.name}` }))} emptyLabel={"Select organization"} className="w-full focus:outline-none focus:ring-2 focus:ring-primary" />
                   </div>
 
                   <div>

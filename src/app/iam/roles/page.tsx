@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { listRoles, createRole, assignRole, listUsers, updateRole, listOrganizations, listBusinessUnits, listLocations } from '@/lib/api';
 import { toast } from 'sonner';
@@ -14,6 +13,7 @@ import { NAV_MODULES, type NavModule } from '@/lib/nav-pages.generated';
 import { builtInPagesForRoles } from '@/lib/page-access';
 import { useApiAccess } from '@/hooks/use-api-access';
 
+import { SearchableSelect } from '@/components/searchable-select';
 type Role = {
   id: string;
   name: string;
@@ -274,8 +274,7 @@ export default function RolesPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header
           title="IAM · Roles"
           actions={[
@@ -287,12 +286,19 @@ export default function RolesPage() {
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
               <h2 className="text-2xl font-bold tracking-tight">Roles</h2>
+              <div className="mt-3 rounded-xl border border-border bg-muted/30 p-4 text-sm max-w-2xl space-y-2">
+                <p className="font-semibold text-foreground">Super Admin vs Admin</p>
+                <ul className="list-disc pl-5 text-muted-foreground space-y-1">
+                  <li><span className="text-foreground font-medium">Super Admin</span> — platform-wide: create/delete organisations, manage role definitions, API keys, assign Super Admin, cross-org users.</li>
+                  <li><span className="text-foreground font-medium">Admin</span> — organisation-scoped: manage users, BUs, locations, and day-to-day modules inside their own org. Cannot remove the last Super Admin.</li>
+                </ul>
+              </div>
               <p className="text-muted-foreground">Manage roles and permissions.</p>
             </div>
           </div>
 
           {loading ? (
-            <div className="p-8 text-center rounded-2xl border border-border bg-card/50 animate-pulse">
+            <div className="p-8 text-center rounded-2xl border border-border bg-card animate-pulse">
               Loading roles...
             </div>
           ) : (
@@ -336,58 +342,23 @@ export default function RolesPage() {
                   <div className="grid grid-cols-2 gap-4">
                     <div className="col-span-2">
                       <label className="block text-sm font-medium mb-1.5">Organization *</label>
-                      <select className="select" required
-                        value={assignForm.organizationId} 
-                        onChange={(e) => setAssignForm({ ...assignForm, organizationId: e.target.value, businessUnitId: '', locationId: '', userId: '', roleId: '' })}>
-                        <option value="">Select organization</option>
-                        {organizations.map((org) => (
-                          <option key={org.id} value={org.id}>{org.name}</option>
-                        ))}
-                      </select>
+                      <SearchableSelect value={(assignForm.organizationId) == null ? '' : String(assignForm.organizationId)} onChange={(v: string) => setAssignForm({ ...assignForm, organizationId: v, businessUnitId: '', locationId: '', userId: '', roleId: '' })} options={organizations.map((org) => ({ value: String(org.id), label: `${org.name}` }))} emptyLabel={"Select organization"} required />
                     </div>
                     <div className="col-span-2">
                       <label className="block text-sm font-medium mb-1.5">Business Unit *</label>
-                      <select className="select" required
-                        disabled={!assignForm.organizationId}
-                        value={assignForm.businessUnitId} 
-                        onChange={(e) => setAssignForm({ ...assignForm, businessUnitId: e.target.value, locationId: '' })}>
-                        <option value="">{assignForm.organizationId ? 'Select business unit' : 'Select organization first'}</option>
-                        {businessUnits.map((bu) => (
-                          <option key={bu.id} value={bu.id}>{bu.code} - {bu.name}</option>
-                        ))}
-                      </select>
+                      <SearchableSelect value={(assignForm.businessUnitId) == null ? '' : String(assignForm.businessUnitId)} onChange={(v: string) => setAssignForm({ ...assignForm, businessUnitId: v, locationId: '' })} options={businessUnits.map((bu) => ({ value: String(bu.id), label: `${bu.code}- ${bu.name}` }))} emptyLabel={""} disabled={!assignForm.organizationId} required />
                     </div>
                     <div className="col-span-2">
                       <label className="block text-sm font-medium mb-1.5">Location *</label>
-                      <select className="select" required
-                        disabled={!assignForm.businessUnitId}
-                        value={assignForm.locationId} 
-                        onChange={(e) => setAssignForm({ ...assignForm, locationId: e.target.value })}>
-                        <option value="">{assignForm.businessUnitId ? 'Select location' : 'Select business unit first'}</option>
-                        {locations.map((loc) => (
-                          <option key={loc.id} value={loc.id}>{loc.code} - {loc.name}</option>
-                        ))}
-                      </select>
+                      <SearchableSelect value={(assignForm.locationId) == null ? '' : String(assignForm.locationId)} onChange={(v: string) => setAssignForm({ ...assignForm, locationId: v })} options={locations.map((loc) => ({ value: String(loc.id), label: `${loc.code}- ${loc.name}` }))} emptyLabel={""} disabled={!assignForm.businessUnitId} required />
                     </div>
                     <div className="col-span-2">
                       <label className="block text-sm font-medium mb-1.5">User *</label>
-                    <select className="select" required
-                      value={assignForm.userId} onChange={(e) => setAssignForm({ ...assignForm, userId: e.target.value })}>
-                      <option value="">Select user</option>
-                      {assignableUsers.map((u) => (
-                          <option key={u.id} value={u.id}>{u.email} {u.firstName || u.lastName ? `(${u.firstName || ''} ${u.lastName || ''})`.trim() : ''}</option>
-                      ))}
-                    </select>
+                    <SearchableSelect value={(assignForm.userId) == null ? '' : String(assignForm.userId)} onChange={(v: string) => setAssignForm({ ...assignForm, userId: v })} options={assignableUsers.map((u) => ({ value: String(u.id), label: `${u.email}${u.firstName || u.lastName ? `(${u.firstName || ''} ${u.lastName || ''})`.trim() : ''}` }))} emptyLabel={"Select user"} required />
                   </div>
                     <div className="col-span-2">
                       <label className="block text-sm font-medium mb-1.5">Role *</label>
-                    <select className="select" required
-                      value={assignForm.roleId} onChange={(e) => setAssignForm({ ...assignForm, roleId: e.target.value })}>
-                      <option value="">Select role</option>
-                      {assignableRoles.map((r) => (
-                          <option key={r.id} value={r.id}>{r.code} - {r.name}</option>
-                      ))}
-                    </select>
+                    <SearchableSelect value={(assignForm.roleId) == null ? '' : String(assignForm.roleId)} onChange={(v: string) => setAssignForm({ ...assignForm, roleId: v })} options={assignableRoles.map((r) => ({ value: String(r.id), label: `${r.code}- ${r.name}` }))} emptyLabel={"Select role"} required />
                     </div>
                   </div>
                   <div className="flex justify-end gap-3 pt-4 border-t border-border">
@@ -477,7 +448,7 @@ export default function RolesPage() {
                           <span className="flex items-center gap-3">
                             <input
                               type="checkbox"
-                              className="w-4 h-4 cursor-pointer accent-[#D4A017]"
+                              className="w-4 h-4 cursor-pointer accent-zaam-500"
                               checked={allSelected}
                               disabled={!canEditPages || grantable.length === 0}
                               ref={(el) => { if (el) el.indeterminate = selectedCount > 0 && !allSelected; }}
@@ -500,7 +471,7 @@ export default function RolesPage() {
                             >
                               <input
                                 type="checkbox"
-                                className="w-4 h-4 cursor-pointer accent-[#D4A017]"
+                                className="w-4 h-4 cursor-pointer accent-zaam-500"
                                 checked={apiAllows && (pagePermissions[page.key] || false)}
                                 disabled={!canEditPages || !apiAllows}
                                 onChange={(e) => setPagePermissions((prev) => ({ ...prev, [page.key]: e.target.checked }))}

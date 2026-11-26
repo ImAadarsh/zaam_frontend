@@ -5,7 +5,6 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useSession } from '@/hooks/use-session';
 import { useRoleCheck } from '@/hooks/use-role-check';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { getFiscalPeriod, updateFiscalPeriod } from '@/lib/api';
@@ -154,8 +153,7 @@ export default function FiscalPeriodDetailPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Finance · Fiscal Period" />
         <main className="flex-1 overflow-auto p-4 md:p-6">
           <div className="flex w-full flex-col gap-6">

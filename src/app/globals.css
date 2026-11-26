@@ -4,50 +4,83 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 20 14.3% 4.1%;
+    /* Zaam Cobalt brand ramp (RGB channels for alpha support) */
+    --zaam-50: 241 244 255;
+    --zaam-100: 228 233 255;
+    --zaam-200: 203 212 254;
+    --zaam-300: 166 180 252;
+    --zaam-400: 116 137 248;
+    --zaam-500: 61 92 245;
+    --zaam-600: 44 71 219;
+    --zaam-700: 35 56 176;
+    --zaam-800: 31 49 140;
+    --zaam-900: 29 44 110;
+    --zaam-950: 19 27 66;
+
+    /* Surfaces: canvas (sidebar + gutters) → background (content panel) → card */
+    --canvas: 225 16% 95%;
+    --background: 228 20% 98.6%;
+    --foreground: 224 24% 8%;
     --card: 0 0% 100%;
-    --card-foreground: 20 14.3% 4.1%;
+    --card-foreground: 224 24% 8%;
     --popover: 0 0% 100%;
-    --popover-foreground: 20 14.3% 4.1%;
-    --primary: 43 80% 46%; /* Zaam Gold 500 */
-    --primary-foreground: 26 83.3% 14.1%;
-    --secondary: 60 4.8% 95.9%;
-    --secondary-foreground: 24 9.8% 10%;
-    --muted: 60 4.8% 95.9%;
-    --muted-foreground: 25 5.3% 44.7%;
-    --accent: 60 4.8% 95.9%;
-    --accent-foreground: 24 9.8% 10%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 60 9.1% 97.8%;
-    --border: 20 5.9% 90%;
-    --input: 20 5.9% 90%;
-    --ring: 43 80% 46%;
+    --popover-foreground: 224 24% 8%;
+    --primary: 230 90% 60%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 225 16% 95%;
+    --secondary-foreground: 224 20% 14%;
+    --muted: 225 16% 95%;
+    --muted-foreground: 222 9% 44%;
+    --accent: 225 18% 94%;
+    --accent-foreground: 224 20% 12%;
+    --destructive: 0 74% 54%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 224 14% 90%;
+    --input: 224 13% 87%;
+    --ring: 230 90% 60%;
     --radius: 0.75rem;
-    
+
+    --sidebar-w: 268px;
     --ease: cubic-bezier(.22,.61,.36,1);
   }
 
+  [data-sidebar='collapsed'] {
+    --sidebar-w: 72px;
+  }
+
   .dark {
-    --background: 20 14.3% 4.1%;
-    --foreground: 60 9.1% 97.8%;
-    --card: 20 14.3% 4.1%;
-    --card-foreground: 60 9.1% 97.8%;
-    --popover: 20 14.3% 4.1%;
-    --popover-foreground: 60 9.1% 97.8%;
-    --primary: 43 80% 46%;
-    --primary-foreground: 26 83.3% 14.1%;
-    --secondary: 12 6.5% 15.1%;
-    --secondary-foreground: 60 9.1% 97.8%;
-    --muted: 12 6.5% 15.1%;
-    --muted-foreground: 24 5.4% 63.9%;
-    --accent: 12 6.5% 15.1%;
-    --accent-foreground: 60 9.1% 97.8%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 60 9.1% 97.8%;
-    --border: 12 6.5% 15.1%;
-    --input: 12 6.5% 15.1%;
-    --ring: 43 80% 46%;
+    --zaam-50: 18 24 51;
+    --zaam-100: 23 32 70;
+    --zaam-200: 30 42 94;
+    --zaam-300: 42 58 130;
+    --zaam-400: 127 147 255;
+    --zaam-500: 90 116 255;
+    --zaam-600: 74 99 240;
+    --zaam-700: 163 178 255;
+    --zaam-800: 194 205 255;
+    --zaam-900: 220 226 255;
+    --zaam-950: 238 241 255;
+
+    --canvas: 225 22% 4%;
+    --background: 225 16% 6.5%;
+    --foreground: 220 20% 95%;
+    --card: 225 14% 9%;
+    --card-foreground: 220 20% 95%;
+    --popover: 225 14% 10%;
+    --popover-foreground: 220 20% 95%;
+    --primary: 230 100% 68%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 225 12% 13%;
+    --secondary-foreground: 220 20% 95%;
+    --muted: 225 12% 13%;
+    --muted-foreground: 222 10% 62%;
+    --accent: 225 12% 14%;
+    --accent-foreground: 220 20% 95%;
+    --destructive: 0 62% 46%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 225 11% 16%;
+    --input: 225 11% 19%;
+    --ring: 230 100% 68%;
   }
 }
 
@@ -55,47 +88,105 @@
   * {
     @apply border-border;
   }
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
   body {
     @apply bg-background text-foreground antialiased font-sans;
+    font-feature-settings: 'ss01', 'cv11';
+    text-rendering: optimizeLegibility;
+  }
+  h1 {
+    @apply font-display;
+    letter-spacing: -0.02em;
+  }
+  ::selection {
+    background: rgb(var(--zaam-500) / 0.18);
+  }
+  :focus-visible {
+    outline-color: hsl(var(--ring));
   }
 }
 
+/* ---------- App shell ---------- */
+
 .app-surface {
-  @apply min-h-screen bg-background relative overflow-hidden;
+  @apply min-h-screen bg-background relative;
+  overflow-x: clip;
 }
 
-.app-surface::before {
-  content: '';
-  position: absolute;
-  top: -20%;
-  left: -10%;
-  width: 50%;
-  height: 50%;
-  background: radial-gradient(circle, rgba(212,160,23,0.08) 0%, transparent 70%);
-  filter: blur(60px);
-  z-index: 0;
-  pointer-events: none;
+@media (min-width: 1024px) {
+  .app-surface {
+    background: hsl(var(--canvas));
+  }
 }
 
-.app-surface::after {
-  content: '';
-  position: absolute;
-  bottom: -20%;
-  right: -10%;
-  width: 50%;
-  height: 50%;
-  background: radial-gradient(circle, rgba(212,160,23,0.05) 0%, transparent 70%);
-  filter: blur(60px);
-  z-index: 0;
-  pointer-events: none;
+/* Content panel that sits beside the sidebar. Raised into a rounded inset card on desktop. */
+.app-main {
+  position: relative;
+  min-width: 0;
+  min-height: 100vh;
+  overflow-x: clip;
+  background: hsl(var(--background));
 }
 
+@media (min-width: 1024px) {
+  .app-main {
+    margin: 0.5rem 0.5rem 0.5rem var(--sidebar-w);
+    min-height: calc(100vh - 1rem);
+    border-radius: 14px;
+    border: 1px solid hsl(var(--border));
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+    transition: margin-left 220ms var(--ease);
+  }
+  .dark .app-main {
+    box-shadow: none;
+  }
+}
+
+/* Soft page entrance. Opacity only: a transform would become the containing block for fixed-position modals. */
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+}
+.app-main > main {
+  animation: page-in 240ms var(--ease) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-main > main {
+    animation: none;
+  }
+}
+
+/* Thin, unobtrusive scrollbars for navigation areas */
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--border)) transparent;
+}
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: hsl(var(--border));
+  border-radius: 999px;
+}
+
+.kbd {
+  @apply inline-flex h-5 min-w-5 items-center justify-center rounded-[5px] border border-border bg-card px-1 font-sans text-[10.5px] font-medium text-muted-foreground;
+  box-shadow: 0 1px 0 hsl(var(--border));
+}
+
+/* ---------- Primitives ---------- */
+
+@layer components {
 .btn {
-  @apply inline-flex items-center justify-center rounded-xl text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-10 px-4 py-2;
+  @apply inline-flex items-center justify-center gap-2 rounded-[10px] text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 h-9 px-3.5;
 }
 
 .btn-primary {
-  @apply bg-zaam-500 text-white hover:bg-zaam-600 shadow-lg shadow-zaam-500/20 hover:shadow-zaam-500/30 active:scale-[0.98];
+  @apply bg-primary text-primary-foreground hover:bg-zaam-600 active:scale-[0.98];
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 .btn-ghost {
@@ -103,44 +194,45 @@
 }
 
 .btn-outline {
-  @apply border border-input bg-background hover:bg-accent hover:text-accent-foreground;
+  @apply border border-input bg-card text-foreground hover:bg-accent shadow-xs;
 }
 
 .card {
-  @apply bg-card/80 backdrop-blur-xl rounded-card border border-border/50 shadow-card transition-all duration-300 hover:shadow-elev-2;
+  @apply bg-card rounded-card border border-border shadow-card transition-shadow duration-200;
 }
 
 .glass-panel {
-  @apply bg-card/80 backdrop-blur-xl rounded-2xl border border-border/50 shadow-sm;
+  @apply bg-card rounded-2xl border border-border shadow-card;
 }
 
 .glass-card {
-  @apply bg-card backdrop-blur-xl rounded-2xl border border-border/60 shadow-xl;
+  @apply bg-card rounded-2xl border border-border shadow-elev-2;
 }
 
 .input {
-  @apply flex h-10 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-all duration-200;
+  @apply flex h-9 w-full rounded-[10px] border border-input bg-card px-3 py-2 text-sm shadow-xs file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground/80 focus-visible:outline-none focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-50 transition-[border-color,box-shadow] duration-150;
 }
 
 .select {
-  @apply flex h-10 w-full items-center justify-between rounded-xl border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+  @apply flex h-9 w-full items-center justify-between rounded-[10px] border border-input bg-card px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-50;
 }
 
 /* Table Styles */
 .table-shell {
-  @apply w-full overflow-auto rounded-card border border-border bg-card/50 backdrop-blur-sm shadow-sm;
+  @apply w-full overflow-auto rounded-card border border-border bg-card shadow-card;
 }
 
 .table-head {
-  @apply h-12 px-4 text-left align-middle font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0 bg-muted/50;
+  @apply h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0 bg-muted/60;
 }
 
 .table-row {
-  @apply border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted;
+  @apply border-b border-border/70 transition-colors hover:bg-muted/40 data-[state=selected]:bg-zaam-50;
 }
 
 .table-cell {
-  @apply p-4 align-middle [&:has([role=checkbox])]:pr-0;
+  @apply px-4 py-3 align-middle [&:has([role=checkbox])]:pr-0;
+}
 }
 
 
@@ -179,4 +271,18 @@
   .no-print {
     display: none !important;
   }
+
+  .app-main {
+    margin: 0 !important;
+    border: none !important;
+  }
+}
+
+
+/* Required-field asterisk for any label that sits next to (or wraps) a control carrying the `required` attribute. */
+label:not(:has(.req-mark)):has(+ :is(input, select, textarea)[required])::after,
+label:not(:has(.req-mark)):has(+ div > :is(input, select, textarea)[required])::after,
+label:not(:has(.req-mark)):has(:is(input, select, textarea)[required])::after {
+  content: ' *';
+  color: hsl(var(--destructive));
 }

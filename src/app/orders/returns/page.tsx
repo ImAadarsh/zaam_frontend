@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { listReturns, createReturn, updateReturn, deleteReturn, refundReturn, listOrders, listCustomers } from '@/lib/api';
 import { toast } from 'sonner';
@@ -13,6 +12,7 @@ import { useApiAccess } from '@/hooks/use-api-access';
 import { ColumnDef } from '@tanstack/react-table';
 import { Pencil, Trash2, Plus, X, RotateCcw, RefreshCw, CircleDollarSign } from 'lucide-react';
 
+import { SearchableSelect } from '@/components/searchable-select';
 type Return = {
   id: string;
   returnNumber: string;
@@ -341,8 +341,7 @@ export default function ReturnsPage() {
   if (!hydrated || (loading && !loadedOnce)) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Orders · Returns" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -357,8 +356,7 @@ export default function ReturnsPage() {
   if (!hasAccess) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Orders · Returns" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -375,8 +373,7 @@ export default function ReturnsPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Orders · Returns" />
         <main className="flex-1 overflow-auto p-4 md:p-6">
           <div className="w-full space-y-6">
@@ -411,7 +408,7 @@ export default function ReturnsPage() {
                   {canCreate && (
                     <button
                       onClick={() => setShowCreate(true)}
-                      className="flex items-center gap-2 px-4 py-2 bg-[#D4A017] text-white rounded-lg hover:bg-[#B89015]"
+                      className="flex items-center gap-2 px-4 py-2 bg-zaam-500 text-white rounded-lg hover:bg-zaam-600"
                     >
                       <Plus className="h-4 w-4" />
                       Add Return
@@ -463,47 +460,22 @@ export default function ReturnsPage() {
                       </div>
                       <div>
                         <label className="block text-sm font-medium mb-1.5">Order *</label>
-                        <select
-                          value={form.orderId}
-                          onChange={e => {
-                            const order = orders.find(item => String(item.id) === e.target.value);
+                        <SearchableSelect value={(form.orderId) == null ? '' : String(form.orderId)} onChange={(v: string) => {
+                            const order = orders.find(item => String(item.id) === v);
                             setForm(prev => ({
                               ...prev,
-                              orderId: e.target.value,
+                              orderId: v,
                               customerId: order?.customer?.id ? String(order.customer.id) : '',
                               refundAmount: Number(order?.total ?? 0)
                             }));
-                          }}
-                          className="select"
-                          required
-                        >
-                          <option value="">Select completed order...</option>
-                          {orders.map(o => (
-                            <option key={o.id} value={o.id}>
-                              {o.orderNumber} · {o.channel} · £{Number(o.total).toFixed(2)}
-                            </option>
-                          ))}
-                        </select>
+                          }} options={orders.map((o) => ({ value: String(o.id), label: `${o.orderNumber}· ${o.channel}· £${Number(o.total).toFixed(2)}` }))} emptyLabel={"Select completed order..."} required />
                         <p className="mt-1 text-xs text-muted-foreground">
                           Only completed orders are eligible.
                         </p>
                       </div>
                       <div>
                         <label className="block text-sm font-medium mb-1.5">Customer *</label>
-                        <select
-                          value={form.customerId}
-                          onChange={e => setForm(prev => ({ ...prev, customerId: e.target.value }))}
-                          className="select"
-                          disabled={Boolean(form.orderId)}
-                          required
-                        >
-                          <option value="">Select customer...</option>
-                          {customers.map(c => (
-                            <option key={c.id} value={c.id}>
-                              {c.companyName || `${c.firstName || ''} ${c.lastName || ''}`.trim() || c.email || c.id}
-                            </option>
-                          ))}
-                        </select>
+                        <SearchableSelect value={(form.customerId) == null ? '' : String(form.customerId)} onChange={(v: string) => setForm(prev => ({ ...prev, customerId: v }))} options={customers.map((c) => ({ value: String(c.id), label: `${c.companyName || `${c.firstName || ''} ${c.lastName || ''}`.trim() || c.email || c.id}` }))} emptyLabel={"Select customer..."} disabled={Boolean(form.orderId)} required />
                       </div>
                       <div>
                         <label className="block text-sm font-medium mb-1.5">Return Date *</label>
@@ -568,7 +540,7 @@ export default function ReturnsPage() {
                       </div>
                     </div>
                     <div className="flex gap-2 pt-4">
-                      <button type="submit" className="px-4 py-2 bg-[#D4A017] text-white rounded hover:bg-[#B89015]">
+                      <button type="submit" className="px-4 py-2 bg-zaam-500 text-white rounded hover:bg-zaam-600">
                         Create
                       </button>
                       <button type="button" onClick={() => setShowCreate(false)} className="px-4 py-2 bg-muted rounded hover:bg-muted/80">
@@ -674,7 +646,7 @@ export default function ReturnsPage() {
                       </div>
                     </div>
                     <div className="flex gap-2 pt-4">
-                      <button type="submit" className="px-4 py-2 bg-[#D4A017] text-white rounded hover:bg-[#B89015]">
+                      <button type="submit" className="px-4 py-2 bg-zaam-500 text-white rounded hover:bg-zaam-600">
                         Update
                       </button>
                       <button type="button" onClick={() => setEditing(null)} className="px-4 py-2 bg-muted rounded hover:bg-muted/80">

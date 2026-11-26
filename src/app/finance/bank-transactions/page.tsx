@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { listBankTransactions, createBankTransaction, updateBankTransaction, deleteBankTransaction, listBankAccounts, listJournalEntries } from '@/lib/api';
 import { toast } from 'sonner';
@@ -12,6 +11,7 @@ import { useApiAccess } from '@/hooks/use-api-access';
 import { ColumnDef } from '@tanstack/react-table';
 import { Pencil, Trash2, Plus, X } from 'lucide-react';
 
+import { SearchableSelect } from '@/components/searchable-select';
 type BankTransaction = {
   id: string;
   transactionDate: string;
@@ -253,8 +253,7 @@ export default function BankTransactionsPage() {
   if (!hydrated || loading) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Finance · Bank Transactions" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -269,8 +268,7 @@ export default function BankTransactionsPage() {
   if (!hasAccess) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Finance · Bank Transactions" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -287,8 +285,7 @@ export default function BankTransactionsPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Finance · Bank Transactions" />
         <main className="flex-1 overflow-auto p-4 md:p-6">
           <div className="space-y-6">
@@ -322,17 +319,7 @@ export default function BankTransactionsPage() {
                   <form onSubmit={onCreate} className="p-6 space-y-4">
                     <div>
                       <label className="block text-sm font-medium mb-1">Bank Account *</label>
-                      <select
-                        value={form.bankAccountId}
-                        onChange={(e) => setForm({ ...form, bankAccountId: e.target.value })}
-                        className="w-full px-3 py-2 border border-border rounded-lg bg-background"
-                        required
-                      >
-                        <option value="">Select Bank Account</option>
-                        {bankAccounts.map(ba => (
-                          <option key={ba.id} value={ba.id}>{ba.accountName} - {ba.bankName}</option>
-                        ))}
-                      </select>
+                      <SearchableSelect value={(form.bankAccountId) == null ? '' : String(form.bankAccountId)} onChange={(v: string) => setForm({ ...form, bankAccountId: v })} options={bankAccounts.map((ba) => ({ value: String(ba.id), label: `${ba.accountName}- ${ba.bankName}` }))} emptyLabel={"Select Bank Account"} className="w-full" required />
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                       <div>

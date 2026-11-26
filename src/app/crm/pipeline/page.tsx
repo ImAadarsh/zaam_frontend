@@ -2,7 +2,6 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { useSession } from '@/hooks/use-session';
@@ -18,6 +17,7 @@ import {
 import { CrmModal, CrmField, CrmModalActions, crmInputClass } from '@/components/crm/crm-modal';
 import { CrmCustomerSelect, customerOptionFromRecord } from '@/components/crm/crm-customer-select';
 
+import { SearchableSelect } from '@/components/searchable-select';
 export default function CrmPipelinePage() {
   return (
     <Suspense fallback={<div className="min-h-screen app-surface" />}>
@@ -174,7 +174,7 @@ function CrmPipelinePageInner() {
       accessorKey: 'name',
       header: 'Deal',
       cell: (info) => (
-        <Link href={`/crm/deals/${info.row.original.id}`} className="font-semibold text-[#D4A017] hover:underline">
+        <Link href={`/crm/deals/${info.row.original.id}`} className="font-semibold text-zaam-500 hover:underline">
           {info.getValue() as string}
         </Link>
       ),
@@ -229,8 +229,7 @@ function CrmPipelinePageInner() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header
           title="Pipeline"
           actions={[{
@@ -271,7 +270,7 @@ function CrmPipelinePageInner() {
                   ))}
                 </select>
               </div>
-              <Link href="/crm/settings/pipelines" className="text-xs text-[#D4A017] hover:underline mb-2.5">Manage stages</Link>
+              <Link href="/crm/settings/pipelines" className="text-xs text-zaam-500 hover:underline mb-2.5">Manage stages</Link>
               {!loading && pipelineId && (
                 <div className="mb-2.5 text-xs text-muted-foreground">
                   <span className="font-semibold text-foreground">{deals.length}</span> deals ·{' '}
@@ -304,7 +303,7 @@ function CrmPipelinePageInner() {
               <Columns3 className="mx-auto mb-3 opacity-40" size={32} />
               <p className="font-medium text-foreground">No pipeline stages</p>
               <p className="text-sm mt-1">Create a pipeline with stages in Settings first.</p>
-              <Link href="/crm/settings/pipelines" className="mt-4 inline-flex items-center gap-2 h-10 px-4 rounded-xl text-sm font-medium bg-[#D4A017] hover:bg-[#c49415] text-white shadow-sm">Open settings</Link>
+              <Link href="/crm/settings/pipelines" className="mt-4 inline-flex items-center gap-2 h-10 px-4 rounded-xl text-sm font-medium bg-zaam-500 hover:bg-zaam-600 text-white shadow-sm">Open settings</Link>
             </div>
           ) : view === 'list' ? (
             deals.length === 0 ? (
@@ -317,7 +316,7 @@ function CrmPipelinePageInner() {
                     setForm((f) => ({ ...f, stageId: stages[0]?.id || '' }));
                     setShowCreate(true);
                   }}
-                  className="mt-4 inline-flex items-center gap-2 h-10 px-4 rounded-xl text-sm font-medium bg-[#D4A017] hover:bg-[#c49415] text-white shadow-sm"
+                  className="mt-4 inline-flex items-center gap-2 h-10 px-4 rounded-xl text-sm font-medium bg-zaam-500 hover:bg-zaam-600 text-white shadow-sm"
                 >
                   <Plus size={16} /> Create Deal
                 </button>
@@ -339,14 +338,14 @@ function CrmPipelinePageInner() {
                     }`}
                     onDragOver={(e) => {
                       e.preventDefault();
-                      e.currentTarget.classList.add('ring-2', 'ring-[#D4A017]/40');
+                      e.currentTarget.classList.add('ring-2', 'ring-zaam-500/40');
                     }}
                     onDragLeave={(e) => {
-                      e.currentTarget.classList.remove('ring-2', 'ring-[#D4A017]/40');
+                      e.currentTarget.classList.remove('ring-2', 'ring-zaam-500/40');
                     }}
                     onDrop={(e) => {
                       e.preventDefault();
-                      e.currentTarget.classList.remove('ring-2', 'ring-[#D4A017]/40');
+                      e.currentTarget.classList.remove('ring-2', 'ring-zaam-500/40');
                       const dealId = e.dataTransfer.getData('text/deal-id') || dragId;
                       if (dealId) void doMove(dealId, stage.id);
                       setDragId(null);
@@ -375,7 +374,7 @@ function CrmPipelinePageInner() {
                           setForm((f) => ({ ...f, stageId: stage.id }));
                           setShowCreate(true);
                         }}
-                        className="shrink-0 h-6 w-6 rounded-full bg-[#D4A017]/15 text-[#D4A017] hover:bg-[#D4A017] hover:text-white flex items-center justify-center transition"
+                        className="shrink-0 h-6 w-6 rounded-full bg-zaam-500/15 text-zaam-500 hover:bg-zaam-500 hover:text-white flex items-center justify-center transition"
                       >
                         <Plus size={14} />
                       </button>
@@ -386,7 +385,7 @@ function CrmPipelinePageInner() {
                           <p className="text-xs text-muted-foreground">Empty stage</p>
                           <button
                             type="button"
-                            className="text-[11px] text-[#D4A017] hover:underline mt-1"
+                            className="text-[11px] text-zaam-500 hover:underline mt-1"
                             onClick={() => {
                               setForm((f) => ({ ...f, stageId: stage.id }));
                               setShowCreate(true);
@@ -405,9 +404,9 @@ function CrmPipelinePageInner() {
                             e.dataTransfer.setData('text/deal-id', deal.id);
                             e.dataTransfer.effectAllowed = 'move';
                           }}
-                          className="group rounded-xl border border-border/70 bg-card p-3.5 shadow-sm cursor-grab active:cursor-grabbing hover:border-[#D4A017]/50 hover:shadow-md transition"
+                          className="group rounded-xl border border-border/70 bg-card p-3.5 shadow-sm cursor-grab active:cursor-grabbing hover:border-zaam-500/50 hover:shadow-md transition"
                         >
-                          <Link href={`/crm/deals/${deal.id}`} className="font-medium text-sm hover:text-[#D4A017] block leading-snug">
+                          <Link href={`/crm/deals/${deal.id}`} className="font-medium text-sm hover:text-zaam-500 block leading-snug">
                             {deal.name}
                           </Link>
                           <div className="text-sm font-semibold text-foreground mt-2">{formatMoney(deal.amount, deal.currency)}</div>
@@ -418,7 +417,7 @@ function CrmPipelinePageInner() {
                           )}
                           <button
                             type="button"
-                            className="mt-2.5 text-[11px] font-medium text-[#D4A017] hover:underline opacity-80 group-hover:opacity-100"
+                            className="mt-2.5 text-[11px] font-medium text-zaam-500 hover:underline opacity-80 group-hover:opacity-100"
                             onClick={() => {
                               setMoveDeal(deal);
                               setMoveStageId(deal.stageId || stage.id);
@@ -449,9 +448,7 @@ function CrmPipelinePageInner() {
             />
           </CrmField>
           <CrmField label="Stage">
-            <select required value={form.stageId} onChange={(e) => setForm({ ...form, stageId: e.target.value })} className={crmInputClass}>
-              {stages.map((s: any) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
+            <SearchableSelect value={(form.stageId) == null ? '' : String(form.stageId)} onChange={(v: string) => setForm({ ...form, stageId: v })} options={stages.map((s: any) => ({ value: String(s.id), label: `${s.name}` }))} required />
           </CrmField>
           <CrmField label="Account">
             <CrmCustomerSelect
@@ -494,9 +491,7 @@ function CrmPipelinePageInner() {
       <CrmModal open={!!moveDeal} onClose={() => setMoveDeal(null)} title={moveDeal ? `Move ${moveDeal.name}` : 'Move deal'} icon={ArrowRight}>
         <form onSubmit={handleMoveSubmit} className="space-y-4">
           <CrmField label="Target stage">
-            <select required value={moveStageId} onChange={(e) => setMoveStageId(e.target.value)} className={crmInputClass}>
-              {stages.map((s: any) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
+            <SearchableSelect value={(moveStageId) == null ? '' : String(moveStageId)} onChange={(v: string) => setMoveStageId(v)} options={stages.map((s: any) => ({ value: String(s.id), label: `${s.name}` }))} required />
           </CrmField>
           <CrmModalActions
             onCancel={() => setMoveDeal(null)}

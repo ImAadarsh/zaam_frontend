@@ -5,7 +5,6 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useSession } from '@/hooks/use-session';
 import { useRoleCheck } from '@/hooks/use-role-check';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { UnifiedInvoiceDocument, type InvoiceDocumentData } from '@/components/unified-invoice';
 import { InvoiceLetterheadEditor } from '@/components/invoice-letterhead-editor';
@@ -13,6 +12,7 @@ import { getInvoice } from '@/lib/api';
 import { ArrowLeft, Printer, Loader2, PenSquare } from 'lucide-react';
 import { toast } from 'sonner';
 
+import { SearchableSelect } from '@/components/searchable-select';
 type Letterhead = NonNullable<InvoiceDocumentData['seller']> & { key: string; label: string };
 
 export default function InvoiceDetailPage() {
@@ -77,8 +77,7 @@ export default function InvoiceDetailPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Finance · Invoice" />
         <main className="flex-1 overflow-auto p-4 md:p-6 print:p-0">
           <div className="mx-auto flex w-full max-w-[210mm] flex-col gap-4 print:max-w-none">
@@ -94,17 +93,7 @@ export default function InvoiceDetailPage() {
               {letterheads.length > 1 && (
                 <label className="flex items-center gap-2 text-sm">
                   <span className="text-muted-foreground">Letterhead</span>
-                  <select
-                    value={letterheadKey}
-                    onChange={(e) => onLetterheadChange(e.target.value)}
-                    className="rounded-lg border border-border bg-background px-3 py-2 text-sm"
-                  >
-                    {letterheads.map((l) => (
-                      <option key={l.key} value={l.key}>
-                        {l.label}
-                      </option>
-                    ))}
-                  </select>
+                  <SearchableSelect value={(letterheadKey) == null ? '' : String(letterheadKey)} onChange={(v: string) => onLetterheadChange(v)} options={letterheads.map((l) => ({ value: String(l.key), label: `${l.label}` }))} />
                 </label>
               )}
               <button
@@ -119,7 +108,7 @@ export default function InvoiceDetailPage() {
               <button
                 onClick={() => window.print()}
                 disabled={!invoice}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#D4A017] px-4 py-2 text-sm font-medium text-white hover:bg-[#B89015] disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-lg bg-zaam-500 px-4 py-2 text-sm font-medium text-white hover:bg-zaam-600 disabled:opacity-50"
               >
                 <Printer className="h-4 w-4" />
                 Print / Save PDF

@@ -2,7 +2,6 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getSession } from '@/lib/auth';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { StatCard } from '@/components/stat-card';
 import {
@@ -72,8 +71,7 @@ export default function CRMDashboard() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header
           title="CRM Dashboard"
           actions={[
@@ -120,9 +118,9 @@ export default function CRMDashboard() {
                 key={q.href}
                 type="button"
                 onClick={() => router.push(q.href)}
-                className="glass-panel rounded-2xl border border-border/50 p-3.5 text-left hover:border-[#D4A017]/45 hover:shadow-sm transition group"
+                className="glass-panel rounded-2xl border border-border/50 p-3.5 text-left hover:border-zaam-500/45 hover:shadow-sm transition group"
               >
-                <div className="p-2 rounded-lg bg-[#D4A017]/10 text-[#D4A017] w-fit mb-2.5 group-hover:scale-105 transition">
+                <div className="p-2 rounded-lg bg-zaam-500/10 text-zaam-500 w-fit mb-2.5 group-hover:scale-105 transition">
                   <q.icon size={16} />
                 </div>
                 <div className="text-sm font-semibold leading-tight">{q.label}</div>
@@ -136,11 +134,11 @@ export default function CRMDashboard() {
               <div className="flex items-center justify-between gap-3">
                 <h2 className="text-lg font-semibold tracking-tight">Recent Tickets</h2>
                 <div className="flex items-center gap-2">
-                  <button type="button" onClick={() => router.push('/crm/tickets')} className="text-sm text-[#D4A017] hover:underline">View all</button>
+                  <button type="button" onClick={() => router.push('/crm/tickets')} className="text-sm text-zaam-500 hover:underline">View all</button>
                   <button
                     type="button"
                     onClick={() => router.push('/crm/tickets?new=true')}
-                    className="flex items-center gap-2 px-3 py-1.5 rounded-xl text-sm font-medium bg-[#D4A017] text-white hover:bg-[#c49415] shadow-sm transition"
+                    className="flex items-center gap-2 px-3 py-1.5 rounded-xl text-sm font-medium bg-zaam-500 text-white hover:bg-zaam-600 shadow-sm transition"
                   >
                     <Plus size={16} />
                     <span>New Ticket</span>
@@ -170,7 +168,7 @@ export default function CRMDashboard() {
                           <button
                             type="button"
                             onClick={() => router.push('/crm/tickets?new=true')}
-                            className="mt-3 text-sm text-[#D4A017] hover:underline"
+                            className="mt-3 text-sm text-zaam-500 hover:underline"
                           >
                             Create ticket
                           </button>
@@ -179,7 +177,7 @@ export default function CRMDashboard() {
                     ) : (
                       tickets.map((ticket) => (
                         <tr key={ticket.id} className="hover:bg-muted/30 transition-colors cursor-pointer" onClick={() => router.push(`/crm/tickets/${ticket.id}`)}>
-                          <td className="px-4 py-3 font-mono text-xs text-[#D4A017]">{ticket.ticketNumber}</td>
+                          <td className="px-4 py-3 font-mono text-xs text-zaam-500">{ticket.ticketNumber}</td>
                           <td className="px-4 py-3 font-medium">{ticket.subject}</td>
                           <td className="px-4 py-3">
                             <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide ${
@@ -210,7 +208,7 @@ export default function CRMDashboard() {
               <div className="glass-panel p-5 rounded-2xl border border-border/50 space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="font-semibold">Leads by status</h3>
-                  <button type="button" onClick={() => router.push('/crm/leads')} className="text-xs text-[#D4A017] hover:underline">Open</button>
+                  <button type="button" onClick={() => router.push('/crm/leads')} className="text-xs text-zaam-500 hover:underline">Open</button>
                 </div>
                 {leadEntries.length ? (
                   <div className="space-y-2.5">
@@ -222,7 +220,7 @@ export default function CRMDashboard() {
                         </div>
                         <div className="h-1.5 rounded-full bg-muted overflow-hidden">
                           <div
-                            className="h-full rounded-full bg-[#D4A017]"
+                            className="h-full rounded-full bg-zaam-500"
                             style={{ width: `${Math.max(8, (Number(v) / maxLead) * 100)}%` }}
                           />
                         </div>

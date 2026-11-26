@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { useSession } from '@/hooks/use-session';
 import { useApiAccess } from '@/hooks/use-api-access';
@@ -27,7 +26,7 @@ import {
 } from 'lucide-react';
 
 const GOLD_BTN =
-  'inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white text-sm font-medium shadow-lg shadow-[#D4A017]/20';
+  'inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-zaam-500 hover:bg-zaam-600 text-white text-sm font-medium shadow-lg shadow-zaam-500/20';
 
 type LegacyTab = 'personal' | 'job' | 'immigration' | 'leave' | 'documents';
 type Tab = LegacyTab | Phase1Tab;
@@ -343,11 +342,10 @@ export default function Employee360Page() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="HR · Employee 360" />
         <main className="p-6 md:p-8 space-y-6">
-          <Link href="/hr/employees" className="inline-flex items-center gap-1.5 text-sm text-[#D4A017] hover:underline">
+          <Link href="/hr/employees" className="inline-flex items-center gap-1.5 text-sm text-zaam-500 hover:underline">
             <ArrowLeft size={14} /> Back to employees
           </Link>
 
@@ -355,7 +353,7 @@ export default function Employee360Page() {
           {!loading && !emp && (
             <div className="text-center py-16">
               <p className="font-semibold">Employee not found</p>
-              <Link href="/hr/employees" className="text-sm text-[#D4A017] hover:underline mt-2 inline-block">Back</Link>
+              <Link href="/hr/employees" className="text-sm text-zaam-500 hover:underline mt-2 inline-block">Back</Link>
             </div>
           )}
 
@@ -363,7 +361,7 @@ export default function Employee360Page() {
             <>
               <div className="glass-panel rounded-2xl border border-border/50 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-start gap-4">
-                  <div className="h-14 w-14 rounded-2xl bg-[#D4A017]/15 text-[#D4A017] ring-1 ring-[#D4A017]/25 flex items-center justify-center">
+                  <div className="h-14 w-14 rounded-2xl bg-zaam-500/15 text-zaam-500 ring-1 ring-zaam-500/25 flex items-center justify-center">
                     <User size={24} />
                   </div>
                   <div>
@@ -384,7 +382,7 @@ export default function Employee360Page() {
                 {canEdit && <button
                   type="button"
                   onClick={openEdit}
-                  className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white text-sm font-medium shadow-lg shadow-[#D4A017]/20"
+                  className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-zaam-500 hover:bg-zaam-600 text-white text-sm font-medium shadow-lg shadow-zaam-500/20"
                 >
                   <Pencil size={14} /> Edit profile
                 </button>}
@@ -401,11 +399,11 @@ export default function Employee360Page() {
                       onClick={() => setTab(t.id)}
                       className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium transition ${
                         active
-                          ? 'bg-[#D4A017]/15 text-foreground ring-1 ring-[#D4A017]/30'
+                          ? 'bg-zaam-500/15 text-foreground ring-1 ring-zaam-500/30'
                           : 'text-muted-foreground hover:bg-muted'
                       }`}
                     >
-                      <Icon size={14} className={active ? 'text-[#D4A017]' : ''} />
+                      <Icon size={14} className={active ? 'text-zaam-500' : ''} />
                       {t.label}
                     </button>
                   );
@@ -524,7 +522,7 @@ export default function Employee360Page() {
                         <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
                           {b.policyName || (b.leaveType || 'balance').replace(/_/g, ' ')} · {b.year}
                         </div>
-                        <div className="mt-1 text-2xl font-bold text-[#D4A017]">{b.remainingDays ?? '—'}</div>
+                        <div className="mt-1 text-2xl font-bold text-zaam-500">{b.remainingDays ?? '—'}</div>
                         <div className="text-xs text-muted-foreground">
                           remaining of {Number(b.entitledDays ?? 0) + Number(b.carriedDays ?? 0)} days · {b.usedDays ?? 0} taken{Number(b.pendingDays) > 0 ? ` · ${b.pendingDays} pending` : ''}
                         </div>
@@ -572,7 +570,7 @@ export default function Employee360Page() {
               {tab === 'documents' && (
                 <div className="space-y-2">
                   <div className="flex justify-end gap-3 mb-2 items-center">
-                    <Link href="/hr/documents" className="text-sm text-muted-foreground hover:text-[#D4A017]">Manage all</Link>
+                    <Link href="/hr/documents" className="text-sm text-muted-foreground hover:text-zaam-500">Manage all</Link>
                     {canAddDocument && (
                       <button type="button" onClick={openDocModal} className={GOLD_BTN}>
                         <Plus size={14} /> Add document
@@ -600,7 +598,7 @@ export default function Employee360Page() {
                         <div className="text-right text-xs text-muted-foreground">
                           Exp {formatDate(d.expiryDate)}
                           {href ? (
-                            <a href={href} target="_blank" rel="noopener noreferrer" className="block text-[#D4A017] hover:underline mt-1">Open</a>
+                            <a href={href} target="_blank" rel="noopener noreferrer" className="block text-zaam-500 hover:underline mt-1">Open</a>
                           ) : (
                             <span className="block mt-1" title={d.documentUrl || undefined}>{d.documentUrl ? 'Invalid link' : 'No file'}</span>
                           )}

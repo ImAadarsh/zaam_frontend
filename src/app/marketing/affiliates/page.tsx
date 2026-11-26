@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState, useMemo, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { listAffiliates, createAffiliate, updateAffiliate, deleteAffiliate, listAffiliateConversions, listAffiliateLinks, createAffiliatePayout, listAffiliatePayouts } from '@/lib/api';
 import { toast } from 'sonner';
@@ -205,8 +204,7 @@ function AffiliatesPage() {
   if (!hydrated || loading) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Marketing · Affiliates" />
           <main className="flex-1 p-6 flex justify-center items-center">
             <div className="text-muted-foreground animate-pulse">Loading...</div>
@@ -219,8 +217,7 @@ function AffiliatesPage() {
   if (!hasAccess) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Marketing · Affiliates" />
           <main className="flex-1 p-6 flex justify-center items-center">
             <div className="text-center">
@@ -235,8 +232,7 @@ function AffiliatesPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Marketing · Affiliates" />
         <main className="flex-1 overflow-auto p-4 md:p-6 pb-24">
           <div className="flex justify-between items-center mb-6">
@@ -254,7 +250,7 @@ function AffiliatesPage() {
                 setForm({ affiliateCode: '', contactName: '', email: '', commissionType: 'percentage', commissionValue: 0, status: 'pending' });
                 setShowCreate(true);
               }}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#D4A017] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#B89015]"
+              className="inline-flex items-center gap-2 rounded-xl bg-zaam-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-zaam-600"
             >
               <Plus className="h-4 w-4" /> Create Affiliate
             </button>
@@ -279,7 +275,7 @@ function AffiliatesPage() {
                 key={key}
                 type="button"
                 onClick={() => setTab(key)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 font-medium transition-colors ${tab === key ? 'bg-[#D4A017] text-white' : 'text-muted-foreground hover:text-foreground'}`}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 font-medium transition-colors ${tab === key ? 'bg-zaam-500 text-white' : 'text-muted-foreground hover:text-foreground'}`}
               >
                 {key === 'payouts' && <Wallet className="h-4 w-4" />}
                 {label}
@@ -308,7 +304,7 @@ function AffiliatesPage() {
                   setForm({ affiliateCode: '', contactName: '', email: '', commissionType: 'percentage', commissionValue: 0, status: 'pending' });
                   setShowCreate(true);
                 }}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#D4A017] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#B89015] mx-auto"
+                className="inline-flex items-center gap-2 rounded-xl bg-zaam-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-zaam-600 mx-auto"
               >
                 <Plus className="h-4 w-4" /> Create Affiliate
               </button>

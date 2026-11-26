@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { useSession } from '@/hooks/use-session';
 import { useRoleCheck } from '@/hooks/use-role-check';
@@ -72,8 +71,7 @@ export default function HrCaseDetailPage() {
 
   return (
     <div className="flex min-h-screen bg-background">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="ER case detail" />
         <main className="p-6 space-y-4 max-w-3xl">
           <Link href="/hr/cases" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
@@ -146,7 +144,7 @@ export default function HrCaseDetailPage() {
                   <button
                     type="submit"
                     disabled={saving || !note.trim()}
-                    className="h-9 px-3 rounded-xl bg-[#D4A017] text-white text-sm disabled:opacity-50"
+                    className="h-9 px-3 rounded-xl bg-zaam-500 text-white text-sm disabled:opacity-50"
                   >
                     Add note
                   </button>

@@ -15,7 +15,6 @@ import {
   Upload,
   X
 } from 'lucide-react';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { PriceListImportModal } from '@/components/catalog/price-list-import-modal';
@@ -377,7 +376,7 @@ export default function PriceListDetailPage() {
             step="0.01"
             value={draft.price}
             onChange={(e) => updateDraft(id, { price: e.target.value })}
-            className={`input h-8 w-28 font-medium ${dirty ? 'border-[#D4A017] ring-1 ring-[#D4A017]/40' : ''}`}
+            className={`input h-8 w-28 font-medium ${dirty ? 'border-zaam-500 ring-1 ring-zaam-500/40' : ''}`}
             aria-label={`Price for ${row.original.variant?.variantSku || id}`}
           />
         );
@@ -463,7 +462,7 @@ export default function PriceListDetailPage() {
               <button
                 onClick={() => void saveRow(id)}
                 disabled={saving || batchSaving}
-                className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium bg-[#D4A017] text-white hover:bg-[#B89015] disabled:opacity-50"
+                className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium bg-zaam-500 text-white hover:bg-zaam-600 disabled:opacity-50"
                 title="Save this row"
               >
                 {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
@@ -489,8 +488,7 @@ export default function PriceListDetailPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Catalog · Manage Prices" />
         <main className="flex-1 overflow-auto p-4 md:p-6">
           <div className="max-w-7xl mx-auto space-y-6">
@@ -539,7 +537,7 @@ export default function PriceListDetailPage() {
                       <button
                         onClick={() => void saveAllDirty()}
                         disabled={batchSaving}
-                        className="flex items-center gap-2 px-4 py-2 bg-[#D4A017] text-white rounded hover:bg-[#B89015] disabled:opacity-50"
+                        className="flex items-center gap-2 px-4 py-2 bg-zaam-500 text-white rounded hover:bg-zaam-600 disabled:opacity-50"
                       >
                         {batchSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                         Save {dirtyIds.length} change{dirtyIds.length === 1 ? '' : 's'}
@@ -582,7 +580,7 @@ export default function PriceListDetailPage() {
                       {canCreateItem && (
                         <button
                           onClick={() => setShowAdd(true)}
-                          className="flex items-center gap-2 px-4 py-2 bg-[#D4A017] text-white rounded hover:bg-[#B89015]"
+                          className="flex items-center gap-2 px-4 py-2 bg-zaam-500 text-white rounded hover:bg-zaam-600"
                         >
                           <Plus className="h-4 w-4" />
                           Add product
@@ -649,7 +647,7 @@ export default function PriceListDetailPage() {
                                   type="button"
                                   onClick={() => setAddForm((prev) => ({ ...prev, variantId: v.id }))}
                                   className={`w-full text-left px-3 py-2 text-sm hover:bg-muted ${
-                                    addForm.variantId === v.id ? 'bg-[#D4A017]/10' : ''
+                                    addForm.variantId === v.id ? 'bg-zaam-500/10' : ''
                                   }`}
                                 >
                                   <span className="font-mono">{v.variantSku}</span>

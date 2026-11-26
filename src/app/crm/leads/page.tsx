@@ -1,7 +1,6 @@
 'use client';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { FilterBar, type FilterField } from '@/components/filter-bar';
@@ -24,6 +23,7 @@ import { ColumnDef } from '@tanstack/react-table';
 import { Plus, Pencil, ArrowRightLeft, AlertCircle, Target, Send, Megaphone, UserPlus, Users, Search, Check } from 'lucide-react';
 import { CrmModal, CrmField, CrmModalActions, crmInputClass, crmTextareaClass } from '@/components/crm/crm-modal';
 
+import { SearchableSelect } from '@/components/searchable-select';
 type AssignableUser = {
   id: string;
   email: string;
@@ -53,7 +53,7 @@ function statusBadgeClass(status: string) {
     case 'contacted':
       return 'bg-blue-500/10 text-blue-600 border-blue-500/20';
     case 'new':
-      return 'bg-[#D4A017]/10 text-[#D4A017] border-[#D4A017]/25';
+      return 'bg-zaam-500/10 text-zaam-500 border-zaam-500/25';
     case 'converted':
       return 'bg-zaam-500/10 text-zaam-600 border-zaam-500/20';
     case 'lost':
@@ -561,7 +561,7 @@ function CrmLeadsPageInner() {
               type="button"
               title="Assign to…"
               onClick={() => openAssign([lead])}
-              className="p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-[#D4A017]"
+              className="p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-zaam-500"
             >
               <UserPlus size={16} />
             </button>
@@ -570,12 +570,12 @@ function CrmLeadsPageInner() {
               title="Sync to Marketing"
               disabled={saving || !lead.email}
               onClick={() => void handleSyncToMarketing(lead)}
-              className="p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-[#D4A017] disabled:opacity-40"
+              className="p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-zaam-500 disabled:opacity-40"
             >
               <Megaphone size={16} />
             </button>
             {lead.status !== 'converted' && (
-              <button type="button" title="Convert" onClick={() => openConvert(lead)} className="p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-[#D4A017]">
+              <button type="button" title="Convert" onClick={() => openConvert(lead)} className="p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-zaam-500">
                 <ArrowRightLeft size={16} />
               </button>
             )}
@@ -593,19 +593,7 @@ function CrmLeadsPageInner() {
 
   const ownerSelect = (
     <CrmField label="Owner / Assigned to" hint={modal === 'create' ? 'Leave blank to auto-assign (round-robin) when enabled' : undefined}>
-      <select
-        value={form.ownerUserId}
-        onChange={(e) => setForm({ ...form, ownerUserId: e.target.value })}
-        className={crmInputClass}
-        required={modal === 'edit'}
-      >
-        <option value="">{modal === 'create' ? 'Auto-assign / Unassigned' : 'Unassigned'}</option>
-        {assignableUsers.map((u) => (
-          <option key={u.id} value={u.id}>
-            {ownerLabel(u)}{u.role ? ` · ${u.role}` : ''}
-          </option>
-        ))}
-      </select>
+      <SearchableSelect value={(form.ownerUserId) == null ? '' : String(form.ownerUserId)} onChange={(v: string) => setForm({ ...form, ownerUserId: v })} options={assignableUsers.map((u) => ({ value: String(u.id), label: `${ownerLabel(u)}${u.role ? ` · ${u.role}` : ''}` }))} emptyLabel={""} required={modal === 'edit'} />
       {!assignableUsers.length && (
         <p className="text-[11px] text-amber-600 mt-1">
           No assignable users found. Add SALES_REP / ADMIN roles or re-run CRM seed.
@@ -616,8 +604,7 @@ function CrmLeadsPageInner() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header
           title="Leads"
           actions={[
@@ -657,20 +644,20 @@ function CrmLeadsPageInner() {
           />
 
           {selectedLeads.length > 0 && (
-            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#D4A017]/30 bg-[#D4A017]/5 px-4 py-3 text-sm">
-              <Users size={16} className="text-[#D4A017]" />
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-zaam-500/30 bg-zaam-500/5 px-4 py-3 text-sm">
+              <Users size={16} className="text-zaam-500" />
               <span className="font-medium">{selectedLeads.length} selected</span>
               <button
                 type="button"
                 onClick={() => openAssign(selectedLeads)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#D4A017] text-white text-xs font-semibold hover:opacity-90"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zaam-500 text-white text-xs font-semibold hover:opacity-90"
               >
                 <UserPlus size={14} /> Assign to…
               </button>
               <button
                 type="button"
                 onClick={() => void openSegmentSync()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#D4A017]/40 text-[#D4A017] text-xs font-semibold hover:bg-[#D4A017]/10"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zaam-500/40 text-zaam-500 text-xs font-semibold hover:bg-zaam-500/10"
               >
                 <Megaphone size={14} /> Sync to Marketing segment…
               </button>
@@ -692,7 +679,7 @@ function CrmLeadsPageInner() {
               <button
                 type="button"
                 onClick={openCreate}
-                className="mt-4 inline-flex items-center gap-2 h-10 px-4 rounded-xl text-sm font-medium bg-[#D4A017] hover:bg-[#c49415] text-white shadow-sm"
+                className="mt-4 inline-flex items-center gap-2 h-10 px-4 rounded-xl text-sm font-medium bg-zaam-500 hover:bg-zaam-600 text-white shadow-sm"
               >
                 <Plus size={16} /> Create Lead
               </button>
@@ -841,10 +828,10 @@ function CrmLeadsPageInner() {
                           aria-selected={active}
                           onClick={() => setAssignUserId(String(u.id))}
                           className={`w-full px-3 py-2.5 text-left flex items-center gap-3 transition ${
-                            active ? 'bg-[#D4A017]/10' : 'hover:bg-muted'
+                            active ? 'bg-zaam-500/10' : 'hover:bg-muted'
                           }`}
                         >
-                          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#D4A017]/15 text-[#D4A017] text-xs font-bold uppercase">
+                          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zaam-500/15 text-zaam-500 text-xs font-bold uppercase">
                             {label.slice(0, 2)}
                           </span>
                           <span className="min-w-0 flex-1">
@@ -853,7 +840,7 @@ function CrmLeadsPageInner() {
                               {u.email}{u.role ? ` · ${u.role.replace(/_/g, ' ')}` : ''}
                             </span>
                           </span>
-                          {active ? <Check size={16} className="text-[#D4A017] shrink-0" /> : null}
+                          {active ? <Check size={16} className="text-zaam-500 shrink-0" /> : null}
                         </button>
                       </li>
                     );
@@ -898,7 +885,7 @@ function CrmLeadsPageInner() {
                 onClick={() => setSegmentMode(m)}
                 className={`flex-1 h-9 rounded-lg text-xs font-semibold border transition disabled:opacity-40 ${
                   segmentMode === m
-                    ? 'bg-[#D4A017] text-white border-[#D4A017]'
+                    ? 'bg-zaam-500 text-white border-zaam-500'
                     : 'border-border text-muted-foreground hover:bg-muted'
                 }`}
               >
@@ -908,14 +895,7 @@ function CrmLeadsPageInner() {
           </div>
           {segmentMode === 'existing' ? (
             <CrmField label="Marketing segment" hint="Only static segments accept manually added members.">
-              <select value={segmentId} onChange={(e) => setSegmentId(e.target.value)} className={crmInputClass}>
-                <option value="">Select segment…</option>
-                {segments.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name} ({s.totalMembers ?? 0} members)
-                  </option>
-                ))}
-              </select>
+              <SearchableSelect value={(segmentId) == null ? '' : String(segmentId)} onChange={(v: string) => setSegmentId(v)} options={segments.map((s) => ({ value: String(s.id), label: `${s.name}(${s.totalMembers ?? 0}members)` }))} emptyLabel={"Select segment…"} />
             </CrmField>
           ) : (
             <CrmField label="New segment name">
@@ -955,24 +935,14 @@ function CrmLeadsPageInner() {
                 />
               </CrmField>
               <CrmField label="Pipeline">
-                <select
-                  value={convertForm.pipelineId}
-                  onChange={(e) => {
-                    const p = pipelines.find((x) => x.id === e.target.value);
-                    setConvertForm({ ...convertForm, pipelineId: e.target.value, stageId: p?.stages?.[0]?.id || '' });
-                  }}
-                  className={crmInputClass}
-                >
-                  <option value="">Select pipeline</option>
-                  {pipelines.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                </select>
+                <SearchableSelect value={(convertForm.pipelineId) == null ? '' : String(convertForm.pipelineId)} onChange={(v: string) => {
+                    const p = pipelines.find((x) => x.id === v);
+                    setConvertForm({ ...convertForm, pipelineId: v, stageId: p?.stages?.[0]?.id || '' });
+                  }} options={pipelines.map((p) => ({ value: String(p.id), label: `${p.name}` }))} emptyLabel={"Select pipeline"} />
               </CrmField>
               <div className="grid grid-cols-2 gap-4">
                 <CrmField label="Stage">
-                  <select value={convertForm.stageId} onChange={(e) => setConvertForm({ ...convertForm, stageId: e.target.value })} className={crmInputClass}>
-                    <option value="">Select stage</option>
-                    {(selectedPipeline?.stages || []).map((s: any) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                  </select>
+                  <SearchableSelect value={(convertForm.stageId) == null ? '' : String(convertForm.stageId)} onChange={(v: string) => setConvertForm({ ...convertForm, stageId: v })} options={((selectedPipeline?.stages || []).map((s: any) => ({ value: String(s.id), label: `${s.name}` }))) ?? []} emptyLabel={"Select stage"} />
                 </CrmField>
                 <CrmField label="Amount">
                   <input

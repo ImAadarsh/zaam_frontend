@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { useSession } from '@/hooks/use-session';
@@ -24,6 +23,7 @@ import { toast } from 'sonner';
 import { ColumnDef } from '@tanstack/react-table';
 import { AlertTriangle, ClipboardCheck, Clock, Eye, FileText, Pencil, Plus, ShieldCheck, Upload } from 'lucide-react';
 
+import { SearchableSelect } from '@/components/searchable-select';
 export default function ImmigrationRtwPage() {
   const router = useRouter();
   const { session, hydrated } = useSession();
@@ -284,7 +284,7 @@ export default function ImmigrationRtwPage() {
       cell: ({ row }) => {
         const eid = row.original.employeeId || row.original.employee?.id;
         return (
-          <Link href={`/hr/employees/${eid}`} className="text-[#D4A017] hover:underline font-medium">
+          <Link href={`/hr/employees/${eid}`} className="text-zaam-500 hover:underline font-medium">
             {row.original.employeeName || employeeName(row.original.employee || row.original)}
           </Link>
         );
@@ -309,7 +309,7 @@ export default function ImmigrationRtwPage() {
       header: 'Share code',
       cell: ({ row }) => (
         row.original.shareCode ? (
-          <code className="font-mono text-xs px-2 py-0.5 rounded bg-white/5 border border-white/10 text-[#D4A017]">
+          <code className="font-mono text-xs px-2 py-0.5 rounded bg-white/5 border border-white/10 text-zaam-500">
             {row.original.shareCode}
           </code>
         ) : <span className="text-muted-foreground">—</span>
@@ -365,7 +365,7 @@ export default function ImmigrationRtwPage() {
                 setEditingId(row.original.id);
                 setImmOpen(true);
               }}
-              className="p-1.5 rounded-lg hover:bg-white/10 text-muted-foreground hover:text-[#D4A017] transition-colors"
+              className="p-1.5 rounded-lg hover:bg-white/10 text-muted-foreground hover:text-zaam-500 transition-colors"
             >
               <Pencil size={15} />
             </button>
@@ -373,7 +373,7 @@ export default function ImmigrationRtwPage() {
               <Link
                 href={`/hr/employees/${eid}`}
                 title="View Employee Profile"
-                className="p-1.5 rounded-lg hover:bg-white/10 text-muted-foreground hover:text-[#D4A017] transition-colors"
+                className="p-1.5 rounded-lg hover:bg-white/10 text-muted-foreground hover:text-zaam-500 transition-colors"
               >
                 <Eye size={15} />
               </Link>
@@ -406,7 +406,7 @@ export default function ImmigrationRtwPage() {
       accessorKey: 'employee',
       header: 'Employee',
       cell: ({ row }) => (
-        <Link href={`/hr/employees/${row.original.employeeId || row.original.employee?.id}`} className="text-[#D4A017] hover:underline font-medium">
+        <Link href={`/hr/employees/${row.original.employeeId || row.original.employee?.id}`} className="text-zaam-500 hover:underline font-medium">
           {row.original.employeeName || employeeName(row.original.employee || row.original)}
         </Link>
       ),
@@ -440,7 +440,7 @@ export default function ImmigrationRtwPage() {
         const eid = row.original.employeeId || row.original.employee?.id;
         if (!eid) return null;
         return (
-          <Link href={`/hr/employees/${eid}`} className="text-muted-foreground hover:text-[#D4A017]">
+          <Link href={`/hr/employees/${eid}`} className="text-muted-foreground hover:text-zaam-500">
             <Eye size={16} />
           </Link>
         );
@@ -496,7 +496,7 @@ export default function ImmigrationRtwPage() {
       cell: ({ row }) => {
         const eid = row.original.employeeId || row.original.employee?.id;
         return eid ? (
-          <Link href={`/hr/employees/${eid}`} className="text-[#D4A017] hover:underline font-medium">
+          <Link href={`/hr/employees/${eid}`} className="text-zaam-500 hover:underline font-medium">
             {employeeName(row.original.employee)}
           </Link>
         ) : employeeName(row.original.employee);
@@ -560,7 +560,7 @@ export default function ImmigrationRtwPage() {
       cell: ({ row }) => {
         const eid = row.original.employeeId || row.original.employee?.id;
         return eid ? (
-          <Link href={`/hr/employees/${eid}`} className="text-[#D4A017] hover:underline">{employeeName(row.original.employee)}</Link>
+          <Link href={`/hr/employees/${eid}`} className="text-zaam-500 hover:underline">{employeeName(row.original.employee)}</Link>
         ) : employeeName(row.original.employee);
       },
     },
@@ -588,7 +588,7 @@ export default function ImmigrationRtwPage() {
       cell: ({ row }) => {
         const href = resolveDocUrl(row.original.documentUrl);
         return href ? (
-          <a href={href} target="_blank" rel="noopener noreferrer" className="text-xs text-[#D4A017] hover:underline">Open</a>
+          <a href={href} target="_blank" rel="noopener noreferrer" className="text-xs text-zaam-500 hover:underline">Open</a>
         ) : null;
       },
     },
@@ -597,16 +597,14 @@ export default function ImmigrationRtwPage() {
   if (!hydrated || !hasAccess) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="lg:ml-[280px]"><Header title="HR · Immigration & RTW" /><main className="p-6 text-muted-foreground">{!hasAccess && hydrated ? 'Access denied' : 'Loading…'}</main></div>
+        <div className="app-main"><Header title="HR · Immigration & RTW" /><main className="p-6 text-muted-foreground">{!hasAccess && hydrated ? 'Access denied' : 'Loading…'}</main></div>
       </div>
     );
   }
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="HR · Immigration & RTW" />
         <main className="p-6 md:p-8 space-y-6">
           {apiMissing && (
@@ -630,14 +628,14 @@ export default function ImmigrationRtwPage() {
               <button
                 type="button"
                 onClick={() => { setUploadForm(emptyUploadForm); setUploadOpen(true); }}
-                className="inline-flex items-center gap-2 h-10 px-4 rounded-xl border border-border bg-card text-sm font-medium hover:border-[#D4A017]/40"
+                className="inline-flex items-center gap-2 h-10 px-4 rounded-xl border border-border bg-card text-sm font-medium hover:border-zaam-500/40"
               >
                 <Upload size={14} /> Upload RTW
               </button>
               <button
                 type="button"
                 onClick={() => { setImmForm(emptyImmForm); setEditingId(null); setImmOpen(true); }}
-                className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white text-sm font-medium shadow-lg shadow-[#D4A017]/20"
+                className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-zaam-500 hover:bg-zaam-600 text-white text-sm font-medium shadow-lg shadow-zaam-500/20"
               >
                 <Plus size={14} /> Add visa / RTW record
               </button>
@@ -651,7 +649,7 @@ export default function ImmigrationRtwPage() {
               onClick={() => setActiveTab('records')}
               className={`inline-flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
                 activeTab === 'records'
-                  ? 'border-[#D4A017] text-[#D4A017]'
+                  ? 'border-zaam-500 text-zaam-500'
                   : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border'
               }`}
             >
@@ -666,7 +664,7 @@ export default function ImmigrationRtwPage() {
               onClick={() => setActiveTab('board')}
               className={`inline-flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
                 activeTab === 'board'
-                  ? 'border-[#D4A017] text-[#D4A017]'
+                  ? 'border-zaam-500 text-zaam-500'
                   : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border'
               }`}
             >
@@ -681,7 +679,7 @@ export default function ImmigrationRtwPage() {
               onClick={() => setActiveTab('reminders')}
               className={`inline-flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
                 activeTab === 'reminders'
-                  ? 'border-[#D4A017] text-[#D4A017]'
+                  ? 'border-zaam-500 text-zaam-500'
                   : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border'
               }`}
             >
@@ -696,7 +694,7 @@ export default function ImmigrationRtwPage() {
               onClick={() => setActiveTab('documents')}
               className={`inline-flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
                 activeTab === 'documents'
-                  ? 'border-[#D4A017] text-[#D4A017]'
+                  ? 'border-zaam-500 text-zaam-500'
                   : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border'
               }`}
             >
@@ -711,7 +709,7 @@ export default function ImmigrationRtwPage() {
               onClick={() => setActiveTab('checks')}
               className={`inline-flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
                 activeTab === 'checks'
-                  ? 'border-[#D4A017] text-[#D4A017]'
+                  ? 'border-zaam-500 text-zaam-500'
                   : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border'
               }`}
             >
@@ -727,7 +725,7 @@ export default function ImmigrationRtwPage() {
             <section className="glass-panel rounded-2xl border border-border/50 overflow-hidden">
               <div className="px-5 py-4 border-b border-border/50 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 font-semibold">
-                  <ShieldCheck size={16} className="text-[#D4A017]" /> All Visa & RTW Records
+                  <ShieldCheck size={16} className="text-zaam-500" /> All Visa & RTW Records
                 </div>
                 <span className="text-xs text-muted-foreground">
                   {immigrations.length} {immigrations.length === 1 ? 'record' : 'records'}
@@ -750,7 +748,7 @@ export default function ImmigrationRtwPage() {
             <section className="glass-panel rounded-2xl border border-border/50 overflow-hidden">
               <div className="px-5 py-4 border-b border-border/50 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2 font-semibold">
-                  <Clock size={16} className="text-[#D4A017]" /> Visa Expiry Compliance Board
+                  <Clock size={16} className="text-zaam-500" /> Visa Expiry Compliance Board
                 </div>
                 <div className="flex items-center gap-2">
                   <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Within</label>
@@ -790,7 +788,7 @@ export default function ImmigrationRtwPage() {
           {activeTab === 'documents' && (
             <section className="glass-panel rounded-2xl border border-border/50 overflow-hidden">
               <div className="px-5 py-4 border-b border-border/50 font-semibold text-sm flex items-center gap-2">
-                <FileText size={16} className="text-[#D4A017]" /> Recent RTW / ID Documents
+                <FileText size={16} className="text-zaam-500" /> Recent RTW / ID Documents
               </div>
               <div className="px-5 py-3 border-b border-border/30 bg-muted/20 text-xs text-muted-foreground">
                 Uploading a passport or visa document <strong>does not</strong> complete a statutory Right to Work check. Record a formal check on the <strong>Formal RTW Checks</strong> tab with method, outcome, and reviewer.
@@ -806,7 +804,7 @@ export default function ImmigrationRtwPage() {
             <section className="glass-panel rounded-2xl border border-border/50 overflow-hidden">
               <div className="px-5 py-4 border-b border-border/50 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2 font-semibold text-sm">
-                  <ClipboardCheck size={16} className="text-[#D4A017]" /> Formal RTW Checks
+                  <ClipboardCheck size={16} className="text-zaam-500" /> Formal RTW Checks
                 </div>
                 <button
                   type="button"
@@ -817,7 +815,7 @@ export default function ImmigrationRtwPage() {
                     });
                     setCheckOpen(true);
                   }}
-                  className="inline-flex items-center gap-2 h-9 px-3 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white text-sm font-medium shadow-lg shadow-[#D4A017]/20"
+                  className="inline-flex items-center gap-2 h-9 px-3 rounded-xl bg-zaam-500 hover:bg-zaam-600 text-white text-sm font-medium shadow-lg shadow-zaam-500/20"
                 >
                   <Plus size={14} /> Record RTW check
                 </button>
@@ -856,15 +854,7 @@ export default function ImmigrationRtwPage() {
       >
         <form onSubmit={saveImmigration} className="space-y-4">
           <HrField label="Employee">
-            <select
-              className={hrInputClass}
-              required
-              value={immForm.employeeId}
-              onChange={(e) => setImmForm({ ...immForm, employeeId: e.target.value })}
-            >
-              <option value="">Select…</option>
-              {employees.map((e) => <option key={e.id} value={e.id}>{employeeName(e)}</option>)}
-            </select>
+            <SearchableSelect value={(immForm.employeeId) == null ? '' : String(immForm.employeeId)} onChange={(v: string) => setImmForm({ ...immForm, employeeId: v })} options={employees.map((e) => ({ value: String(e.id), label: `${employeeName(e)}` }))} emptyLabel={"Select…"} required />
           </HrField>
           <HrField label="Immigration status">
             <select
@@ -889,10 +879,7 @@ export default function ImmigrationRtwPage() {
             This records a statutory check. Uploading documents on the Documents tab alone does <strong>not</strong> satisfy UK RTW requirements.
           </p>
           <HrField label="Employee">
-            <select className={hrInputClass} required value={checkForm.employeeId} onChange={(e) => setCheckForm({ ...checkForm, employeeId: e.target.value })}>
-              <option value="">Select…</option>
-              {employees.map((e) => <option key={e.id} value={e.id}>{employeeName(e)}</option>)}
-            </select>
+            <SearchableSelect value={(checkForm.employeeId) == null ? '' : String(checkForm.employeeId)} onChange={(v: string) => setCheckForm({ ...checkForm, employeeId: v })} options={employees.map((e) => ({ value: String(e.id), label: `${employeeName(e)}` }))} emptyLabel={"Select…"} required />
           </HrField>
           <HrField label="Check method">
             <select className={hrInputClass} value={checkForm.checkMethod} onChange={(e) => setCheckForm({ ...checkForm, checkMethod: e.target.value as HrRtwCheckMethod })}>
@@ -948,10 +935,7 @@ export default function ImmigrationRtwPage() {
       <HrModal open={uploadOpen} onClose={() => setUploadOpen(false)} title="Upload RTW / contract doc" icon={Upload}>
         <form onSubmit={saveUpload} className="space-y-4">
           <HrField label="Employee">
-            <select className={hrInputClass} required value={uploadForm.employeeId} onChange={(e) => setUploadForm({ ...uploadForm, employeeId: e.target.value })}>
-              <option value="">Select…</option>
-              {employees.map((e) => <option key={e.id} value={e.id}>{employeeName(e)}</option>)}
-            </select>
+            <SearchableSelect value={(uploadForm.employeeId) == null ? '' : String(uploadForm.employeeId)} onChange={(v: string) => setUploadForm({ ...uploadForm, employeeId: v })} options={employees.map((e) => ({ value: String(e.id), label: `${employeeName(e)}` }))} emptyLabel={"Select…"} required />
           </HrField>
           <HrField label="Document type">
             <select className={hrInputClass} value={uploadForm.docType} onChange={(e) => setUploadForm({ ...uploadForm, docType: e.target.value })}>

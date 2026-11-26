@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { FilterBar, type FilterField } from '@/components/filter-bar';
@@ -19,6 +18,7 @@ import { PmModal, PmField, PmModalActions, pmInputClass, pmTextareaClass } from 
 import { CrmCustomerSelect } from '@/components/crm/crm-customer-select';
 import { displayName } from '@/lib/crm-utils';
 
+import { SearchableSelect } from '@/components/searchable-select';
 const emptyForm = {
   name: '',
   code: '',
@@ -149,7 +149,7 @@ export default function ProjectsListPage() {
       accessorKey: 'name',
       header: 'Project',
       cell: (info) => (
-        <Link href={`/projects/projects/${info.row.original.id}`} className="font-semibold text-[#D4A017] hover:underline">
+        <Link href={`/projects/projects/${info.row.original.id}`} className="font-semibold text-zaam-500 hover:underline">
           {info.getValue() as string}
         </Link>
       ),
@@ -222,8 +222,7 @@ export default function ProjectsListPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header
           title="Projects"
           actions={[{ label: 'Create Project', onClick: () => setShowCreate(true), icon: <Plus size={18} /> }]}
@@ -258,7 +257,7 @@ export default function ProjectsListPage() {
               <button
                 type="button"
                 onClick={() => setShowCreate(true)}
-                className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#D4A017] text-white text-sm font-medium hover:bg-[#c49415]"
+                className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zaam-500 text-white text-sm font-medium hover:bg-zaam-600"
               >
                 <Plus size={16} /> Create Project
               </button>
@@ -279,9 +278,7 @@ export default function ProjectsListPage() {
               <input className={pmInputClass} value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} placeholder="JOB-001" />
             </PmField>
             <PmField label="Status">
-              <select className={pmInputClass} value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
-                {PROJECT_STATUSES.filter((s) => s.value !== 'completed' && s.value !== 'cancelled').map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-              </select>
+              <SearchableSelect value={(form.status) == null ? '' : String(form.status)} onChange={(v: string) => setForm({ ...form, status: v })} options={PROJECT_STATUSES.filter((s) => s.value !== 'completed' && s.value !== 'cancelled').map((s) => ({ value: String(s.value), label: `${s.label}` }))} />
             </PmField>
           </div>
           <PmField label="Customer" hint="Optional ERP customer link">
@@ -316,12 +313,7 @@ export default function ProjectsListPage() {
             </PmField>
           </div>
           <PmField label="Owner">
-            <select className={pmInputClass} value={form.ownerUserId} onChange={(e) => setForm({ ...form, ownerUserId: e.target.value })}>
-              <option value="">Assign later</option>
-              {users.map((u) => (
-                <option key={u.id} value={u.id}>{userLabel(u)}</option>
-              ))}
-            </select>
+            <SearchableSelect value={(form.ownerUserId) == null ? '' : String(form.ownerUserId)} onChange={(v: string) => setForm({ ...form, ownerUserId: v })} options={users.map((u) => ({ value: String(u.id), label: `${userLabel(u)}` }))} emptyLabel={"Assign later"} />
           </PmField>
           <PmModalActions onCancel={() => setShowCreate(false)} submitLabel="Create Project" submitting={saving} />
         </form>

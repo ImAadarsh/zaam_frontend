@@ -126,7 +126,7 @@ export function LeaveRequestDetail({
         <ol className="border-l border-border/60 ml-2 space-y-3">
           {history.map((h, i) => (
             <li key={i} className="relative pl-4">
-              <span className="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full bg-[#D4A017]" />
+              <span className="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full bg-zaam-500" />
               <div className="text-sm font-medium">{h.label}</div>
               <div className="text-xs text-muted-foreground">
                 {h.at ? formatDateTime(h.at) : '—'}{h.by && h.by !== '—' ? ` · by ${h.by}` : ''}

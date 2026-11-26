@@ -4,7 +4,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { useSession } from '@/hooks/use-session';
@@ -16,6 +15,7 @@ import { ColumnDef } from '@tanstack/react-table';
 import { Plus, Eye } from 'lucide-react';
 import { toast } from 'sonner';
 
+import { SearchableSelect } from '@/components/searchable-select';
 export default function AccountingPurchasesPage() {
   const router = useRouter();
   const { session, hydrated } = useSession();
@@ -119,7 +119,7 @@ export default function AccountingPurchasesPage() {
         accessorKey: 'billNumber',
         header: 'Bill #',
         cell: ({ row }) => (
-          <Link href={`/accounting/purchases/${row.original.id}`} className="font-mono text-xs text-[#D4A017] hover:underline">
+          <Link href={`/accounting/purchases/${row.original.id}`} className="font-mono text-xs text-zaam-500 hover:underline">
             {row.original.billNumber || row.original.reference}
           </Link>
         ),
@@ -134,7 +134,7 @@ export default function AccountingPurchasesPage() {
         header: '',
         enableSorting: false,
         cell: ({ row }) => (
-          <Link href={`/accounting/purchases/${row.original.id}`} className="inline-flex items-center gap-1 text-xs font-semibold text-[#D4A017] hover:underline" title="View bill">
+          <Link href={`/accounting/purchases/${row.original.id}`} className="inline-flex items-center gap-1 text-xs font-semibold text-zaam-500 hover:underline" title="View bill">
             <Eye size={14} /> View
           </Link>
         ),
@@ -145,8 +145,7 @@ export default function AccountingPurchasesPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="Purchases / Bills" />
         <main className="p-6 md:p-8 space-y-4">
           <MtdBanner />
@@ -200,19 +199,10 @@ export default function AccountingPurchasesPage() {
               />
             </AccField>
             <AccField label="VAT code" error={errors.vatCodeId}>
-              <select
-                className={accInputClass}
-                value={form.vatCode}
-                onChange={(e) => {
-                  const vatCode = e.target.value;
+              <SearchableSelect value={(form.vatCode) == null ? '' : String(form.vatCode)} onChange={(v: string) => {
+                  const vatCode = v;
                   setForm({ ...form, vatCode, ...recalc(form.netAmount, vatCode) });
-                }}
-              >
-                <option value="">No VAT</option>
-                {vatCodes.map((c) => (
-                  <option key={c.code} value={c.code}>{c.code} — {c.name}</option>
-                ))}
-              </select>
+                }} options={vatCodes.map((c) => ({ value: String(c.code), label: `${c.code}— ${c.name}` }))} emptyLabel={"No VAT"} />
             </AccField>
             <AccField label="VAT" hint="Calculated from VAT code">
               <input type="number" className={accInputClass} value={form.vatAmount} readOnly tabIndex={-1} />

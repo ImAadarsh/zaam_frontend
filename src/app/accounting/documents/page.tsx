@@ -4,7 +4,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { useSession } from '@/hooks/use-session';
@@ -166,7 +165,7 @@ export default function AccountingDocumentsPage() {
         accessorKey: 'documentName',
         header: 'Name',
         cell: ({ row }) => (
-          <Link href={`/accounting/documents/${row.original.id}`} className="font-medium text-[#D4A017] hover:underline">
+          <Link href={`/accounting/documents/${row.original.id}`} className="font-medium text-zaam-500 hover:underline">
             {row.original.documentName || 'Document'}
           </Link>
         ),
@@ -189,7 +188,7 @@ export default function AccountingDocumentsPage() {
         header: 'File',
         cell: ({ row }) =>
           row.original.documentUrl ? (
-            <a href={row.original.documentUrl} target="_blank" rel="noreferrer" className="text-[#D4A017] text-xs hover:underline">
+            <a href={row.original.documentUrl} target="_blank" rel="noreferrer" className="text-zaam-500 text-xs hover:underline">
               Open
             </a>
           ) : (
@@ -202,7 +201,7 @@ export default function AccountingDocumentsPage() {
         header: '',
         enableSorting: false,
         cell: ({ row }) => (
-          <Link href={`/accounting/documents/${row.original.id}`} className="inline-flex items-center gap-1 text-xs font-semibold text-[#D4A017] hover:underline">
+          <Link href={`/accounting/documents/${row.original.id}`} className="inline-flex items-center gap-1 text-xs font-semibold text-zaam-500 hover:underline">
             <Eye size={14} /> View
           </Link>
         ),
@@ -215,8 +214,7 @@ export default function AccountingDocumentsPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="Documents" />
         <main className="p-6 md:p-8 space-y-4">
           <div className="flex justify-between items-center flex-wrap gap-3">
@@ -296,7 +294,7 @@ export default function AccountingDocumentsPage() {
               {options.length ? (
                 <button
                   type="button"
-                  className="text-[11px] text-[#D4A017] hover:underline"
+                  className="text-[11px] text-zaam-500 hover:underline"
                   onClick={() => {
                     setForm({ ...form, manualRef: !form.manualRef, entityRef: '', entityId: '' });
                     setErrors((prev) => ({ ...prev, entityRef: '' }));

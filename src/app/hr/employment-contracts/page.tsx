@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import {
   listEmploymentContracts,
@@ -26,6 +25,7 @@ import { useRoleCheck } from '@/hooks/use-role-check';
 import { ColumnDef } from '@tanstack/react-table';
 import { FileSignature, FileText, Pencil, Plus, Send, Trash2 } from 'lucide-react';
 
+import { SearchableSelect } from '@/components/searchable-select';
 const CONTRACT_STATUSES: { value: EmploymentContractStatus; label: string }[] = [
   { value: 'draft', label: 'Draft' },
   { value: 'pending_approval', label: 'Pending approval' },
@@ -274,7 +274,7 @@ export default function EmploymentContractsPage() {
         const emp = row.original.employee;
         if (!emp?.id) return '—';
         return (
-          <Link href={`/hr/employees/${emp.id}`} className="text-[#D4A017] hover:underline font-medium">
+          <Link href={`/hr/employees/${emp.id}`} className="text-zaam-500 hover:underline font-medium">
             {employeeName(emp)}
           </Link>
         );
@@ -337,7 +337,7 @@ export default function EmploymentContractsPage() {
                 title="Send for signature"
                 disabled={busy}
                 onClick={() => void onSendContract(item.id)}
-                className="inline-flex items-center gap-1 h-8 px-2 rounded-lg border border-border text-xs font-medium hover:border-[#D4A017]/40 disabled:opacity-50"
+                className="inline-flex items-center gap-1 h-8 px-2 rounded-lg border border-border text-xs font-medium hover:border-zaam-500/40 disabled:opacity-50"
               >
                 <Send size={12} /> Send
               </button>
@@ -348,12 +348,12 @@ export default function EmploymentContractsPage() {
                 title="Supersede contract"
                 disabled={busy}
                 onClick={() => void onSupersede(item.id)}
-                className="inline-flex items-center gap-1 h-8 px-2 rounded-lg border border-border text-xs font-medium hover:border-[#D4A017]/40 disabled:opacity-50"
+                className="inline-flex items-center gap-1 h-8 px-2 rounded-lg border border-border text-xs font-medium hover:border-zaam-500/40 disabled:opacity-50"
               >
                 <FileSignature size={12} /> Supersede
               </button>
             )}
-            <button type="button" onClick={() => openEdit(item)} className="p-1.5 rounded-lg hover:bg-white/10 text-muted-foreground hover:text-[#D4A017]" title="Edit">
+            <button type="button" onClick={() => openEdit(item)} className="p-1.5 rounded-lg hover:bg-white/10 text-muted-foreground hover:text-zaam-500" title="Edit">
               <Pencil size={15} />
             </button>
             <button type="button" onClick={() => setConfirmDel(item)} className="p-1.5 rounded-lg hover:bg-red-500/10 text-muted-foreground hover:text-red-600" title="Delete">
@@ -368,8 +368,7 @@ export default function EmploymentContractsPage() {
   if (!hydrated || loading) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="HR · Employment Contracts" />
           <main className="flex-1 overflow-auto p-6 md:p-8">
             <div className="text-muted-foreground text-sm">Loading…</div>
@@ -382,8 +381,7 @@ export default function EmploymentContractsPage() {
   if (!hasAccess) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="HR · Employment Contracts" />
           <main className="flex-1 overflow-auto p-6 md:p-8">
             <div className="text-center text-muted-foreground">Access denied</div>
@@ -403,8 +401,7 @@ export default function EmploymentContractsPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="HR · Employment Contracts" />
         <main className="p-6 md:p-8 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -415,7 +412,7 @@ export default function EmploymentContractsPage() {
             <button
               type="button"
               onClick={() => { setForm(defaultForm); setShowCreate(true); }}
-              className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#D4A017] hover:bg-[#c49415] text-white text-sm font-medium shadow-lg shadow-[#D4A017]/20"
+              className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-zaam-500 hover:bg-zaam-600 text-white text-sm font-medium shadow-lg shadow-zaam-500/20"
             >
               <Plus size={14} /> New contract
             </button>
@@ -423,7 +420,7 @@ export default function EmploymentContractsPage() {
 
           <section className="glass-panel rounded-2xl border border-border/50 overflow-hidden">
             <div className="px-5 py-4 border-b border-border/50 flex items-center gap-2 font-semibold text-sm">
-              <FileText size={16} className="text-[#D4A017]" /> All contracts
+              <FileText size={16} className="text-zaam-500" /> All contracts
               <span className="ml-auto text-xs text-muted-foreground font-normal">{items.length} total</span>
             </div>
             <div className="p-4">
@@ -436,25 +433,14 @@ export default function EmploymentContractsPage() {
       <HrModal open={showCreate} onClose={() => setShowCreate(false)} title="Create employment contract" icon={Plus} wide>
         <form onSubmit={onCreate} className="space-y-4">
           <HrField label="Employee *">
-            <select className={hrInputClass} required value={form.employeeId} onChange={(e) => setForm({ ...form, employeeId: e.target.value })}>
-              <option value="">Select…</option>
-              {employees.map((emp) => (
-                <option key={emp.id} value={emp.id}>{employeeName(emp)} ({emp.employeeNumber})</option>
-              ))}
-            </select>
+            <SearchableSelect value={(form.employeeId) == null ? '' : String(form.employeeId)} onChange={(v: string) => setForm({ ...form, employeeId: v })} options={employees.map((emp) => ({ value: String(emp.id), label: `${employeeName(emp)}(${emp.employeeNumber})` }))} emptyLabel={"Select…"} required />
           </HrField>
           <div className="grid grid-cols-2 gap-3">
             <HrField label="Business unit *">
-              <select className={hrInputClass} required value={form.businessUnitId} onChange={(e) => setForm({ ...form, businessUnitId: e.target.value })}>
-                <option value="">Select…</option>
-                {businessUnits.map((bu) => <option key={bu.id} value={bu.id}>{bu.name}</option>)}
-              </select>
+              <SearchableSelect value={(form.businessUnitId) == null ? '' : String(form.businessUnitId)} onChange={(v: string) => setForm({ ...form, businessUnitId: v })} options={businessUnits.map((bu) => ({ value: String(bu.id), label: `${bu.name}` }))} emptyLabel={"Select…"} required />
             </HrField>
             <HrField label="Location">
-              <select className={hrInputClass} value={form.locationId} onChange={(e) => setForm({ ...form, locationId: e.target.value })}>
-                <option value="">None</option>
-                {locations.map((loc) => <option key={loc.id} value={loc.id}>{loc.name}</option>)}
-              </select>
+              <SearchableSelect value={(form.locationId) == null ? '' : String(form.locationId)} onChange={(v: string) => setForm({ ...form, locationId: v })} options={locations.map((loc) => ({ value: String(loc.id), label: `${loc.name}` }))} emptyLabel={"None"} />
             </HrField>
           </div>
           <HrField label="Job title *">

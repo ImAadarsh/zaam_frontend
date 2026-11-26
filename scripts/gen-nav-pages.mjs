@@ -15,7 +15,7 @@ const scanned =
   (desktopEnd > 0 ? src.slice(0, desktopEnd) : src) + '\n' + (socialStart > 0 ? src.slice(socialStart) : '');
 
 const headerRe = /tracking-widest[^>]*>([^<{]+)<\/div>/;
-const sectionHeaderRe = /<SectionHeader\s+label="([^"]+)"/;
+const sectionHeaderRe = /<(?:SectionHeader|ModuleGroup)\b[^>]*?\slabel="([^"]+)"/;
 const itemRe = /<Item\s+href="([^"]+)".*?\slabel="([^"]+)"/;
 const hasRoleRe = /hasRole\(\[([^\]]*)\]\)\s*&&/;
 const roleCheckRe = /useRoleCheck\(\[([^\]]*)\]/;

@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { 
   listChannelMappings, createChannelMapping, updateChannelMapping, deleteChannelMapping,
@@ -280,8 +279,7 @@ export default function ChannelMappingsPage() {
   if (!hydrated || loading) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Catalog · Channel Mappings" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -296,8 +294,7 @@ export default function ChannelMappingsPage() {
   if (!hasAccess) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Catalog · Channel Mappings" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -314,8 +311,7 @@ export default function ChannelMappingsPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Catalog · Channel Mappings" />
         <main className="flex-1 overflow-auto p-4 md:p-6">
           <div className="max-w-7xl mx-auto">
@@ -330,7 +326,7 @@ export default function ChannelMappingsPage() {
               {canCreate && (
               <button
                 onClick={() => setShowCreate(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-[#D4A017] text-white rounded hover:bg-[#B89015]"
+                className="flex items-center gap-2 px-4 py-2 bg-zaam-500 text-white rounded hover:bg-zaam-600"
               >
                 <Plus className="h-4 w-4" />
                 Add Mapping
@@ -371,17 +367,7 @@ export default function ChannelMappingsPage() {
                       </div>
                       <div className="col-span-2">
                         <label className="block text-sm font-medium mb-1.5">Variant</label>
-                        <select
-                          value={form.variantId}
-                          onChange={e => setForm(prev => ({ ...prev, variantId: e.target.value }))}
-                          className="select"
-                          disabled={!form.catalogItemId}
-                        >
-                          <option value="">None (Product-level mapping)</option>
-                          {filteredVariants.map(v => (
-                            <option key={v.id} value={v.id}>{v.variantSku} - {v.name || 'N/A'}</option>
-                          ))}
-                        </select>
+                        <SearchableSelect value={(form.variantId) == null ? '' : String(form.variantId)} onChange={(v: string) => setForm(prev => ({ ...prev, variantId: v }))} options={filteredVariants.map((v) => ({ value: String(v.id), label: `${v.variantSku}- ${v.name || 'N/A'}` }))} emptyLabel={"None (Product-level mapping)"} disabled={!form.catalogItemId} />
                       </div>
                       <div className="col-span-2">
                         <label className="block text-sm font-medium mb-1.5">Channel *</label>
@@ -495,16 +481,7 @@ export default function ChannelMappingsPage() {
                     <div className="grid grid-cols-2 gap-4">
                       <div className="col-span-2">
                         <label className="block text-sm font-medium mb-1.5">Variant</label>
-                        <select
-                          value={editForm.variantId}
-                          onChange={e => setEditForm(prev => ({ ...prev, variantId: e.target.value }))}
-                          className="select"
-                        >
-                          <option value="">None (Product-level mapping)</option>
-                          {variants.filter(v => editing?.catalogItem && v.catalogItem?.id === editing.catalogItem.id).map(v => (
-                            <option key={v.id} value={v.id}>{v.variantSku} - {v.name || 'N/A'}</option>
-                          ))}
-                        </select>
+                        <SearchableSelect value={(editForm.variantId) == null ? '' : String(editForm.variantId)} onChange={(v: string) => setEditForm(prev => ({ ...prev, variantId: v }))} options={variants.filter(v => editing?.catalogItem && v.catalogItem?.id === editing.catalogItem.id).map((v) => ({ value: String(v.id), label: `${v.variantSku}- ${v.name || 'N/A'}` }))} emptyLabel={"None (Product-level mapping)"} />
                       </div>
                       <div>
                         <label className="block text-sm font-medium mb-1.5">Channel Product ID</label>

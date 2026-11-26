@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { useSession } from '@/hooks/use-session';
 import { useRoleCheck } from '@/hooks/use-role-check';
@@ -9,6 +8,7 @@ import { getB2bSettings, listWarehouses, updateB2bSettings } from '@/lib/api';
 import { toast } from 'sonner';
 import { Settings } from 'lucide-react';
 
+import { SearchableSelect } from '@/components/searchable-select';
 export default function B2bSettingsPage() {
   const router = useRouter();
   const { session, hydrated } = useSession();
@@ -75,8 +75,7 @@ export default function B2bSettingsPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="B2B · Settings" />
         <main className="flex-1 overflow-auto p-4 md:p-6 space-y-4 max-w-2xl">
           <div className="flex items-center gap-3">
@@ -105,14 +104,7 @@ export default function B2bSettingsPage() {
               </div>
               <div>
                 <label className="text-sm font-medium">Stock warehouse</label>
-                <select
-                  className="w-full mt-1 border border-border rounded-lg px-3 py-2 bg-background"
-                  value={form.defaultWarehouseId}
-                  onChange={(e) => setForm({ ...form, defaultWarehouseId: e.target.value })}
-                >
-                  <option value="">All warehouses</option>
-                  {warehouses.filter((w) => w.status === 'active' || w.id === form.defaultWarehouseId).map((w) => <option key={w.id} value={w.id}>{w.name} ({w.code})</option>)}
-                </select>
+                <SearchableSelect value={(form.defaultWarehouseId) == null ? '' : String(form.defaultWarehouseId)} onChange={(v: string) => setForm({ ...form, defaultWarehouseId: v })} options={(warehouses.filter((w) => w.status === 'active' || w.id === form.defaultWarehouseId).map((w) => ({ value: String(w.id), label: `${w.name}(${w.code})` }))) ?? []} emptyLabel={"All warehouses"} className="w-full mt-1" />
               </div>
               <input className="w-full border border-border rounded-lg px-3 py-2 bg-background" placeholder="Assigned rep name" value={form.assignedRepName} onChange={(e) => setForm({ ...form, assignedRepName: e.target.value })} />
               <input className="w-full border border-border rounded-lg px-3 py-2 bg-background" placeholder="Assigned rep phone" value={form.assignedRepPhone} onChange={(e) => setForm({ ...form, assignedRepPhone: e.target.value })} />

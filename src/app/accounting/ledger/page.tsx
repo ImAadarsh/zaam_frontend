@@ -3,7 +3,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { useSession } from '@/hooks/use-session';
@@ -30,6 +29,7 @@ import { ColumnDef } from '@tanstack/react-table';
 import { Plus, Printer, Download } from 'lucide-react';
 import { toast } from 'sonner';
 
+import { SearchableSelect } from '@/components/searchable-select';
 type Tab = 'coa' | 'journals' | 'gl' | 'tb';
 
 export default function AccountingLedgerPage() {
@@ -259,7 +259,7 @@ export default function AccountingLedgerPage() {
 
   const jeCols = useMemo<ColumnDef<any>[]>(
     () => [
-      { accessorKey: 'journalNumber', header: 'Journal #', cell: ({ row }) => <span className="font-mono text-xs text-[#D4A017]">{row.original.journalNumber}</span> },
+      { accessorKey: 'journalNumber', header: 'Journal #', cell: ({ row }) => <span className="font-mono text-xs text-zaam-500">{row.original.journalNumber}</span> },
       { accessorKey: 'entryDate', header: 'Date', cell: ({ row }) => formatDate(row.original.entryDate) },
       { accessorKey: 'description', header: 'Description', cell: ({ row }) => row.original.description || '—' },
       { accessorKey: 'sourceType', header: 'Source', cell: ({ row }) => <span className="capitalize">{row.original.sourceType || 'manual'}</span> },
@@ -272,7 +272,7 @@ export default function AccountingLedgerPage() {
             <button
               type="button"
               disabled={postingId !== null}
-              className="text-xs font-semibold text-[#D4A017] hover:underline disabled:opacity-50 disabled:no-underline"
+              className="text-xs font-semibold text-zaam-500 hover:underline disabled:opacity-50 disabled:no-underline"
               onClick={() => onPost(row.original.id)}
             >
               {postingId === String(row.original.id) ? 'Posting…' : 'Post'}
@@ -376,8 +376,7 @@ export default function AccountingLedgerPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="Accounting — COA / Journals / GL / TB" />
         <main className="p-6 md:p-8 space-y-4">
           <div className="flex items-center gap-2 flex-wrap">
@@ -393,7 +392,7 @@ export default function AccountingLedgerPage() {
                 key={k}
                 type="button"
                 onClick={() => setTab(k)}
-                className={`px-3 py-1.5 rounded-lg text-sm font-medium ${tab === k ? 'bg-[#D4A017]/15 text-[#D4A017] ring-1 ring-[#D4A017]/30' : 'text-muted-foreground hover:bg-muted'}`}
+                className={`px-3 py-1.5 rounded-lg text-sm font-medium ${tab === k ? 'bg-zaam-500/15 text-zaam-500 ring-1 ring-zaam-500/30' : 'text-muted-foreground hover:bg-muted'}`}
               >
                 {label}
               </button>
@@ -447,18 +446,10 @@ export default function AccountingLedgerPage() {
           <AccField label="Account code"><input className={accInputClass} value={accForm.accountCode} onChange={(e) => setAccForm({ ...accForm, accountCode: e.target.value })} required /></AccField>
           <AccField label="Account name"><input className={accInputClass} value={accForm.accountName} onChange={(e) => setAccForm({ ...accForm, accountName: e.target.value })} required /></AccField>
           <AccField label="Type">
-            <select
-              className={accInputClass}
-              value={accForm.accountType}
-              onChange={(e) => {
-                const t = accountTypes.find((x) => x.value === e.target.value);
-                setAccForm({ ...accForm, accountType: e.target.value, normalBalance: t?.normalBalance || accForm.normalBalance });
-              }}
-            >
-              {accountTypes.map((t) => (
-                <option key={t.value} value={t.value}>{t.label}</option>
-              ))}
-            </select>
+            <SearchableSelect value={(accForm.accountType) == null ? '' : String(accForm.accountType)} onChange={(v: string) => {
+                const t = accountTypes.find((x) => x.value === v);
+                setAccForm({ ...accForm, accountType: v, normalBalance: t?.normalBalance || accForm.normalBalance });
+              }} options={accountTypes.map((t) => ({ value: String(t.value), label: `${t.label}` }))} />
           </AccField>
           <AccField label="Normal balance">
             <select className={accInputClass} value={accForm.normalBalance} onChange={(e) => setAccForm({ ...accForm, normalBalance: e.target.value })}>
@@ -478,23 +469,14 @@ export default function AccountingLedgerPage() {
             <AccField label="Date"><input type="date" className={accInputClass} value={jeForm.entryDate} onChange={(e) => setJeForm({ ...jeForm, entryDate: e.target.value })} required /></AccField>
           </div>
           <AccField label="Fiscal period">
-            <select className={accInputClass} value={jeForm.fiscalPeriodId} onChange={(e) => setJeForm({ ...jeForm, fiscalPeriodId: e.target.value })}>
-              <option value="">Select…</option>
-              {periods.map((p) => <option key={p.id} value={p.id}>{p.periodName || p.name}</option>)}
-            </select>
+            <SearchableSelect value={(jeForm.fiscalPeriodId) == null ? '' : String(jeForm.fiscalPeriodId)} onChange={(v: string) => setJeForm({ ...jeForm, fiscalPeriodId: v })} options={periods.map((p) => ({ value: String(p.id), label: `${p.periodName || p.name}` }))} emptyLabel={"Select…"} />
           </AccField>
           <AccField label="Description"><input className={accInputClass} value={jeForm.description} onChange={(e) => setJeForm({ ...jeForm, description: e.target.value })} /></AccField>
           <AccField label="Debit account">
-            <select className={accInputClass} value={jeForm.debitAccountId} onChange={(e) => setJeForm({ ...jeForm, debitAccountId: e.target.value })} required>
-              <option value="">Select…</option>
-              {accounts.map((a) => <option key={a.id} value={a.id}>{a.accountCode} — {a.accountName}</option>)}
-            </select>
+            <SearchableSelect value={(jeForm.debitAccountId) == null ? '' : String(jeForm.debitAccountId)} onChange={(v: string) => setJeForm({ ...jeForm, debitAccountId: v })} options={accounts.map((a) => ({ value: String(a.id), label: `${a.accountCode}— ${a.accountName}` }))} emptyLabel={"Select…"} required />
           </AccField>
           <AccField label="Credit account">
-            <select className={accInputClass} value={jeForm.creditAccountId} onChange={(e) => setJeForm({ ...jeForm, creditAccountId: e.target.value })} required>
-              <option value="">Select…</option>
-              {accounts.map((a) => <option key={a.id} value={a.id}>{a.accountCode} — {a.accountName}</option>)}
-            </select>
+            <SearchableSelect value={(jeForm.creditAccountId) == null ? '' : String(jeForm.creditAccountId)} onChange={(v: string) => setJeForm({ ...jeForm, creditAccountId: v })} options={accounts.map((a) => ({ value: String(a.id), label: `${a.accountCode}— ${a.accountName}` }))} emptyLabel={"Select…"} required />
           </AccField>
           <AccField label="Amount"><input type="number" step="0.01" className={accInputClass} value={jeForm.amount} onChange={(e) => setJeForm({ ...jeForm, amount: e.target.value })} required /></AccField>
           <AccModalActions onCancel={() => setOpenJe(false)} submitLabel="Create journal" submitting={saving} />

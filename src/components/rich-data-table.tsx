@@ -28,6 +28,7 @@ import {
     ChevronsRight,
 } from 'lucide-react';
 
+import { SearchableSelect } from '@/components/searchable-select';
 // Custom filter function for fuzzy search
 function filterText(value: unknown): string {
     if (value == null) return '';
@@ -342,7 +343,7 @@ export function RichDataTable<TData, TValue>({
                         <DebouncedInput
                             value={globalFilter ?? ''}
                             onChange={(value) => setGlobalFilter(String(value))}
-                            className="input !pl-12 bg-card/50 border-border/50 focus:bg-card transition-all"
+                            className="input !pl-12 bg-card border-border/50 focus:bg-card transition-all"
                             placeholder={searchPlaceholder}
                         />
                     </div>
@@ -352,7 +353,7 @@ export function RichDataTable<TData, TValue>({
                     <div className="relative">
                         <button
                             onClick={() => setShowColumnVisibility(!showColumnVisibility)}
-                            className="btn btn-outline gap-2 w-full sm:w-auto bg-card/50 border-border/50 hover:bg-card hover:border-border transition-all"
+                            className="btn btn-outline gap-2 w-full sm:w-auto bg-card border-border/50 hover:bg-card hover:border-border transition-all"
                         >
                             <Settings2 className="h-4 w-4" />
                             <span className="hidden sm:inline">View</span>
@@ -388,7 +389,7 @@ export function RichDataTable<TData, TValue>({
             </div>
 
             {/* Table */}
-            <div className="table-shell overflow-hidden border border-primary/20 hover:border-primary/40 transition-colors shadow-sm bg-card/40 backdrop-blur-sm">
+            <div className="table-shell overflow-hidden border border-primary/20 hover:border-primary/40 transition-colors shadow-sm bg-card backdrop-blur-sm">
                 <div className="overflow-x-auto">
                     <table className="w-full text-sm text-left">
                         <thead className="table-head text-xs uppercase bg-muted/30 sticky top-0 z-10 backdrop-blur-md">
@@ -481,19 +482,9 @@ export function RichDataTable<TData, TValue>({
                 <div className="flex items-center gap-4">
                     <div className="flex items-center gap-2">
                         <span className="text-xs hidden sm:inline">Rows per page</span>
-                        <select
-                            value={table.getState().pagination.pageSize}
-                            onChange={e => {
-                                table.setPageSize(Number(e.target.value))
-                            }}
-                            className="h-8 w-16 rounded-md border border-border bg-background text-xs focus:outline-none focus:ring-2 focus:ring-primary/20"
-                        >
-                            {[10, 20, 30, 40, 50].map(pageSize => (
-                                <option key={pageSize} value={pageSize}>
-                                    {pageSize}
-                                </option>
-                            ))}
-                        </select>
+                        <SearchableSelect value={(table.getState().pagination.pageSize) == null ? '' : String(table.getState().pagination.pageSize)} onChange={(v: string) => {
+                                table.setPageSize(Number(v))
+                            }} options={[10, 20, 30, 40, 50].map((pageSize) => ({ value: String(pageSize), label: `${pageSize}` }))} className="w-16 focus:outline-none focus:ring-2 focus:ring-primary/20" />
                     </div>
                     <div className="flex items-center gap-1">
                         <span className="text-xs mr-2 whitespace-nowrap">

@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { useSession } from '@/hooks/use-session';
 import { useRoleCheck } from '@/hooks/use-role-check';
@@ -9,6 +8,7 @@ import { listB2bCatalogCategories, listB2bPopularCategories, updateB2bPopularCat
 import { toast } from 'sonner';
 import { LayoutGrid, Plus, Trash2 } from 'lucide-react';
 
+import { SearchableSelect } from '@/components/searchable-select';
 type Tile = {
   id: string;
   label: string;
@@ -113,8 +113,7 @@ export default function B2bPopularCategoriesPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="B2B · Popular Categories" />
         <main className="flex-1 overflow-auto p-4 md:p-6 space-y-4 max-w-3xl">
           <div className="flex items-center gap-3">
@@ -175,25 +174,7 @@ export default function B2bPopularCategoriesPage() {
                     </label>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <select
-                      className="border border-border rounded-lg px-3 py-2 bg-background text-sm"
-                      value={tile.catSlug}
-                      disabled={catsLoading || (categories.length === 0 && !tile.catSlug)}
-                      onChange={(e) => onCategoryChange(index, e.target.value)}
-                    >
-                      <option value="">
-                        {catsLoading
-                          ? 'Loading categories…'
-                          : categories.length === 0
-                            ? 'No categories available'
-                            : 'Select category…'}
-                      </option>
-                      {categoryOptionsFor(tile).map((c) => (
-                        <option key={c.slug} value={c.slug}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
+                    <SearchableSelect value={(tile.catSlug) == null ? '' : String(tile.catSlug)} onChange={(v: string) => onCategoryChange(index, v)} options={categoryOptionsFor(tile).map((c) => ({ value: String(c.slug), label: `${c.name}` }))} emptyLabel={""} disabled={catsLoading || (categories.length === 0 && !tile.catSlug)} />
                     <input
                       className="border border-border rounded-lg px-3 py-2 bg-background text-sm"
                       placeholder="Brands subtitle"

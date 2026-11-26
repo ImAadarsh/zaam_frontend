@@ -2,8 +2,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
+import { Greeting, QuickAccess } from '@/components/quick-access';
 import { motion } from 'framer-motion';
 import {
   AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell
@@ -17,8 +17,8 @@ import { DateRangeFilter, rangeForPreset, type DateRange } from '@/components/da
 import { getGlobalDashboard, type GlobalDashboardPayload } from '@/lib/api';
 import { allowedPagesFromSession, canAccessPath } from '@/lib/page-access';
 
-const GOLD = '#D4A017';
-const GOLD_SOFT = '#E5B84A';
+const GOLD = '#3D5CF5';
+const GOLD_SOFT = '#7489F8';
 const tooltipStyle = { backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', borderRadius: '8px' };
 const gbp = (n: number | null | undefined) =>
   n == null ? '—' : `£${Number(n).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -49,15 +49,15 @@ function SectionShell({
   loading?: boolean;
 }) {
   return (
-    <section className="rounded-2xl border border-border/50 bg-card/50 backdrop-blur-xl overflow-hidden">
-      <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-border/40">
+    <section className="rounded-2xl border border-border bg-card shadow-card overflow-hidden">
+      <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-border/70">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="p-2 rounded-lg bg-muted text-primary">{icon}</div>
-          <h2 className="text-sm font-semibold uppercase tracking-wider truncate">{title}</h2>
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-zaam-50 text-primary [&>svg]:h-4 [&>svg]:w-4">{icon}</div>
+          <h2 className="text-[15px] font-semibold tracking-tight truncate">{title}</h2>
         </div>
         {href && (
-          <Link href={href} className="text-xs text-primary hover:underline shrink-0">
-            Open module →
+          <Link href={href} className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground shrink-0">
+            Open module <ArrowUpRight size={13} />
           </Link>
         )}
       </div>
@@ -81,19 +81,19 @@ function SectionShell({
 function Metric({ label, value, hint, href }: { label: string; value: string; hint?: React.ReactNode; href?: string }) {
   const inner = (
     <div className="space-y-1">
-      <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">{label}</div>
-      <div className="text-2xl font-bold tracking-tight text-foreground">{value}</div>
+      <div className="text-[12.5px] font-medium text-muted-foreground">{label}</div>
+      <div className="font-display text-[22px] font-semibold tracking-tight text-foreground tabular-nums">{value}</div>
       {hint && <div>{hint}</div>}
     </div>
   );
   if (href) {
     return (
-      <Link href={href} className="block rounded-xl border border-border/60 bg-background/40 p-4 hover:border-primary/40 transition-colors">
+      <Link href={href} className="block rounded-xl border border-border bg-card p-4 shadow-xs transition-all hover:border-zaam-500/30 hover:shadow-elev-2">
         {inner}
       </Link>
     );
   }
-  return <div className="rounded-xl border border-border/60 bg-background/40 p-4">{inner}</div>;
+  return <div className="rounded-xl border border-border bg-background/60 p-4">{inner}</div>;
 }
 
 export default function DashboardPage() {
@@ -164,13 +164,13 @@ export default function DashboardPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title="Global Dashboard" />
         <main className="p-6 md:p-8 space-y-6 flex-1 overflow-auto">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Business pulse</h1>
+              <Greeting />
+              <h1 className="mt-1 text-2xl md:text-[28px] font-semibold tracking-tight">Business pulse</h1>
               <p className="text-sm text-muted-foreground mt-1">
                 Live KPIs across modules you can access
                 {payload?.asOf ? ` · updated ${new Date(payload.asOf).toLocaleTimeString('en-GB')}` : ''}
@@ -182,6 +182,8 @@ export default function DashboardPage() {
               presets={['today', '7d', '30d', 'mtd']}
             />
           </div>
+
+          <QuickAccess />
 
           {error && (
             <div className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
@@ -215,7 +217,7 @@ export default function DashboardPage() {
           </motion.div>
 
           {!loading && !error && !anySection && (
-            <div className="p-6 rounded-2xl border border-border/50 bg-card/50 text-sm text-muted-foreground">
+            <div className="p-6 rounded-2xl border border-border/50 bg-card text-sm text-muted-foreground">
               Open a module from <Link href="/modules" className="underline">Modules</Link> to see figures for your role.
             </div>
           )}
@@ -461,7 +463,7 @@ export default function DashboardPage() {
             {s.channels?.available && (
               <SectionShell
                 title="Connected systems"
-                href={linkIf('/catalog/channels')}
+                href={linkIf('/channels/dashboard')}
                 icon={<Plug size={18} />}
                 loading={loading}
                 error={s.channels.error}

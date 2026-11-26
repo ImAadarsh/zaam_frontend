@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSession } from '@/hooks/use-session';
 import { useRoleCheck } from '@/hooks/use-role-check';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { FilterBar, type FilterField } from '@/components/filter-bar';
@@ -420,8 +419,7 @@ export default function InvoicesPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Finance · Invoices" />
         <main className="flex-1 overflow-auto p-4 md:p-6">
           <div className="flex w-full flex-col gap-6">
@@ -438,8 +436,8 @@ export default function InvoicesPage() {
                 </p>
               </div>
               {uninvoiced && uninvoiced.count > 0 && (
-                <div className="rounded-xl border border-[#D4A017]/30 bg-[#D4A017]/10 px-4 py-3 text-sm">
-                  <div className="font-semibold text-[#8a6a0a]">
+                <div className="rounded-xl border border-zaam-500/30 bg-zaam-500/10 px-4 py-3 text-sm">
+                  <div className="font-semibold text-zaam-700">
                     {uninvoiced.count} order{uninvoiced.count === 1 ? '' : 's'} ready to invoice
                   </div>
                   <div className="mt-1 text-xs text-muted-foreground">
@@ -501,7 +499,7 @@ export default function InvoicesPage() {
                     <button
                       type="submit"
                       disabled={invoicingOrder || !orderNumber.trim()}
-                      className="inline-flex items-center gap-2 rounded-lg border border-[#D4A017] px-3 py-2 text-sm font-medium text-[#8a6a0a] hover:bg-[#D4A017]/10 disabled:opacity-50"
+                      className="inline-flex items-center gap-2 rounded-lg border border-zaam-500 px-3 py-2 text-sm font-medium text-zaam-700 hover:bg-zaam-500/10 disabled:opacity-50"
                     >
                       <FilePlus2 className={`h-4 w-4 ${invoicingOrder ? 'animate-pulse' : ''}`} />
                       {invoicingOrder ? 'Generating…' : 'Invoice order'}
@@ -518,7 +516,7 @@ export default function InvoicesPage() {
                   <button
                     onClick={() => void onGenerate()}
                     disabled={generating || (uninvoiced?.count ?? 0) === 0}
-                    className="inline-flex items-center gap-2 rounded-lg bg-[#D4A017] px-4 py-2 text-sm font-medium text-white hover:bg-[#B89015] disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-lg bg-zaam-500 px-4 py-2 text-sm font-medium text-white hover:bg-zaam-600 disabled:opacity-50"
                   >
                     <FilePlus2 className={`h-4 w-4 ${generating ? 'animate-pulse' : ''}`} />
                     {generating

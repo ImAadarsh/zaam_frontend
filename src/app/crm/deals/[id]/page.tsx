@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { useSession } from '@/hooks/use-session';
 import { getCrmDeal, updateCrmDeal, moveCrmDeal, listCrmPipelines, createCrmActivity } from '@/lib/api';
@@ -11,6 +10,7 @@ import { toast } from 'sonner';
 import { ArrowLeft, Pencil, ArrowRight, PhoneCall } from 'lucide-react';
 import { CrmModal, CrmField, CrmModalActions, crmInputClass } from '@/components/crm/crm-modal';
 
+import { SearchableSelect } from '@/components/searchable-select';
 export default function CrmDealDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
@@ -125,8 +125,7 @@ export default function CrmDealDetailPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header title={loading ? 'Deal…' : deal?.name || 'Deal'} />
         <main className="p-6 md:p-8 space-y-6">
           <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -142,7 +141,7 @@ export default function CrmDealDetailPage() {
           ) : !deal ? (
             <div className="glass-panel rounded-2xl border border-border/50 p-12 text-center">
               <p className="font-medium">Deal not found</p>
-              <Link href="/crm/pipeline" className="text-sm text-[#D4A017] hover:underline mt-2 inline-block">Back to pipeline</Link>
+              <Link href="/crm/pipeline" className="text-sm text-zaam-500 hover:underline mt-2 inline-block">Back to pipeline</Link>
             </div>
           ) : (
             <div className="glass-panel rounded-2xl border border-border/50 p-6 space-y-6">
@@ -153,7 +152,7 @@ export default function CrmDealDetailPage() {
                     {deal.stage?.name || 'Stage'} · {formatMoney(deal.amount, deal.currency)} · {deal.status || 'open'}
                   </p>
                   {deal.customerId && (
-                    <Link href={`/crm/accounts/${deal.customerId}`} className="text-sm text-[#D4A017] hover:underline mt-1 inline-block">
+                    <Link href={`/crm/accounts/${deal.customerId}`} className="text-sm text-zaam-500 hover:underline mt-1 inline-block">
                       View account
                     </Link>
                   )}
@@ -275,18 +274,7 @@ export default function CrmDealDetailPage() {
       >
         <form onSubmit={handleMove} className="space-y-4">
           <CrmField label="Pipeline Stage" hint="Select the new pipeline stage for this deal">
-            <select
-              required
-              value={stageId}
-              onChange={(e) => setStageId(e.target.value)}
-              className={crmInputClass}
-            >
-              {stages.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} ({s.probability ?? 0}%)
-                </option>
-              ))}
-            </select>
+            <SearchableSelect value={(stageId) == null ? '' : String(stageId)} onChange={(v: string) => setStageId(v)} options={stages.map((s) => ({ value: String(s.id), label: `${s.name}(${s.probability ?? 0}%)` }))} required />
           </CrmField>
           <CrmModalActions
             onCancel={() => setMoveOpen(false)}

@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { listGRN, createGRN, updateGRN, getGRN, listWarehouses, listASN, getASN, listVariants } from '@/lib/api';
 import { toast } from 'sonner';
@@ -14,6 +13,7 @@ import { FloatingDropdown } from '@/components/inventory/floating-dropdown';
 import { Eye, CheckCircle2, Plus, X, Receipt, Search } from 'lucide-react';
 import { activeWarehouses } from '@/components/inventory/location-status-badge';
 
+import { SearchableSelect } from '@/components/searchable-select';
 type GRN = {
   id: string;
   grnNumber: string;
@@ -96,16 +96,43 @@ export default function GRNPage() {
       // finished ASN can still be linked when no GRN was booked yet (common mis-label of "done").
       // Excludes pending (not shipped) and cancelled. API accepts comma-separated statuses.
       const receivableAsnStatuses = 'in_transit,arrived,receiving,completed';
+      const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+      const fromPo = params?.get('purchaseOrderId') || '';
+      const highlightId = params?.get('highlightId') || '';
       const [grnRes, warehousesRes, asnsRes, variantsRes] = await Promise.all([
         listGRN({ organizationId: session?.user?.organizationId }),
         listWarehouses(),
-        listASN({ organizationId: session?.user?.organizationId, status: receivableAsnStatuses }),
+        listASN({
+          organizationId: session?.user?.organizationId,
+          status: receivableAsnStatuses,
+          ...(fromPo ? { purchaseOrderId: fromPo } : {})
+        } as any),
         listVariants({ status: 'active' })
       ]);
+      let asnRows = asnsRes.data || [];
+      if (fromPo) {
+        asnRows = asnRows.filter(
+          (a: any) => String(a.purchaseOrder?.id || a.purchaseOrderId) === String(fromPo)
+        );
+      }
       setItems(grnRes.data || []);
       setWarehouses(warehousesRes.data || []);
-      setAsns(asnsRes.data || []);
+      setAsns(asnRows);
       setVariants(variantsRes.data || []);
+      if (fromPo && asnRows.length === 1) {
+        setForm((prev) => ({
+          ...prev,
+          asnId: asnRows[0].id,
+          warehouseId: asnRows[0].warehouse?.id || prev.warehouseId
+        }));
+        setShowCreate(true);
+      } else if (fromPo) {
+        setShowCreate(true);
+      }
+      if (highlightId) {
+        const hit = (grnRes.data || []).find((g: any) => String(g.id) === String(highlightId));
+        if (hit) setViewingGrn(hit);
+      }
     } catch (e: any) {
       toast.error('Failed to load GRN');
     } finally {
@@ -356,7 +383,7 @@ export default function GRNPage() {
             className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium bg-muted hover:bg-muted/80 rounded border border-border text-foreground transition-colors"
             title="Open GRN Details"
           >
-            <Eye className="h-3.5 w-3.5 text-[#D4A017]" />
+            <Eye className="h-3.5 w-3.5 text-zaam-500" />
             <span>Open</span>
           </button>
         </div>
@@ -367,8 +394,7 @@ export default function GRNPage() {
   if (!hydrated || loading) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Inventory · GRN" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -383,8 +409,7 @@ export default function GRNPage() {
   if (!hasAccess) {
     return (
       <div className="min-h-screen app-surface">
-        <Sidebar />
-        <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+        <div className="flex flex-col app-main">
           <Header title="Inventory · GRN" />
           <main className="flex-1 overflow-auto p-4 md:p-6">
             <div className="flex items-center justify-center h-full">
@@ -401,8 +426,7 @@ export default function GRNPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Inventory · GRN" />
         <main className="flex-1 overflow-auto p-4 md:p-6">
           <div className="max-w-7xl mx-auto">
@@ -416,7 +440,7 @@ export default function GRNPage() {
                   setShowCreate(true);
                   resetForm();
                 }}
-                className="flex items-center gap-2 px-4 py-2 bg-[#D4A017] text-white rounded hover:bg-[#B89015] transition-colors"
+                className="flex items-center gap-2 px-4 py-2 bg-zaam-500 text-white rounded hover:bg-zaam-600 transition-colors"
               >
                 <Plus className="h-4 w-4" />
                 Create GRN
@@ -456,10 +480,8 @@ export default function GRNPage() {
                       </div>
                       <div>
                         <label className="block text-sm font-medium mb-2">Warehouse <span className="text-destructive">*</span></label>
-                        <select
-                          value={form.warehouseId}
-                          onChange={e => {
-                            const warehouseId = e.target.value;
+                        <SearchableSelect value={(form.warehouseId) == null ? '' : String(form.warehouseId)} onChange={(v: string) => {
+                            const warehouseId = v;
                             const selectedAsn = asns.find(a => String(a.id) === String(form.asnId));
                             const asnMatchesWh = selectedAsn && String(selectedAsn.warehouse?.id || selectedAsn.warehouseId) === warehouseId;
                             if (!asnMatchesWh && form.asnId) {
@@ -468,22 +490,12 @@ export default function GRNPage() {
                             } else {
                               setForm(prev => ({ ...prev, warehouseId }));
                             }
-                          }}
-                          className="w-full px-4 py-2 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-                          required
-                        >
-                          <option value="">Select warehouse...</option>
-                          {activeWarehouses(warehouses).map(w => (
-                            <option key={w.id} value={w.id}>{w.name}</option>
-                          ))}
-                        </select>
+                          }} options={activeWarehouses(warehouses).map((w) => ({ value: String(w.id), label: `${w.name}` }))} emptyLabel={"Select warehouse..."} className="w-full focus:outline-none focus:ring-2 focus:ring-primary" required />
                       </div>
                       <div>
                         <label className="block text-sm font-medium mb-2">ASN</label>
-                        <select
-                          value={form.asnId}
-                          onChange={e => {
-                            const asnId = e.target.value;
+                        <SearchableSelect value={(form.asnId) == null ? '' : String(form.asnId)} onChange={(v: string) => {
+                            const asnId = v;
                             if (!asnId) {
                               void loadLinesFromAsn('');
                               return;
@@ -491,19 +503,8 @@ export default function GRNPage() {
                             if (asnId !== linesSourceAsnId) {
                               void loadLinesFromAsn(asnId);
                             }
-                          }}
-                          disabled={asnLinesLoading}
-                          className="w-full px-4 py-2 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-                        >
-                          <option value="">None (manual lines)</option>
-                          {asns
-                            .filter(asn => !form.warehouseId || String(asn.warehouse?.id || asn.warehouseId) === String(form.warehouseId))
-                            .map(asn => (
-                              <option key={asn.id} value={asn.id}>
-                                {asn.asnNumber}{asn.status ? ` (${asn.status.replace(/_/g, ' ')})` : ''}
-                              </option>
-                            ))}
-                        </select>
+                          }} options={(asns
+                            .filter(asn => !form.warehouseId || String(asn.warehouse?.id || asn.warehouseId) === String(form.warehouseId)).map((asn) => ({ value: String(asn.id), label: `${asn.asnNumber}${asn.status ? ` (${asn.status.replace(/_/g, ' ')})` : ''}` }))) ?? []} emptyLabel={"None (manual lines)"} className="w-full focus:outline-none focus:ring-2 focus:ring-primary" disabled={asnLinesLoading} />
                         <p className="mt-1 text-xs text-muted-foreground">
                           Selecting an ASN loads its PO lines into Line Items (expected = remaining, received = expected, rejected = 0). Changing ASN reloads lines.
                         </p>
@@ -644,7 +645,7 @@ export default function GRNPage() {
                     </div>
 
                     <div className="flex gap-2 pt-4">
-                      <button type="submit" className="px-4 py-2 bg-[#D4A017] text-white rounded hover:bg-[#B89015] transition-colors">
+                      <button type="submit" className="px-4 py-2 bg-zaam-500 text-white rounded hover:bg-zaam-600 transition-colors">
                         Create
                       </button>
                       <button 
@@ -668,7 +669,7 @@ export default function GRNPage() {
                   <div className="flex items-center justify-between pb-4 border-b border-border">
                     <div className="flex items-center gap-3">
                       <div className="p-2.5 rounded-xl bg-primary/10 text-primary">
-                        <Receipt className="h-6 w-6 text-[#D4A017]" />
+                        <Receipt className="h-6 w-6 text-zaam-500" />
                       </div>
                       <div>
                         <div className="flex items-center gap-2">

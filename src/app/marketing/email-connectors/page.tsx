@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { RichDataTable } from '@/components/rich-data-table';
 import { useSession } from '@/hooks/use-session';
@@ -269,12 +268,12 @@ export default function MarketingEmailConnectorsPage() {
         header: 'Connector',
         cell: ({ row }) => (
           <div className="flex items-center gap-2">
-            <Plug size={15} className="text-[#D4A017]" />
+            <Plug size={15} className="text-zaam-500" />
             <div>
               <div className="font-semibold flex items-center gap-1.5">
                 {row.original.name}
                 {(row.original.isDefault || row.original.is_default) && (
-                  <span className="inline-flex items-center gap-0.5 text-[10px] font-bold uppercase tracking-wide text-[#D4A017]">
+                  <span className="inline-flex items-center gap-0.5 text-[10px] font-bold uppercase tracking-wide text-zaam-500">
                     <Star size={10} fill="currentColor" /> Default
                   </span>
                 )}
@@ -327,7 +326,7 @@ export default function MarketingEmailConnectorsPage() {
                 onClick={() => {
                   setTestFor(c);
                 }}
-                className="p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-[#D4A017]"
+                className="p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-zaam-500"
               >
                 <FlaskConical size={15} />
               </button>
@@ -337,7 +336,7 @@ export default function MarketingEmailConnectorsPage() {
                   title="Set default"
                   disabled={saving}
                   onClick={() => void onSetDefault(c)}
-                  className="p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-[#D4A017]"
+                  className="p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-zaam-500"
                 >
                   <Star size={15} />
                 </button>
@@ -364,8 +363,7 @@ export default function MarketingEmailConnectorsPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col min-w-0 lg:ml-[280px]">
+      <div className="flex flex-col min-w-0 app-main">
         <Header
           title="Marketing · Email Connectors"
           actions={[
@@ -406,7 +404,7 @@ export default function MarketingEmailConnectorsPage() {
               <button
                 type="button"
                 onClick={openCreate}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#D4A017] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#B89015] mx-auto"
+                className="inline-flex items-center gap-2 rounded-xl bg-zaam-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-zaam-600 mx-auto"
               >
                 <Plus size={18} />
                 Create Connector

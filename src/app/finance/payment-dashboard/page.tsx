@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Sidebar } from '@/components/sidebar';
 import { Header } from '@/components/header';
 import { StatCard } from '@/components/stat-card';
 import { GatewayManager } from '@/components/finance/gateway-manager';
@@ -145,8 +144,7 @@ export default function PaymentDashboardPage() {
 
   return (
     <div className="min-h-screen app-surface">
-      <Sidebar />
-      <div className="flex flex-col overflow-hidden lg:ml-[280px]">
+      <div className="flex flex-col app-main">
         <Header title="Finance · Payment Dashboard" />
         <main className="flex-1 overflow-auto p-4 md:p-6 space-y-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
