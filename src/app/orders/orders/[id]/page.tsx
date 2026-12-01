@@ -429,21 +429,23 @@ export default function OrderDetailPage() {
                 Back to Orders
               </button>
               <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPayForm({
-                      amount: String(order?.total ?? ''),
-                      method: 'bank_transfer',
-                      reference: ''
-                    });
-                    setShowPayModal(true);
-                  }}
-                  className="inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted"
-                >
-                  <CreditCard className="h-4 w-4" />
-                  Record payment
-                </button>
+                {balanceDue > 0.005 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPayForm({
+                        amount: String(balanceDue > 0 ? balanceDue.toFixed(2) : order?.total ?? ''),
+                        method: 'bank_transfer',
+                        reference: ''
+                      });
+                      setShowPayModal(true);
+                    }}
+                    className="inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted"
+                  >
+                    <CreditCard className="h-4 w-4" />
+                    Record payment
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setShowShipModal(true)}
@@ -663,7 +665,23 @@ export default function OrderDetailPage() {
                 </div>
                 <div>
                   <h3 className="text-sm font-medium text-muted-foreground mb-1">Customer</h3>
-                  <p className="text-lg">{order.customer?.companyName || order.customerEmail || '-'}</p>
+                  {(() => {
+                    const fullName = [order.customer?.firstName, order.customer?.lastName].filter(Boolean).join(' ').trim();
+                    const primary = order.customer?.companyName || fullName || order.customerEmail || '-';
+                    const email = order.customer?.email || order.customerEmail;
+                    const phone = order.customer?.phone || order.customerPhone;
+                    return (
+                      <>
+                        <p className="text-lg">{primary}</p>
+                        {email && email !== primary && (
+                          <p className="text-xs text-muted-foreground mt-0.5">{email}</p>
+                        )}
+                        {phone && (
+                          <p className="text-xs text-muted-foreground mt-0.5">{phone}</p>
+                        )}
+                      </>
+                    );
+                  })()}
                 </div>
                 <div>
                   <h3 className="text-sm font-medium text-muted-foreground mb-1">Total</h3>
