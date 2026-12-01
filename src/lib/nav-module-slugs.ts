@@ -22,8 +22,11 @@ export const MODULE_LABEL_BY_SLUG: Record<string, string> = {
   social: 'Social Media',
 };
 
-/** Path prefixes owned by Channels & Integrations (URLs kept under catalog/orders). */
+/** Path prefixes owned by Channels & Integrations (URLs kept under catalog/orders/channels). */
 export const CHANNEL_PATH_PREFIXES = [
+  '/channels/stores',
+  '/channels/how-to-connect',
+  '/channels/dashboard',
   '/catalog/channel-mappings',
   '/catalog/import-channels',
   '/catalog/wordpress-channels',

@@ -1371,12 +1371,12 @@ export default function CatalogItemsPage() {
   return (
     <div className="min-h-screen app-surface">
       <div className="flex flex-col app-main">
-        <Header title="Catalog · Items" />
+        <Header title="Catalog · Products" />
         <main className="flex-1 overflow-auto p-4 md:p-6">
           <div className="max-w-[1800px] mx-auto">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
               <div>
-                <h1 className="text-3xl font-bold">Catalog Items</h1>
+                <h1 className="text-3xl font-bold">Products</h1>
                 <p className="text-muted-foreground mt-1">
                   Product master fields and total quantity across variants
                 </p>

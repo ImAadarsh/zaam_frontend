@@ -82,12 +82,32 @@ export function projectStatusOptionLabel(current: string | undefined, value: str
 }
 
 export const TASK_STATUSES = [
+  { value: 'backlog', label: 'Backlog' },
   { value: 'todo', label: 'To Do' },
   { value: 'in_progress', label: 'In Progress' },
+  { value: 'in_review', label: 'In Review' },
   { value: 'blocked', label: 'Blocked' },
-  { value: 'done', label: 'Done' },
+  { value: 'done', label: 'Completed' },
   { value: 'cancelled', label: 'Cancelled' },
 ] as const;
+
+export const KANBAN_COLUMNS = [
+  { value: 'backlog', label: 'Backlog', accent: 'border-t-slate-400' },
+  { value: 'todo', label: 'To Do', accent: 'border-t-sky-500' },
+  { value: 'in_progress', label: 'In Progress', accent: 'border-t-amber-500' },
+  { value: 'in_review', label: 'In Review', accent: 'border-t-purple-500' },
+  { value: 'done', label: 'Completed', accent: 'border-t-emerald-500' },
+] as const;
+
+export function formatDuration(totalSeconds?: number | null): string {
+  const s = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+  const hrs = Math.floor(s / 3600);
+  const mins = Math.floor((s % 3600) / 60);
+  const secs = s % 60;
+  if (hrs > 0) return `${hrs}h ${String(mins).padStart(2, '0')}m ${String(secs).padStart(2, '0')}s`;
+  if (mins > 0) return `${mins}m ${String(secs).padStart(2, '0')}s`;
+  return `${secs}s`;
+}
 
 export const TASK_PRIORITIES = [
   { value: 'low', label: 'Low' },
@@ -120,7 +140,8 @@ export const DELIVERABLE_STATUSES = [
 
 export const MEMBER_ROLES = [
   { value: 'owner', label: 'Owner' },
-  { value: 'manager', label: 'Manager' },
+  { value: 'manager', label: 'Project Manager' },
+  { value: 'team_leader', label: 'Team Leader' },
   { value: 'member', label: 'Member' },
   { value: 'viewer', label: 'Viewer' },
 ] as const;
@@ -136,6 +157,9 @@ export function statusBadgeClass(status?: string): string {
     case 'done':
     case 'completed':
       return 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20';
+    case 'in_review':
+      return 'bg-purple-500/10 text-purple-600 border-purple-500/20';
+    case 'backlog':
     case 'draft':
     case 'todo':
     case 'pending':

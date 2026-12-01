@@ -8,6 +8,7 @@ import { MODULE_LABEL_BY_SLUG } from '@/lib/nav-module-slugs';
  * `null` = unrestricted (SUPER_ADMIN only).
  */
 export type AllowedPages = ReadonlySet<string> | null;
+export type PageMode = 'read' | 'write';
 
 const ALL_PAGES: NavPage[] = (() => {
   const seen = new Map<string, NavPage>();
@@ -96,4 +97,24 @@ export function firstAllowedPath(allowed: AllowedPages, moduleRoot?: string): st
     ? candidates.find((p) => p.path === `/${moduleRoot}/dashboard`)
     : undefined;
   return (dash ?? candidates[0])?.path ?? null;
+}
+
+/**
+ * Returns the effective permission mode ('read' or 'write') for a given path.
+ * Unrestricted users (SUPER_ADMIN or pages === null) always have 'write'.
+ */
+export function pageModeForPath(pathname: string | null | undefined, session: Session | null): PageMode {
+  const user = session?.user;
+  if (!user || !pathname) return 'write';
+  const roles = (user.roles || []).map((r: any) => String(typeof r === 'string' ? r : r?.code || '').toUpperCase());
+  if (roles.includes('SUPER_ADMIN') || user.pages === null) return 'write';
+  const pageModes = user.pageModes;
+  if (!pageModes) return 'write';
+  const page = navPageForPath(pathname.split('?')[0]);
+  if (page && pageModes[page.key] === 'read') return 'read';
+  return 'write';
+}
+
+export function canWritePath(pathname: string | null | undefined, session: Session | null): boolean {
+  return pageModeForPath(pathname, session) === 'write';
 }

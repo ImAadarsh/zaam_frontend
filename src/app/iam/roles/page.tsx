@@ -56,6 +56,7 @@ export default function RolesPage() {
   const [businessUnits, setBusinessUnits] = useState<any[]>([]);
   const [locations, setLocations] = useState<any[]>([]);
   const [pagePermissions, setPagePermissions] = useState<Record<string, boolean>>({});
+  const [pageModes, setPageModes] = useState<Record<string, 'read' | 'write'>>({});
   const [permissionFilter, setPermissionFilter] = useState('');
   const [showingBuiltInPages, setShowingBuiltInPages] = useState(false);
 
@@ -201,8 +202,16 @@ export default function RolesPage() {
     // No saved pages = unrestricted today; tick what the role can already open so saving keeps that access.
     const granted = saved.length > 0 ? saved : builtInPagesForRoles([role.code]);
     const pages: Record<string, boolean> = {};
-    granted.forEach((key) => { pages[key] = true; });
+    const modes: Record<string, 'read' | 'write'> = {};
+    const savedModes = (role.permissions?.pageModes && typeof role.permissions.pageModes === 'object')
+      ? (role.permissions.pageModes as Record<string, unknown>)
+      : {};
+    granted.forEach((key) => {
+      pages[key] = true;
+      modes[key] = savedModes[key] === 'read' ? 'read' : 'write';
+    });
     setPagePermissions(pages);
+    setPageModes(modes);
     setShowingBuiltInPages(saved.length === 0);
     setPermissionFilter('');
     setShowPermissions(true);
@@ -222,11 +231,16 @@ export default function RolesPage() {
       const pageKeys = Object.entries(pagePermissions)
         .filter(([key, enabled]) => enabled && roleApiPages.has(key))
         .map(([key, _]) => key);
+      const nextModes: Record<string, 'read' | 'write'> = {};
+      pageKeys.forEach((key) => {
+        nextModes[key] = pageModes[key] === 'read' ? 'read' : 'write';
+      });
       
       const current = selectedRole.permissions;
       const permissions = {
         ...(current && typeof current === 'object' && !Array.isArray(current) ? current : {}),
-        pages: pageKeys
+        pages: pageKeys,
+        pageModes: nextModes
       };
       
       await updateRole(selectedRole.id, { permissions });
@@ -463,24 +477,54 @@ export default function RolesPage() {
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 p-2">
                           {visible.map((page) => {
                             const apiAllows = roleApiPages.has(page.key);
+                            const isChecked = apiAllows && (pagePermissions[page.key] || false);
+                            const mode = pageModes[page.key] === 'read' ? 'read' : 'write';
                             return (
-                            <label
+                            <div
                               key={`${mod.module}-${page.key}`}
-                              className={`flex items-center gap-3 px-3 py-2 rounded-lg ${apiAllows ? 'hover:bg-primary/5 cursor-pointer' : 'opacity-50 cursor-not-allowed'}`}
+                              className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg ${apiAllows ? 'hover:bg-primary/5' : 'opacity-50'}`}
                               title={apiAllows ? undefined : 'The API refuses this page’s data for this role'}
                             >
-                              <input
-                                type="checkbox"
-                                className="w-4 h-4 cursor-pointer accent-zaam-500"
-                                checked={apiAllows && (pagePermissions[page.key] || false)}
-                                disabled={!canEditPages || !apiAllows}
-                                onChange={(e) => setPagePermissions((prev) => ({ ...prev, [page.key]: e.target.checked }))}
-                              />
-                              <div className="min-w-0">
-                                <div className="font-medium text-sm truncate">{page.label}</div>
-                                <div className="text-xs text-muted-foreground font-mono truncate">{page.path}</div>
-                              </div>
-                            </label>
+                              <label className={`flex items-center gap-3 min-w-0 flex-1 ${apiAllows ? 'cursor-pointer' : 'cursor-not-allowed'}`}>
+                                <input
+                                  type="checkbox"
+                                  className="w-4 h-4 cursor-pointer accent-zaam-500 shrink-0"
+                                  checked={isChecked}
+                                  disabled={!canEditPages || !apiAllows}
+                                  onChange={(e) => {
+                                    const checked = e.target.checked;
+                                    setPagePermissions((prev) => ({ ...prev, [page.key]: checked }));
+                                    if (checked && !pageModes[page.key]) {
+                                      setPageModes((prev) => ({ ...prev, [page.key]: 'write' }));
+                                    }
+                                  }}
+                                />
+                                <div className="min-w-0">
+                                  <div className="font-medium text-sm truncate">{page.label}</div>
+                                  <div className="text-xs text-muted-foreground font-mono truncate">{page.path}</div>
+                                </div>
+                              </label>
+                              {isChecked && (
+                                <div className="flex items-center rounded-md border border-border overflow-hidden text-[11px] font-medium shrink-0">
+                                  <button
+                                    type="button"
+                                    disabled={!canEditPages}
+                                    onClick={() => setPageModes((prev) => ({ ...prev, [page.key]: 'read' }))}
+                                    className={`px-2 py-0.5 transition-colors ${mode === 'read' ? 'bg-amber-500/20 text-amber-400' : 'text-muted-foreground hover:bg-muted'}`}
+                                  >
+                                    Read
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={!canEditPages}
+                                    onClick={() => setPageModes((prev) => ({ ...prev, [page.key]: 'write' }))}
+                                    className={`px-2 py-0.5 transition-colors ${mode === 'write' ? 'bg-emerald-500/20 text-emerald-400' : 'text-muted-foreground hover:bg-muted'}`}
+                                  >
+                                    Write
+                                  </button>
+                                </div>
+                              )}
+                            </div>
                             );
                           })}
                         </div>

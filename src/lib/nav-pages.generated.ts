@@ -32,18 +32,7 @@ export const NAV_MODULES: NavModule[] = [
       {
         "key": "catalog.items",
         "path": "/catalog/items",
-        "label": "Catalog item",
-        "roles": [
-          "ADMIN",
-          "SUPER_ADMIN",
-          "WAREHOUSE_MANAGER",
-          "SALES_REP"
-        ]
-      },
-      {
-        "key": "catalog.variants",
-        "path": "/catalog/variants",
-        "label": "Variant(s)",
+        "label": "Products",
         "roles": [
           "ADMIN",
           "SUPER_ADMIN",
@@ -109,62 +98,14 @@ export const NAV_MODULES: NavModule[] = [
     "module": "Channels & Integrations",
     "pages": [
       {
-        "key": "channels.dashboard",
-        "path": "/channels/dashboard",
-        "label": "Overview",
-        "roles": [
-          "ADMIN",
-          "SUPER_ADMIN",
-          "WAREHOUSE_MANAGER",
-          "SALES_REP"
-        ]
+        "key": "channels.stores",
+        "path": "/channels/stores",
+        "label": "Connected Stores"
       },
       {
-        "key": "catalog.wordpress-channels",
-        "path": "/catalog/wordpress-channels",
-        "label": "WordPress Channels",
-        "roles": [
-          "ADMIN",
-          "SUPER_ADMIN"
-        ]
-      },
-      {
-        "key": "catalog.epos-channels",
-        "path": "/catalog/epos-channels",
-        "label": "EPOS / GoodTill",
-        "roles": [
-          "ADMIN",
-          "SUPER_ADMIN"
-        ]
-      },
-      {
-        "key": "catalog.channel-mappings",
-        "path": "/catalog/channel-mappings",
-        "label": "Channel Mappings",
-        "roles": [
-          "ADMIN",
-          "SUPER_ADMIN",
-          "WAREHOUSE_MANAGER",
-          "SALES_REP"
-        ]
-      },
-      {
-        "key": "catalog.import-channels",
-        "path": "/catalog/import-channels",
-        "label": "Import Channels",
-        "roles": [
-          "ADMIN",
-          "SUPER_ADMIN"
-        ]
-      },
-      {
-        "key": "orders.channel-sync",
-        "path": "/orders/channel-sync",
-        "label": "Order Channel Sync",
-        "roles": [
-          "ADMIN",
-          "SUPER_ADMIN"
-        ]
+        "key": "channels.how-to-connect",
+        "path": "/channels/how-to-connect",
+        "label": "How to Connect"
       }
     ]
   },
@@ -185,16 +126,6 @@ export const NAV_MODULES: NavModule[] = [
         "key": "inventory.warehouses",
         "path": "/inventory/warehouses",
         "label": "Warehouses",
-        "roles": [
-          "ADMIN",
-          "SUPER_ADMIN",
-          "WAREHOUSE_MANAGER"
-        ]
-      },
-      {
-        "key": "inventory.bins",
-        "path": "/inventory/bins",
-        "label": "Bins",
         "roles": [
           "ADMIN",
           "SUPER_ADMIN",
@@ -1177,6 +1108,26 @@ export const NAV_MODULES: NavModule[] = [
         "key": "projects.tasks",
         "path": "/projects/tasks",
         "label": "Tasks",
+        "roles": [
+          "ADMIN",
+          "SUPER_ADMIN",
+          "PROJECT_MANAGER"
+        ]
+      },
+      {
+        "key": "projects.workspace",
+        "path": "/projects/workspace",
+        "label": "My Workspace",
+        "roles": [
+          "ADMIN",
+          "SUPER_ADMIN",
+          "PROJECT_MANAGER"
+        ]
+      },
+      {
+        "key": "projects.time-logs",
+        "path": "/projects/time-logs",
+        "label": "Time Logs",
         "roles": [
           "ADMIN",
           "SUPER_ADMIN",

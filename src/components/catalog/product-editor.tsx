@@ -30,6 +30,10 @@ import {
   deleteVariant,
   getCatalogItem,
   listVariants,
+  listVariantGroups,
+  createVariantGroup,
+  updateVariantGroup,
+  deleteVariantGroup,
   listOrganizations,
   listBusinessUnits,
   listTaxCodes,
@@ -90,6 +94,19 @@ type DraftVariant = {
   status: 'active' | 'inactive' | 'discontinued';
 };
 
+type DraftVariantGroup = {
+  key: string;
+  id?: string;
+  variantKey: string;
+  variantId?: string;
+  name: string;
+  groupSku: string;
+  quantity: string;
+  unitPrice: string;
+  totalPrice: string;
+  status: 'active' | 'inactive';
+};
+
 type ProductCore = {
   organizationId: string;
   businessUnitId: string;
@@ -127,6 +144,35 @@ type ProductCore = {
   heightValue: string;
   dimensionUnit: 'cm' | 'm' | 'in' | 'ft';
 };
+
+function fmtPrice2(val: unknown): string {
+  if (val == null || val === '') return '';
+  const n = Number(val);
+  if (!Number.isFinite(n)) return '';
+  return Number(n.toFixed(2)).toString();
+}
+
+function generateAutoProductSku(title: string): string {
+  const base = title
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 18);
+  const suffix = Math.random().toString(36).slice(2, 6).toUpperCase();
+  return base ? `${base}-${suffix}` : `PRD-${suffix}`;
+}
+
+function distributeQuantity(rows: DraftVariant[], totalQtyStr: string): DraftVariant[] {
+  if (!rows.length || totalQtyStr.trim() === '') return rows;
+  const total = Math.max(0, Math.floor(Number(totalQtyStr) || 0));
+  const base = Math.floor(total / rows.length);
+  const rem = total % rows.length;
+  return rows.map((r, i) => ({
+    ...r,
+    openingQuantity: String(base + (i < rem ? 1 : 0))
+  }));
+}
 
 const emptyCore = (orgId = ''): ProductCore => ({
   organizationId: orgId,
@@ -475,9 +521,12 @@ export function ProductEditor({ catalogItemId }: { catalogItemId?: string }) {
   const [dirty, setDirty] = useState(false);
 
   const [core, setCore] = useState<ProductCore>(() => emptyCore());
+  const [autoGenerateSku, setAutoGenerateSku] = useState(!isEdit);
   const [axes, setAxes] = useState<OptionAxis[]>([]);
   const [variants, setVariants] = useState<DraftVariant[]>([]);
   const [removedVariantIds, setRemovedVariantIds] = useState<string[]>([]);
+  const [variantGroups, setVariantGroups] = useState<DraftVariantGroup[]>([]);
+  const [removedGroupIds, setRemovedGroupIds] = useState<string[]>([]);
 
   const [organizations, setOrganizations] = useState<any[]>([]);
   const [businessUnits, setBusinessUnits] = useState<any[]>([]);
@@ -499,7 +548,13 @@ export function ProductEditor({ catalogItemId }: { catalogItemId?: string }) {
   const markDirty = useCallback(() => setDirty(true), []);
 
   const patchCore = (patch: Partial<ProductCore>) => {
-    setCore((c) => ({ ...c, ...patch }));
+    setCore((c) => {
+      const next = { ...c, ...patch };
+      if (autoGenerateSku && patch.name !== undefined && patch.sku === undefined) {
+        next.sku = generateAutoProductSku(patch.name);
+      }
+      return next;
+    });
     markDirty();
   };
 
@@ -552,9 +607,10 @@ export function ProductEditor({ catalogItemId }: { catalogItemId?: string }) {
           );
           await reloadMasters(orgId);
         } else if (catalogItemId) {
-          const [{ data: item }, { data: variantRows }, mediaRes, complianceRes] = await Promise.all([
+          const [{ data: item }, { data: variantRows }, groupRes, mediaRes, complianceRes] = await Promise.all([
             getCatalogItem(catalogItemId),
             listVariants({ catalogItemId, limit: 100 }),
+            listVariantGroups({ catalogItemId }).catch(() => ({ data: [] })),
             listProductMedia({ catalogItemId }).catch(() => ({ data: [] })),
             listComplianceDocuments({ catalogItemId }).catch(() => ({ data: [] }))
           ]);
@@ -605,10 +661,10 @@ export function ProductEditor({ catalogItemId }: { catalogItemId?: string }) {
                   : '',
             barcode: first?.barcodes?.[0]?.barcode || item.barcode || '',
             trackInventory: true,
-            openingQuantity:
-              first?.stockQty != null && (variantRows || []).length <= 1
-                ? String(first.stockQty)
-                : '',
+            openingQuantity: (() => {
+              const sum = (variantRows || []).reduce((acc: number, v: any) => acc + (Number(v.stockQty) || 0), 0);
+              return sum > 0 ? String(sum) : '';
+            })(),
             warehouseId: first?.stockByWarehouse?.[0]?.warehouseId || '',
             weightValue: first?.weightValue != null ? String(first.weightValue) : '',
             weightUnit: (first?.weightUnit as ProductCore['weightUnit']) || 'g',
@@ -628,8 +684,8 @@ export function ProductEditor({ catalogItemId }: { catalogItemId?: string }) {
             option2Value: v.option2Value || '',
             option3Name: v.option3Name || '',
             option3Value: v.option3Value || '',
-            sellingPrice: v.sellingPrice != null ? String(v.sellingPrice) : '',
-            costPrice: v.costPrice != null ? String(v.costPrice) : '',
+            sellingPrice: fmtPrice2(v.sellingPrice),
+            costPrice: fmtPrice2(v.costPrice),
             barcode: (v.barcodes || []).map((b: any) => b.barcode).filter(Boolean)[0] || '',
             autoGenerateBarcode: false,
             openingQuantity: v.stockQty != null ? String(v.stockQty) : '',
@@ -645,6 +701,20 @@ export function ProductEditor({ catalogItemId }: { catalogItemId?: string }) {
                 })
           );
           setAxes(axesFromVariants(drafts));
+          setVariantGroups(
+            ((groupRes as any).data || []).map((g: any) => ({
+              key: String(g.id),
+              id: String(g.id),
+              variantKey: String(g.variant?.id || ''),
+              variantId: g.variant?.id ? String(g.variant.id) : undefined,
+              name: g.name || '',
+              groupSku: g.groupSku || '',
+              quantity: g.quantity != null ? String(g.quantity) : '1',
+              unitPrice: g.unitPrice != null ? String(Number(g.unitPrice)) : '',
+              totalPrice: g.totalPrice != null ? String(Number(g.totalPrice)) : '',
+              status: g.status || 'active'
+            }))
+          );
           setMedia((mediaRes as any).data || []);
           await reloadMasters(orgId);
         }
@@ -661,40 +731,71 @@ export function ProductEditor({ catalogItemId }: { catalogItemId?: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, catalogItemId, isEdit, session?.user?.organizationId]);
 
-  function regenerateVariantsFromAxes(nextAxes: OptionAxis[], keepExistingIds = false) {
+  function regenerateVariantsFromAxes(nextAxes: OptionAxis[], _keepExistingIds = false) {
     const generated = draftFromAxes(core.sku, core.name, nextAxes, {
-      sellingPrice: core.sellingPrice,
-      costPrice: core.costPrice,
+      sellingPrice: '0',
+      costPrice: '',
       currency: core.currency
     });
-    if (!keepExistingIds || !isEdit) {
-      setVariants(generated);
-      return;
+
+    const prevList = variants;
+    const matchedPrevKeys = new Set<string>();
+    const wasSingleDefault =
+      prevList.length === 1 &&
+      !prevList[0].option1Value &&
+      !prevList[0].option2Value &&
+      !prevList[0].option3Value;
+
+    const byOpt = new Map<string, DraftVariant>();
+    const bySku = new Map<string, DraftVariant>();
+    for (const v of prevList) {
+      byOpt.set([v.option1Value, v.option2Value, v.option3Value].join('|'), v);
+      if (v.variantSku.trim()) bySku.set(v.variantSku.trim(), v);
     }
-    // Preserve matching existing variants by option values; generate only missing combos.
-    setVariants((prev) => {
-      const byOpt = new Map(
-        prev
-          .filter((v) => v.id)
-          .map((v) => [
-            [v.option1Value, v.option2Value, v.option3Value].join('|'),
-            v
-          ])
-      );
-      return generated.map((g) => {
-        const key = [g.option1Value, g.option2Value, g.option3Value].join('|');
-        const existing = byOpt.get(key);
-        if (existing) {
-          return {
-            ...existing,
-            option1Name: g.option1Name,
-            option2Name: g.option2Name,
-            option3Name: g.option3Name
-          };
-        }
-        return g;
-      });
+
+    const merged: DraftVariant[] = generated.map((g, idx) => {
+      const optKey = [g.option1Value, g.option2Value, g.option3Value].join('|');
+      let existing = byOpt.get(optKey) || bySku.get(g.variantSku.trim());
+      if (!existing && wasSingleDefault && idx === 0 && generated.length >= 1) {
+        existing = prevList[0];
+      }
+      if (existing) {
+        matchedPrevKeys.add(existing.key);
+        return {
+          ...existing,
+          option1Name: g.option1Name,
+          option1Value: g.option1Value,
+          option2Name: g.option2Name,
+          option2Value: g.option2Value,
+          option3Name: g.option3Name,
+          option3Value: g.option3Value,
+          name: g.name || existing.name
+        };
+      }
+      return { ...g, sellingPrice: '0', costPrice: '', openingQuantity: '' };
     });
+
+    const droppedIds = prevList
+      .filter((v) => v.id && !matchedPrevKeys.has(v.key))
+      .map((v) => v.id!);
+    if (droppedIds.length) {
+      setRemovedVariantIds((ids) => [...new Set([...ids, ...droppedIds])]);
+    }
+
+    const nextRows =
+      core.trackInventory && core.openingQuantity.trim() !== ''
+        ? distributeQuantity(merged, core.openingQuantity)
+        : merged;
+
+    setVariants(nextRows);
+    setVariantGroups((prevGroups) =>
+      prevGroups.map((grp) => {
+        const match =
+          nextRows.find((r) => r.key === grp.variantKey || (grp.variantId && r.id === grp.variantId)) ||
+          nextRows[0];
+        return match ? { ...grp, variantKey: match.key, variantId: match.id } : grp;
+      })
+    );
   }
 
   function applyAxes(next: OptionAxis[], regen = true) {
@@ -813,12 +914,9 @@ export function ProductEditor({ catalogItemId }: { catalogItemId?: string }) {
       barcode: v.barcode.trim() || undefined,
       autoGenerateBarcode: v.autoGenerateBarcode && !v.barcode.trim(),
       warehouseId: core.warehouseId || undefined,
-      openingQuantity:
-        core.trackInventory && hasOptionAxes
-          ? num(v.openingQuantity)
-          : core.trackInventory
-            ? num(core.openingQuantity)
-            : undefined,
+      openingQuantity: core.trackInventory
+        ? (num(v.openingQuantity) ?? (!hasOptionAxes ? num(core.openingQuantity) : 0))
+        : undefined,
       weightValue: num(core.weightValue),
       weightUnit: core.weightUnit,
       lengthValue: num(core.lengthValue),
@@ -831,7 +929,12 @@ export function ProductEditor({ catalogItemId }: { catalogItemId?: string }) {
   }
 
   async function onSave() {
-    if (!core.sku.trim() || !core.name.trim()) {
+    const resolvedSku =
+      core.sku.trim() || (autoGenerateSku ? generateAutoProductSku(core.name) : '');
+    if (resolvedSku !== core.sku) {
+      setCore((c) => ({ ...c, sku: resolvedSku }));
+    }
+    if (!resolvedSku || !core.name.trim()) {
       toast.error('Title and product SKU are required');
       return;
     }
@@ -852,13 +955,23 @@ export function ProductEditor({ catalogItemId }: { catalogItemId?: string }) {
       toast.error('Variant SKUs must be unique');
       return;
     }
+    if (variants.some((v) => v.sellingPrice.trim() === '' || Number.isNaN(Number(v.sellingPrice)) || Number(v.sellingPrice) <= 0)) {
+      toast.error('Selling price is required and must be greater than 0 for all variants');
+      return;
+    }
+    if (core.trackInventory) {
+      if (variants.some((v) => v.openingQuantity.trim() === '' || Number.isNaN(Number(v.openingQuantity)) || Number(v.openingQuantity) < 0)) {
+        toast.error('Available quantity is required for all variants (enter 0 or more)');
+        return;
+      }
+    }
 
     setSaving(true);
     try {
       const itemPayload = {
         organizationId: core.organizationId,
         businessUnitId: core.businessUnitId || undefined,
-        sku: core.sku.trim(),
+        sku: resolvedSku,
         name: core.name.trim(),
         description: core.description || undefined,
         longDescription: core.longDescription || undefined,
@@ -897,6 +1010,52 @@ export function ProductEditor({ catalogItemId }: { catalogItemId?: string }) {
           variants: variants.map((v, i) => buildVariantPayload(v, i))
         });
         const newId = created.id;
+        const createdVariants: any[] = created.variants || [];
+        const variantIdByKey = new Map<string, string>();
+        variants.forEach((v, idx) => {
+          const matched =
+            createdVariants.find((cv: any) => cv.variantSku === v.variantSku) || createdVariants[idx];
+          if (matched?.id) variantIdByKey.set(v.key, String(matched.id));
+        });
+
+        // Ensure groupSku is unique and non-empty for every group
+        const seenGroupSkus = new Set<string>();
+        variants.forEach((v) => {
+          if (v.variantSku.trim()) seenGroupSkus.add(v.variantSku.trim().toUpperCase());
+        });
+        const resolvedGroups = variantGroups.map((g) => {
+          const matchedVar = variants.find((v) => v.key === g.variantKey || (g.variantId && v.id === g.variantId)) || variants[0];
+          const vSku = matchedVar?.variantSku?.trim() || 'SKU';
+          const qty = Math.max(1, Math.round(Number(g.quantity) || 1));
+          let base = g.groupSku.trim();
+          if (!base) {
+            base = `${vSku}-G${qty}`;
+          }
+          let uniqueSku = base;
+          let suffix = 2;
+          while (seenGroupSkus.has(uniqueSku.toUpperCase())) {
+            uniqueSku = `${base}-${suffix++}`;
+          }
+          seenGroupSkus.add(uniqueSku.toUpperCase());
+          return { ...g, groupSku: uniqueSku };
+        });
+
+        for (const g of resolvedGroups) {
+          const targetVariantId = g.variantId || variantIdByKey.get(g.variantKey);
+          const qty = Math.max(1, Math.round(Number(g.quantity) || 1));
+          if (!targetVariantId || !g.name.trim()) continue;
+          await createVariantGroup({
+            catalogItemId: newId,
+            variantId: targetVariantId,
+            name: g.name.trim(),
+            groupSku: g.groupSku.trim() || null,
+            quantity: qty,
+            unitPrice: g.unitPrice !== '' ? Number(g.unitPrice) : undefined,
+            totalPrice: g.totalPrice !== '' ? Number(g.totalPrice) : undefined,
+            currency: core.currency || 'GBP',
+            status: g.status
+          });
+        }
         if (pendingImages.length || pendingLibraryMedia.length) await uploadPendingMedia(newId);
         toast.success('Product created');
         setDirty(false);
@@ -933,10 +1092,12 @@ export function ProductEditor({ catalogItemId }: { catalogItemId?: string }) {
       }
       setRemovedVariantIds([]);
 
+      const variantIdByKey = new Map<string, string>();
       for (let i = 0; i < variants.length; i++) {
         const v = variants[i];
         const payload = buildVariantPayload(v, i);
         if (v.id) {
+          variantIdByKey.set(v.key, v.id);
           await updateVariant(v.id, {
             variantSku: payload.variantSku,
             name: payload.name,
@@ -963,21 +1124,101 @@ export function ProductEditor({ catalogItemId }: { catalogItemId?: string }) {
             status: payload.status
           });
         } else {
-          await createVariant({
+          const createdVar = await createVariant({
             catalogItemId: catalogItemId!,
             ...payload
+          });
+          if (createdVar?.data?.id) {
+            variantIdByKey.set(v.key, String(createdVar.data.id));
+          }
+        }
+      }
+
+      for (const gid of removedGroupIds) {
+        await deleteVariantGroup(gid).catch(() => undefined);
+      }
+      setRemovedGroupIds([]);
+
+      // Ensure groupSku is unique and non-empty for every group
+      const seenGroupSkusUpdate = new Set<string>();
+      variants.forEach((v) => {
+        if (v.variantSku.trim()) seenGroupSkusUpdate.add(v.variantSku.trim().toUpperCase());
+      });
+      const resolvedUpdateGroups = variantGroups.map((g) => {
+        const matchedVar = variants.find((v) => v.key === g.variantKey || (g.variantId && v.id === g.variantId)) || variants[0];
+        const vSku = matchedVar?.variantSku?.trim() || 'SKU';
+        const qty = Math.max(1, Math.round(Number(g.quantity) || 1));
+        let base = g.groupSku.trim();
+        if (!base) {
+          base = `${vSku}-G${qty}`;
+        }
+        let uniqueSku = base;
+        let suffix = 2;
+        while (seenGroupSkusUpdate.has(uniqueSku.toUpperCase())) {
+          uniqueSku = `${base}-${suffix++}`;
+        }
+        seenGroupSkusUpdate.add(uniqueSku.toUpperCase());
+        return { ...g, groupSku: uniqueSku };
+      });
+
+      for (const g of resolvedUpdateGroups) {
+        const targetVariantId = g.variantId || variantIdByKey.get(g.variantKey);
+        const qty = Math.max(1, Math.round(Number(g.quantity) || 1));
+        if (!targetVariantId || !g.name.trim()) continue;
+        if (g.id) {
+          await updateVariantGroup(g.id, {
+            variantId: targetVariantId,
+            name: g.name.trim(),
+            groupSku: g.groupSku,
+            quantity: qty,
+            unitPrice: g.unitPrice !== '' ? Number(g.unitPrice) : undefined,
+            totalPrice: g.totalPrice !== '' ? Number(g.totalPrice) : undefined,
+            currency: core.currency || 'GBP',
+            status: g.status
+          });
+        } else {
+          await createVariantGroup({
+            catalogItemId: catalogItemId!,
+            variantId: targetVariantId,
+            name: g.name.trim(),
+            groupSku: g.groupSku,
+            quantity: qty,
+            unitPrice: g.unitPrice !== '' ? Number(g.unitPrice) : undefined,
+            totalPrice: g.totalPrice !== '' ? Number(g.totalPrice) : undefined,
+            currency: core.currency || 'GBP',
+            status: g.status
           });
         }
       }
 
+      // Attach/upload new media BEFORE deleting unlinked rows so re-attaching a removed sourceMediaId never fails.
+      const reattachedIds = new Set(pendingLibraryMedia.map((m) => String(m.id)));
+      if (pendingImages.length || pendingLibraryMedia.length) await uploadPendingMedia(catalogItemId!);
       for (const mid of pendingMediaDeletes) {
+        if (reattachedIds.has(mid)) continue;
         await deleteProductMedia(mid).catch(() => undefined);
       }
       setPendingMediaDeletes([]);
-      if (pendingImages.length || pendingLibraryMedia.length) await uploadPendingMedia(catalogItemId!);
 
-      // Refresh variants from server
-      const { data: refreshed } = await listVariants({ catalogItemId, limit: 100 });
+      // Refresh variants & groups from server
+      const [{ data: refreshed }, { data: refreshedGroups }] = await Promise.all([
+        listVariants({ catalogItemId, limit: 100 }),
+        listVariantGroups({ catalogItemId }).catch(() => ({ data: [] }))
+      ]);
+      setVariantGroups(
+        (refreshedGroups || []).map((g: any) => ({
+          key: String(g.id),
+          id: String(g.id),
+          variantKey: String(g.variant?.id || ''),
+          variantId: g.variant?.id ? String(g.variant.id) : undefined,
+          name: g.name || '',
+          groupSku: g.groupSku || '',
+          quantity: g.quantity != null ? String(g.quantity) : '1',
+          unitPrice: g.unitPrice != null ? String(Number(g.unitPrice)) : '',
+          totalPrice: g.totalPrice != null ? String(Number(g.totalPrice)) : '',
+          status: g.status || 'active'
+        }))
+      );
       setVariants(
         (refreshed || []).map((v: any) => ({
           key: String(v.id),
@@ -990,8 +1231,8 @@ export function ProductEditor({ catalogItemId }: { catalogItemId?: string }) {
           option2Value: v.option2Value || '',
           option3Name: v.option3Name || '',
           option3Value: v.option3Value || '',
-          sellingPrice: v.sellingPrice != null ? String(v.sellingPrice) : '',
-          costPrice: v.costPrice != null ? String(v.costPrice) : '',
+          sellingPrice: fmtPrice2(v.sellingPrice),
+          costPrice: fmtPrice2(v.costPrice),
           barcode: (v.barcodes || []).map((b: any) => b.barcode).filter(Boolean)[0] || '',
           autoGenerateBarcode: false,
           openingQuantity: v.stockQty != null ? String(v.stockQty) : '',
@@ -1063,7 +1304,7 @@ export function ProductEditor({ catalogItemId }: { catalogItemId?: string }) {
               onClick={onSave}
             >
               {(saving || uploadingMedia) && <Loader2 className="h-4 w-4 animate-spin" />}
-              Save
+              {isEdit ? (saving ? 'Updating…' : 'Update product') : (saving ? 'Saving…' : 'Save product')}
             </button>
           </div>
         </div>
@@ -1321,84 +1562,6 @@ export function ProductEditor({ catalogItemId }: { catalogItemId?: string }) {
             </p>
           </Card>
 
-          <Card title="Price">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="text-sm">
-                Price
-                <div className="mt-1 flex items-center gap-1">
-                  <span className="text-muted-foreground text-sm">{currencySymbol}</span>
-                  <input
-                    className="input w-full"
-                    type="number"
-                    step="0.01"
-                    value={core.sellingPrice}
-                    onChange={(e) => {
-                      patchCore({ sellingPrice: e.target.value });
-                      if (!hasOptionAxes) {
-                        setVariants((vs) =>
-                          vs.map((v) => ({ ...v, sellingPrice: e.target.value }))
-                        );
-                      }
-                    }}
-                  />
-                </div>
-              </label>
-              <label className="text-sm">
-                Compare-at price
-                <div className="mt-1 flex items-center gap-1">
-                  <span className="text-muted-foreground text-sm">{currencySymbol}</span>
-                  <input
-                    className="input w-full"
-                    type="number"
-                    step="0.01"
-                    value={core.compareAtPrice}
-                    onChange={(e) => patchCore({ compareAtPrice: e.target.value })}
-                    placeholder="Optional"
-                  />
-                </div>
-              </label>
-              <label className="text-sm">
-                Cost per item
-                <div className="mt-1 flex items-center gap-1">
-                  <span className="text-muted-foreground text-sm">{currencySymbol}</span>
-                  <input
-                    className="input w-full"
-                    type="number"
-                    step="0.01"
-                    value={core.costPrice}
-                    onChange={(e) => {
-                      patchCore({ costPrice: e.target.value });
-                      if (!hasOptionAxes) {
-                        setVariants((vs) =>
-                          vs.map((v) => ({ ...v, costPrice: e.target.value }))
-                        );
-                      }
-                    }}
-                  />
-                </div>
-              </label>
-              <div className="text-sm rounded-lg bg-muted/40 px-3 py-2 flex items-center justify-between gap-2">
-                <span>
-                  Profit{' '}
-                  <strong>
-                    {profit
-                      ? `${profit.profit >= 0 ? '+' : ''}${currencySymbol}${profit.profit.toFixed(2)}`
-                      : '—'}
-                  </strong>
-                </span>
-                <span>
-                  Margin{' '}
-                  <strong>{profit ? `${profit.margin.toFixed(1)}%` : '—'}</strong>
-                </span>
-              </div>
-            </div>
-            {hasOptionAxes && (
-              <p className="text-xs text-muted-foreground">
-                Default price applies to new variants; edit per-row prices in the Variants table.
-              </p>
-            )}
-          </Card>
-
           <Card
             title="Inventory"
             action={
@@ -1414,15 +1577,38 @@ export function ProductEditor({ catalogItemId }: { catalogItemId?: string }) {
             }
           >
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="text-sm">
-                Product SKU (catalogue) <span className="text-destructive">*</span>
+              <div className="text-sm">
+                <div className="flex items-center justify-between gap-2">
+                  <span>
+                    Product SKU (catalogue) <span className="text-destructive">*</span>
+                  </span>
+                  <label className="inline-flex items-center gap-1.5 text-xs font-normal text-muted-foreground cursor-pointer">
+                    <input
+                      type="checkbox"
+                      className="accent-zaam-500"
+                      checked={autoGenerateSku}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        setAutoGenerateSku(checked);
+                        if (checked && !core.sku.trim()) {
+                          patchCore({ sku: generateAutoProductSku(core.name) });
+                        }
+                      }}
+                    />
+                    Auto-generate SKU
+                  </label>
+                </div>
                 <input
                   className="mt-1 input w-full"
                   value={core.sku}
-                  onChange={(e) => patchCore({ sku: e.target.value })}
+                  placeholder={autoGenerateSku ? 'Auto-generated from title' : 'Enter product SKU'}
+                  onChange={(e) => {
+                    if (autoGenerateSku) setAutoGenerateSku(false);
+                    patchCore({ sku: e.target.value });
+                  }}
                   required
                 />
-              </label>
+              </div>
               {!hasOptionAxes && (
                 <label className="text-sm">
                   Barcode (ISBN, UPC, GTIN…)
@@ -1433,14 +1619,23 @@ export function ProductEditor({ catalogItemId }: { catalogItemId?: string }) {
                   />
                 </label>
               )}
-              {core.trackInventory && !hasOptionAxes && (
+              {core.trackInventory && (
                 <label className="text-sm">
-                  Quantity
+                  Total Quantity (Sum of Variants)
                   <input
-                    className="mt-1 input w-full"
+                    className="mt-1 input w-full bg-muted/40 cursor-not-allowed"
                     type="number"
-                    value={core.openingQuantity}
-                    onChange={(e) => patchCore({ openingQuantity: e.target.value })}
+                    min="0"
+                    readOnly
+                    placeholder="Auto-calculated sum of variant quantities"
+                    value={
+                      hasOptionAxes
+                        ? variants.reduce(
+                            (sum, v) => sum + Math.max(0, Math.floor(Number(v.openingQuantity) || 0)),
+                            0
+                          )
+                        : (variants[0]?.openingQuantity ?? core.openingQuantity)
+                    }
                   />
                 </label>
               )}
@@ -1654,10 +1849,17 @@ export function ProductEditor({ catalogItemId }: { catalogItemId?: string }) {
                   <thead className="bg-muted/40 text-left text-xs text-muted-foreground">
                     <tr>
                       <th className="px-3 py-2 font-medium">Variant</th>
-                      <th className="px-3 py-2 font-medium">SKU</th>
-                      <th className="px-3 py-2 font-medium">Price</th>
+                      <th className="px-3 py-2 font-medium">
+                        SKU <span className="text-destructive font-bold">*</span>
+                      </th>
+                      <th className="px-3 py-2 font-medium">
+                        Price ({currencySymbol}) <span className="text-destructive font-bold">*</span>
+                      </th>
+                      <th className="px-3 py-2 font-medium">Cost Price ({currencySymbol})</th>
                       {core.trackInventory && (
-                        <th className="px-3 py-2 font-medium">Available</th>
+                        <th className="px-3 py-2 font-medium">
+                          Available Qty <span className="text-destructive font-bold">*</span>
+                        </th>
                       )}
                       <th className="px-3 py-2 font-medium">Barcode</th>
                       <th className="px-3 py-2 font-medium w-10" />
@@ -1695,6 +1897,7 @@ export function ProductEditor({ catalogItemId }: { catalogItemId?: string }) {
                               className="input w-24 text-xs"
                               type="number"
                               step="0.01"
+                              placeholder="0.00"
                               value={v.sellingPrice}
                               onChange={(e) => {
                                 const sellingPrice = e.target.value;
@@ -1702,6 +1905,38 @@ export function ProductEditor({ catalogItemId }: { catalogItemId?: string }) {
                                   prev.map((row, idx) => (idx === i ? { ...row, sellingPrice } : row))
                                 );
                                 markDirty();
+                              }}
+                              onBlur={(e) => {
+                                const formatted = fmtPrice2(e.target.value);
+                                if (formatted !== e.target.value) {
+                                  setVariants((prev) =>
+                                    prev.map((row, idx) => (idx === i ? { ...row, sellingPrice: formatted } : row))
+                                  );
+                                }
+                              }}
+                            />
+                          </td>
+                          <td className="px-3 py-2">
+                            <input
+                              className="input w-24 text-xs"
+                              type="number"
+                              step="0.01"
+                              placeholder="0.00"
+                              value={v.costPrice}
+                              onChange={(e) => {
+                                const costPrice = e.target.value;
+                                setVariants((prev) =>
+                                  prev.map((row, idx) => (idx === i ? { ...row, costPrice } : row))
+                                );
+                                markDirty();
+                              }}
+                              onBlur={(e) => {
+                                const formatted = fmtPrice2(e.target.value);
+                                if (formatted !== e.target.value) {
+                                  setVariants((prev) =>
+                                    prev.map((row, idx) => (idx === i ? { ...row, costPrice: formatted } : row))
+                                  );
+                                }
                               }}
                             />
                           </td>
@@ -1761,9 +1996,315 @@ export function ProductEditor({ catalogItemId }: { catalogItemId?: string }) {
                   </tbody>
                 </table>
               </div>
+              {core.trackInventory && (() => {
+                const allocated = variants.reduce(
+                  (sum, v) => sum + Math.max(0, Math.floor(Number(v.openingQuantity) || 0)),
+                  0
+                );
+                const maxTotal =
+                  core.openingQuantity.trim() !== ''
+                    ? Math.max(0, Math.floor(Number(core.openingQuantity) || 0))
+                    : null;
+                const over = maxTotal !== null && allocated > maxTotal;
+                return (
+                  <div
+                    className={`flex flex-wrap items-center justify-between gap-2 rounded-md px-3 py-2 text-xs ${
+                      over
+                        ? 'bg-destructive/10 text-destructive border border-destructive/30'
+                        : 'bg-muted/40 text-muted-foreground'
+                    }`}
+                  >
+                    <span>
+                      Allocated across {variants.length} variant{variants.length === 1 ? '' : 's'}:{' '}
+                      <strong className={over ? 'text-destructive' : 'text-foreground'}>
+                        {allocated}
+                      </strong>
+                      {maxTotal !== null ? ` / ${maxTotal} Total Quantity` : ''}
+                    </span>
+                    {over && (
+                      <span className="font-medium">
+                        Exceeds Total Quantity by {allocated - maxTotal!} — reduce variant quantities or increase Total Quantity.
+                      </span>
+                    )}
+                  </div>
+                );
+              })()}
               <p className="text-xs text-muted-foreground">
                 Inventory is tracked per variant at the selected warehouse (Ethos / Zaam stock model).
               </p>
+            </div>
+          </Card>
+
+          <Card title="Groups (Bulk Packs)">
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-muted-foreground">
+                  Create bulk selling groups from your variants (e.g., 200-unit pack or 5-unit pack). Selling a group deducts the group&apos;s unit quantity from the variant&apos;s stock.
+                </p>
+                <button
+                  type="button"
+                  className="btn btn-outline text-xs inline-flex items-center gap-1.5"
+                  disabled={!variants.length}
+                  onClick={() => {
+                    const v = variants[0];
+                    if (!v) return;
+                    const vLabel =
+                      [v.option1Value, v.option2Value, v.option3Value].filter(Boolean).join(' / ') ||
+                      v.name ||
+                      v.variantSku ||
+                      'Default';
+                    const defaultUnit = Number(v.sellingPrice || core.sellingPrice || 0);
+                    const defaultQty = 10;
+                    const existingGroupSkus = new Set(variantGroups.map((row) => row.groupSku.trim().toUpperCase()));
+                    const vSku = v.variantSku || 'SKU';
+                    const uniqueNum = Date.now().toString().slice(-4);
+                    let autoGroupSku = `${vSku}-G${defaultQty}-${uniqueNum}`;
+                    let suffix = 2;
+                    while (existingGroupSkus.has(autoGroupSku.toUpperCase())) {
+                      autoGroupSku = `${vSku}-G${defaultQty}-${uniqueNum}-${suffix++}`;
+                    }
+                    setVariantGroups((prev) => [
+                      ...prev,
+                      {
+                        key: `new-group-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                        variantKey: v.key,
+                        variantId: v.id,
+                        name: `${vLabel} × ${defaultQty}`,
+                        groupSku: autoGroupSku,
+                        quantity: String(defaultQty),
+                        unitPrice: defaultUnit > 0 ? String(defaultUnit) : '',
+                        totalPrice: defaultUnit > 0 ? (defaultUnit * defaultQty).toFixed(2) : '',
+                        status: 'active'
+                      }
+                    ]);
+                    markDirty();
+                  }}
+                >
+                  <Plus className="h-3.5 w-3.5" /> Add group
+                </button>
+              </div>
+
+              {variantGroups.length > 0 ? (
+                <div className="space-y-3">
+                  {variantGroups.map((g, idx) => {
+                    const matchedVar =
+                      variants.find((v) => v.key === g.variantKey || (g.variantId && v.id === g.variantId)) ||
+                      variants[0];
+                    const varStock = Number(matchedVar?.openingQuantity || 0);
+                    const packQty = Math.max(1, Math.round(Number(g.quantity) || 1));
+                    const availGroups = Math.floor(varStock / packQty);
+                    return (
+                      <div key={g.key} className="rounded-xl border border-border bg-muted/15 p-3 space-y-3">
+                        <div className="grid gap-3 sm:grid-cols-12 items-end">
+                          <label className="text-xs sm:col-span-4">
+                            <span className="block font-medium text-muted-foreground mb-1">Variant</span>
+                            <select
+                              className="input text-xs w-full"
+                              value={g.variantKey}
+                              onChange={(e) => {
+                                const nextKey = e.target.value;
+                                const nextVar = variants.find((v) => v.key === nextKey);
+                                setVariantGroups((prev) =>
+                                  prev.map((row, i) =>
+                                    i === idx
+                                      ? { ...row, variantKey: nextKey, variantId: nextVar?.id }
+                                      : row
+                                  )
+                                );
+                                markDirty();
+                              }}
+                            >
+                              {variants.map((v) => {
+                                const vLabel =
+                                  [v.option1Value, v.option2Value, v.option3Value].filter(Boolean).join(' / ') ||
+                                  v.name ||
+                                  v.variantSku ||
+                                  'Default';
+                                return (
+                                  <option key={v.key} value={v.key}>
+                                    {vLabel} ({v.openingQuantity || 0} avail)
+                                  </option>
+                                );
+                              })}
+                            </select>
+                          </label>
+
+                          <label className="text-xs sm:col-span-4">
+                            <span className="block font-medium text-muted-foreground mb-1">Group Name</span>
+                            <input
+                              className="input text-xs w-full"
+                              placeholder="e.g. Pack of 200"
+                              value={g.name}
+                              onChange={(e) => {
+                                const name = e.target.value;
+                                setVariantGroups((prev) =>
+                                  prev.map((row, i) => (i === idx ? { ...row, name } : row))
+                                );
+                                markDirty();
+                              }}
+                            />
+                          </label>
+
+                          <label className="text-xs sm:col-span-2">
+                            <span className="block font-medium text-muted-foreground mb-1">
+                              Group SKU <span className="text-destructive">*</span>
+                            </span>
+                            <input
+                              className="input text-xs w-full"
+                              placeholder="e.g. SKU-G10"
+                              value={g.groupSku}
+                              onChange={(e) => {
+                                const groupSku = e.target.value;
+                                setVariantGroups((prev) =>
+                                  prev.map((row, i) => (i === idx ? { ...row, groupSku } : row))
+                                );
+                                markDirty();
+                              }}
+                              onBlur={(e) => {
+                                if (!e.target.value.trim()) {
+                                  const v = variants.find((x) => x.key === g.variantKey || x.id === g.variantId) || variants[0];
+                                  const uniqueNum = Date.now().toString().slice(-4);
+                                  const base = `${v?.variantSku || 'SKU'}-G${g.quantity || 10}-${uniqueNum}`;
+                                  const used = new Set(variantGroups.filter((_, i) => i !== idx).map((r) => r.groupSku.trim().toUpperCase()));
+                                  let finalSku = base;
+                                  let s = 2;
+                                  while (used.has(finalSku.toUpperCase())) {
+                                    finalSku = `${base}-${s++}`;
+                                  }
+                                  setVariantGroups((prev) =>
+                                    prev.map((row, i) => (i === idx ? { ...row, groupSku: finalSku } : row))
+                                  );
+                                  markDirty();
+                                }
+                              }}
+                            />
+                          </label>
+
+                          <div className="sm:col-span-2 flex items-end gap-2">
+                            <label className="text-xs flex-1">
+                              <span className="block font-medium text-muted-foreground mb-1">Status</span>
+                              <select
+                                className="input text-xs w-full"
+                                value={g.status}
+                                onChange={(e) => {
+                                  const status = e.target.value as 'active' | 'inactive';
+                                  setVariantGroups((prev) =>
+                                    prev.map((row, i) => (i === idx ? { ...row, status } : row))
+                                  );
+                                  markDirty();
+                                }}
+                              >
+                                <option value="active">Active</option>
+                                <option value="inactive">Inactive</option>
+                              </select>
+                            </label>
+                            <button
+                              type="button"
+                              className="mb-1 rounded-md p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                              title="Remove group"
+                              onClick={() => {
+                                if (g.id) setRemovedGroupIds((ids) => [...ids, g.id!]);
+                                setVariantGroups((prev) => prev.filter((_, i) => i !== idx));
+                                markDirty();
+                              }}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="grid gap-3 sm:grid-cols-4 items-end pt-2 border-t border-border/60">
+                          <label className="text-xs">
+                            <span className="block font-medium text-muted-foreground mb-1">Units / Group</span>
+                            <input
+                              className="input text-xs w-full"
+                              type="number"
+                              min="1"
+                              step="1"
+                              value={g.quantity}
+                              onChange={(e) => {
+                                const quantity = e.target.value;
+                                const q = Math.max(1, Number(quantity) || 1);
+                                const u = Number(g.unitPrice);
+                                const t = Number(g.totalPrice);
+                                let nextTotal = g.totalPrice;
+                                let nextUnit = g.unitPrice;
+                                if (g.unitPrice !== '' && !Number.isNaN(u)) {
+                                  nextTotal = (u * q).toFixed(2);
+                                } else if (g.totalPrice !== '' && !Number.isNaN(t)) {
+                                  nextUnit = (t / q).toFixed(4);
+                                }
+                                setVariantGroups((prev) =>
+                                  prev.map((row, i) =>
+                                    i === idx
+                                      ? { ...row, quantity, unitPrice: nextUnit, totalPrice: nextTotal }
+                                      : row
+                                  )
+                                );
+                                markDirty();
+                              }}
+                            />
+                          </label>
+
+                          <label className="text-xs">
+                            <span className="block font-medium text-muted-foreground mb-1">
+                              Price / Unit ({currencySymbol})
+                            </span>
+                            <input
+                              className="input text-xs w-full"
+                              type="number"
+                              min="0"
+                              step="0.0001"
+                              placeholder="0.00"
+                              value={g.unitPrice}
+                              onChange={(e) => {
+                                const unitPrice = e.target.value;
+                                const u = Number(unitPrice);
+                                const q = Math.max(1, Number(g.quantity) || 1);
+                                const totalPrice =
+                                  unitPrice !== '' && !Number.isNaN(u) ? (u * q).toFixed(2) : '';
+                                setVariantGroups((prev) =>
+                                  prev.map((row, i) =>
+                                    i === idx ? { ...row, unitPrice, totalPrice } : row
+                                  )
+                                );
+                                markDirty();
+                              }}
+                            />
+                          </label>
+
+                          <label className="text-xs">
+                            <span className="block font-medium text-muted-foreground mb-1">
+                              Total Group Price ({currencySymbol})
+                            </span>
+                            <input
+                              className="input text-xs w-full bg-muted/40 cursor-not-allowed font-semibold text-foreground"
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              readOnly
+                              tabIndex={-1}
+                              placeholder="0.00"
+                              value={g.totalPrice}
+                            />
+                          </label>
+
+                          <div className="flex items-center justify-between rounded-lg bg-muted/50 px-3 py-2 text-xs">
+                            <span className="text-muted-foreground">Avail. Groups</span>
+                            <span className="font-semibold text-foreground">
+                              {availGroups} {availGroups === 1 ? 'group' : 'groups'}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="rounded-lg border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
+                  No bulk groups configured yet. Click &ldquo;Add group&rdquo; to create pack sizes (e.g. 200 units, 50 units, 5 units) for any variant.
+                </div>
+              )}
             </div>
           </Card>
 

@@ -1399,6 +1399,82 @@ export async function deleteBundleItem(id: string) {
   return status === 204;
 }
 
+export type VariantGroupRow = {
+  id: string;
+  name: string;
+  groupSku?: string | null;
+  quantity: number;
+  unitPrice: number;
+  totalPrice: number;
+  currency: string;
+  status: 'active' | 'inactive';
+  notes?: string | null;
+  variantStockQty?: number;
+  availableGroupCount?: number;
+  catalogItem?: { id: string; sku: string; name: string };
+  variant?: { id: string; variantSku: string; name?: string | null };
+};
+
+export async function listVariantGroups(params?: {
+  catalogItemId?: string;
+  variantId?: string;
+  status?: string;
+  search?: string;
+}) {
+  const queryParams = new URLSearchParams();
+  if (params?.catalogItemId) queryParams.append('catalogItemId', params.catalogItemId);
+  if (params?.variantId) queryParams.append('variantId', params.variantId);
+  if (params?.status) queryParams.append('status', params.status);
+  if (params?.search) queryParams.append('search', params.search);
+  const query = queryParams.toString() ? `?${queryParams.toString()}` : '';
+  const { data } = await axios.get(`${API_BASE}/api/catalog/variant-groups${query}`, { headers: authHeaders() });
+  return data as { data: VariantGroupRow[] };
+}
+
+export async function getVariantGroup(id: string) {
+  const { data } = await axios.get(`${API_BASE}/api/catalog/variant-groups/${id}`, { headers: authHeaders() });
+  return data as { data: VariantGroupRow };
+}
+
+export async function createVariantGroup(payload: {
+  catalogItemId: string;
+  variantId: string;
+  name: string;
+  groupSku?: string | null;
+  quantity: number;
+  unitPrice?: number;
+  totalPrice?: number;
+  currency?: string;
+  status?: 'active' | 'inactive';
+  notes?: string | null;
+}) {
+  const { data } = await axios.post(`${API_BASE}/api/catalog/variant-groups`, payload, { headers: authHeaders() });
+  return data as { data: VariantGroupRow };
+}
+
+export async function updateVariantGroup(
+  id: string,
+  payload: {
+    variantId?: string;
+    name?: string;
+    groupSku?: string | null;
+    quantity?: number;
+    unitPrice?: number;
+    totalPrice?: number;
+    currency?: string;
+    status?: 'active' | 'inactive';
+    notes?: string | null;
+  }
+) {
+  const { data } = await axios.patch(`${API_BASE}/api/catalog/variant-groups/${id}`, payload, { headers: authHeaders() });
+  return data as { data: VariantGroupRow };
+}
+
+export async function deleteVariantGroup(id: string) {
+  const { status } = await axios.delete(`${API_BASE}/api/catalog/variant-groups/${id}`, { headers: authHeaders() });
+  return status === 204;
+}
+
 // PROMOTIONAL PRICES
 export async function listPromotionalPrices(params?: {
   variantId?: string;
@@ -3449,15 +3525,18 @@ export async function getOrderLine(id: string) {
 
 export async function createOrderLine(payload: {
   orderId: string;
-  variantId: string;
-  sku: string;
-  name: string;
-  quantity: number;
-  unitPrice: number;
+  variantId?: string;
+  variantGroupId?: string;
+  groupCount?: number;
+  deductStock?: boolean;
+  sku?: string;
+  name?: string;
+  quantity?: number;
+  unitPrice?: number;
   discountAmount?: number;
   taxRate?: number;
   taxAmount?: number;
-  lineTotal: number;
+  lineTotal?: number;
   costPrice?: number;
   warehouseId?: string;
   fulfillmentStatus?: 'pending' | 'allocated' | 'picked' | 'packed' | 'shipped' | 'cancelled';
@@ -7378,11 +7457,14 @@ export async function createPmTask(payload: {
   description?: string | null;
   assigneeUserId?: string | null;
   status?: string;
+  visibility?: 'project_team' | 'assigned_only';
   priority?: string;
   dueDate?: string | null;
   estimateHours?: number;
   loggedHours?: number;
   progressPct?: number;
+  subtasks?: { title: string; assigneeUserId?: string | null }[];
+  attachments?: { fileName: string; fileUrl: string; fileType?: string | null; fileSize?: number | null }[];
 }) {
   const { data } = await axios.post(`${API_BASE}/api/pm/tasks`, payload, { headers: authHeaders() });
   return data as { data: any };
@@ -7408,6 +7490,71 @@ export async function addPmTaskDependency(taskId: string, payload: { dependsOnTa
     payload,
     { headers: authHeaders() }
   );
+  return data as { data: any };
+}
+
+export async function getPmWorkspace(organizationId?: string) {
+  const { data } = await axios.get(`${API_BASE}/api/pm/workspace${pmQuery({ organizationId })}`, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+export async function addPmSubtask(taskId: string, payload: { title: string; assigneeUserId?: string | null }) {
+  const { data } = await axios.post(`${API_BASE}/api/pm/tasks/${taskId}/subtasks`, payload, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+export async function updatePmSubtask(taskId: string, subtaskId: string, payload: { title?: string; isCompleted?: boolean; assigneeUserId?: string | null }) {
+  const { data } = await axios.patch(`${API_BASE}/api/pm/tasks/${taskId}/subtasks/${subtaskId}`, payload, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+export async function removePmSubtask(taskId: string, subtaskId: string) {
+  const { data } = await axios.delete(`${API_BASE}/api/pm/tasks/${taskId}/subtasks/${subtaskId}`, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+export async function addPmComment(taskId: string, payload: { body: string; type?: 'comment' | 'update' }) {
+  const { data } = await axios.post(`${API_BASE}/api/pm/tasks/${taskId}/comments`, payload, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+export async function removePmComment(taskId: string, commentId: string) {
+  const { data } = await axios.delete(`${API_BASE}/api/pm/tasks/${taskId}/comments/${commentId}`, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+export async function addPmAttachment(taskId: string, payload: { fileName: string; fileUrl: string; fileType?: string | null; fileSize?: number | null }) {
+  const { data } = await axios.post(`${API_BASE}/api/pm/tasks/${taskId}/attachments`, payload, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+export async function removePmAttachment(taskId: string, attachmentId: string) {
+  const { data } = await axios.delete(`${API_BASE}/api/pm/tasks/${taskId}/attachments/${attachmentId}`, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+export async function startPmTaskTimer(taskId: string, description?: string) {
+  const { data } = await axios.post(`${API_BASE}/api/pm/tasks/${taskId}/time-logs/start`, { description }, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+export async function stopPmTaskTimer(taskId: string, description?: string) {
+  const { data } = await axios.post(`${API_BASE}/api/pm/tasks/${taskId}/time-logs/stop`, { description }, { headers: authHeaders() });
+  return data as { data: any; loggedHours?: number };
+}
+
+export async function listPmTimeLogs(params?: { organizationId?: string; projectId?: string; taskId?: string; userId?: string; limit?: number }) {
+  const { data } = await axios.get(`${API_BASE}/api/pm/time-logs${pmQuery(params)}`, { headers: authHeaders() });
+  return data as { data: any[]; meta?: any };
+}
+
+export async function updatePmTimeLog(logId: string, payload: { startedAt?: string; endedAt?: string | null; durationSeconds?: number; description?: string | null }) {
+  const { data } = await axios.patch(`${API_BASE}/api/pm/time-logs/${logId}`, payload, { headers: authHeaders() });
+  return data as { data: any; loggedHours?: number };
+}
+
+export async function removePmTimeLog(logId: string) {
+  const { data } = await axios.delete(`${API_BASE}/api/pm/time-logs/${logId}`, { headers: authHeaders() });
   return data as { data: any };
 }
 

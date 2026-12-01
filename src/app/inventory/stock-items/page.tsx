@@ -342,11 +342,6 @@ export default function StockItemsPage() {
       cell: ({ row }) => <span className="text-sm text-muted-foreground">{row.original.warehouse?.name || 'N/A'}</span>
     },
     {
-      accessorKey: 'bin.code',
-      header: 'Bin',
-      cell: ({ row }) => <span className="text-sm text-muted-foreground">{row.original.bin?.code || '—'}</span>
-    },
-    {
       accessorKey: 'quantityOnHand',
       header: 'On Hand',
       cell: ({ row }) => <span className="font-medium">{row.original.quantityOnHand || 0}</span>
@@ -489,18 +484,6 @@ export default function StockItemsPage() {
                 <h1 className="text-3xl font-bold">Stock Items</h1>
                 <p className="text-muted-foreground mt-1">View and manage inventory stock levels</p>
               </div>
-              {canCreate && (
-              <button
-                onClick={() => {
-                  setShowCreate(true);
-                  resetForm();
-                }}
-                className="flex items-center gap-2 px-4 py-2 bg-zaam-500 text-white rounded hover:bg-zaam-600 transition-colors"
-              >
-                <Plus className="h-4 w-4" />
-                Add Stock Item
-              </button>
-              )}
             </div>
 
             {loading ? (
@@ -802,40 +785,6 @@ export default function StockItemsPage() {
                         <div className="px-4 py-2 border border-border rounded-lg bg-muted text-muted-foreground">
                           {editing.warehouse?.name || 'N/A'}
                         </div>
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium mb-2">Rack</label>
-                        <SearchableSelect
-                          value={form.rackId}
-                          onChange={(rackId) => setForm((prev) => ({ ...prev, rackId, binId: '' }))}
-                          placeholder="Search rack…"
-                          emptyLabel="All racks"
-                          options={racks
-                            .filter((r) => r.status === 'active' || r.id === form.rackId)
-                            .map((r) => ({
-                              value: String(r.id),
-                              label: r.name && r.name !== r.code ? `${r.code} — ${r.name}` : r.code,
-                              searchText: `${r.code || ''} ${r.name || ''}`
-                            }))}
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm font-medium mb-2">Bin</label>
-                        <SearchableSelect
-                          value={form.binId}
-                          onChange={(binId) => setForm((prev) => ({ ...prev, binId }))}
-                          placeholder="Search bin…"
-                          emptyLabel="No bin"
-                          options={filteredBins
-                            .filter((b) => b.status === 'active' || b.id === form.binId)
-                            .map((b) => ({
-                              value: String(b.id),
-                              label: [b.code, b.name, b.rack?.code ? `rack ${b.rack.code}` : null]
-                                .filter(Boolean)
-                                .join(' — '),
-                              searchText: `${b.code || ''} ${b.name || ''} ${b.rack?.code || ''}`
-                            }))}
-                        />
                       </div>
                       <div>
                         <label className="block text-sm font-medium mb-2">Quantity On Hand</label>

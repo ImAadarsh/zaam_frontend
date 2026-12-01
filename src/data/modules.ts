@@ -14,7 +14,7 @@ export const modules = [
   },
   {
     slug: 'channels', name: 'Channels & Integrations', icon: Plug, color: '#3D5CF5',
-    description: 'Channel mappings, WordPress, EPOS/GoodTill, order sync'
+    description: 'Shopify, WordPress/WooCommerce connected stores and automated synchronization'
   },
   {
     slug: 'inventory', name: 'Inventory', icon: Boxes, color: '#0A0A0A',

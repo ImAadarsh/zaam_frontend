@@ -299,20 +299,16 @@ function ModuleNavSections({ hasRole }: NavCtx) {
           {hasRole(['ADMIN', 'SUPER_ADMIN', 'WAREHOUSE_MANAGER', 'SALES_REP']) && (
             <>
               <NavSubHeader label="Core Catalog" />
-              <Item href="/catalog/items" icon={<Package2 size={18} />} label="Catalog item" active={pathname?.startsWith('/catalog/items')} />
-              <Item href="/catalog/variants" icon={<Tag size={18} />} label="Variant(s)" active={pathname?.startsWith('/catalog/variants')} />
+              <Item href="/catalog/items" icon={<Package2 size={18} />} label="Products" active={pathname?.startsWith('/catalog/items')} />
               <Item href="/catalog/classifications" icon={<FolderTree size={18} />} label="Classification(s)" active={pathname?.startsWith('/catalog/classifications')} />
               <Item href="/catalog/product-media" icon={<ImageIcon size={18} />} label="Product media" active={pathname?.startsWith('/catalog/product-media')} />
             </>
           )}
-          {hasRole(['ADMIN', 'SUPER_ADMIN', 'SALES_REP', 'FINANCE']) && (
-            <>
-              <NavSubHeader label="Pricing & Tax" />
-              <Item href="/catalog/price-lists" icon={<DollarSign size={18} />} label="Price list(s)" active={pathname?.startsWith('/catalog/price-lists')} />
-            </>
-          )}
           {hasRole(['ADMIN', 'SUPER_ADMIN', 'FINANCE']) && (
-            <Item href="/catalog/tax-codes" icon={<Receipt size={18} />} label="Tax codes" active={pathname?.startsWith('/catalog/tax-codes')} />
+            <>
+              <NavSubHeader label="Tax" />
+              <Item href="/catalog/tax-codes" icon={<Receipt size={18} />} label="Tax codes" active={pathname?.startsWith('/catalog/tax-codes')} />
+            </>
           )}
           {hasRole(['ADMIN', 'SUPER_ADMIN', 'WAREHOUSE_MANAGER']) && (
             <>
@@ -323,24 +319,8 @@ function ModuleNavSections({ hasRole }: NavCtx) {
         </ModuleGroup>
 
         <ModuleGroup slug="channels" label="Channels & Integrations" icon={Plug}>
-          <Item href="/channels/dashboard" icon={<LayoutDashboard size={18} />} label="Overview" active={pathname === '/channels/dashboard'} />
-          {hasRole(['ADMIN', 'SUPER_ADMIN', 'WAREHOUSE_MANAGER', 'SALES_REP']) && (
-            <>
-              <NavSubHeader label="Connected Channels" />
-              <Item href="/catalog/wordpress-channels" icon={<Globe size={18} />} label="WordPress Channels" active={pathname?.startsWith('/catalog/wordpress-channels')} />
-              <Item href="/catalog/epos-channels" icon={<ShoppingCart size={18} />} label="EPOS / GoodTill" active={pathname?.startsWith('/catalog/epos-channels')} />
-
-              <NavSubHeader label="Mappings & Ingestion" />
-              <Item href="/catalog/channel-mappings" icon={<Share2 size={18} />} label="Channel Mappings" active={pathname?.startsWith('/catalog/channel-mappings')} />
-              <Item href="/catalog/import-channels" icon={<Upload size={18} />} label="Import Channels" active={pathname?.startsWith('/catalog/import-channels')} />
-            </>
-          )}
-          {hasRole(['ADMIN', 'SUPER_ADMIN']) && (
-            <>
-              <NavSubHeader label="Sync Operations" />
-              <Item href="/orders/channel-sync" icon={<Download size={18} />} label="Order Channel Sync" active={pathname?.startsWith('/orders/channel-sync')} />
-            </>
-          )}
+          <Item href="/channels/stores" icon={<Store size={18} />} label="Connected Stores" active={pathname === '/channels/stores' || pathname === '/channels/dashboard'} />
+          <Item href="/channels/how-to-connect" icon={<BookOpen size={18} />} label="How to Connect" active={pathname === '/channels/how-to-connect'} />
         </ModuleGroup>
 
         <ModuleGroup slug="inventory" label="Inventory" icon={Boxes}>
@@ -349,7 +329,6 @@ function ModuleNavSections({ hasRole }: NavCtx) {
             <>
               <NavSubHeader label="Warehouse Setup" />
               <Item href="/inventory/warehouses" icon={<Warehouse size={18} />} label="Warehouses" active={pathname?.startsWith('/inventory/warehouses')} />
-              <Item href="/inventory/bins" icon={<Boxes size={18} />} label="Bins" active={pathname?.startsWith('/inventory/bins')} />
 
               <NavSubHeader label="Stock Control" />
               <Item href="/inventory/stock-items" icon={<Package2 size={18} />} label="Stock Items" active={pathname?.startsWith('/inventory/stock-items')} />
@@ -578,9 +557,11 @@ function ModuleNavSections({ hasRole }: NavCtx) {
           {hasRole(['ADMIN', 'SUPER_ADMIN', 'PROJECT_MANAGER']) && (
             <>
               <NavSubHeader label="Jobs & Execution" />
+              <Item href="/projects/workspace" icon={<Briefcase size={18} />} label="My Workspace" active={pathname?.startsWith('/projects/workspace')} />
               <Item href="/projects/projects" icon={<FolderKanban size={18} />} label="Projects" active={pathname?.startsWith('/projects/projects')} />
               <Item href="/projects/work-orders" icon={<ClipboardList size={18} />} label="Work Orders" active={pathname?.startsWith('/projects/work-orders')} />
               <Item href="/projects/tasks" icon={<CheckSquare size={18} />} label="Tasks" active={pathname?.startsWith('/projects/tasks')} />
+              <Item href="/projects/time-logs" icon={<Clock size={18} />} label="Time Logs" active={pathname?.startsWith('/projects/time-logs')} />
 
               <NavSubHeader label="Timeline & Planning" />
               <Item href="/projects/schedule" icon={<Calendar size={18} />} label="Schedule" active={pathname?.startsWith('/projects/schedule')} />

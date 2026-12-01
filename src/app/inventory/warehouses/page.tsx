@@ -258,7 +258,7 @@ export default function WarehousesPage() {
       cell: ({ row }) => (
         <LocationStatusBadge
           status={row.original.status}
-          title={row.original.status !== 'active' ? 'Not selectable for new operations; its bins are shown as unavailable' : undefined}
+          title={row.original.status !== 'active' ? 'Not selectable for new operations' : undefined}
         />
       )
     },
@@ -513,7 +513,7 @@ export default function WarehousesPage() {
                         </select>
                         {form.status !== 'active' && (
                           <p className="mt-1 text-xs text-amber-700">
-                            Inactive / maintenance warehouses cannot be chosen for new bins, purchase orders, receiving,
+                            Inactive / maintenance warehouses cannot be chosen for new purchase orders, receiving,
                             transfers, adjustments or counts. Existing records and stock stay visible.
                           </p>
                         )}

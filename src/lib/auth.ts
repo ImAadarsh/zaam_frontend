@@ -10,6 +10,7 @@ export type Session = {
     roles: string[];
     /** Allowed panel page keys from role page permissions; null = unrestricted, undefined = not loaded yet. */
     pages?: string[] | null;
+    pageModes?: Record<string, 'read' | 'write'> | null;
   };
 };
 

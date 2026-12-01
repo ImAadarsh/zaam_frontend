@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { Header } from '@/components/header';
-import { getOrder, listOrderLines, listOrderAddresses, listOrderNotes, createOrderLine, updateOrderLine, deleteOrderLine, createOrderAddress, updateOrderAddress, deleteOrderAddress, createOrderNote, updateOrderNote, deleteOrderNote, listVariants, listWarehouses, listInvoices, generateInvoices, listDhlShipments, createDhlShipment, getDhlShipmentLabel, trackDhlShipment, cancelDhlShipment, createPayment, listPayments, createManualShipment, listFulfillmentShipments } from '@/lib/api';
+import { getOrder, updateOrder, listOrderLines, listOrderAddresses, listOrderNotes, createOrderLine, updateOrderLine, deleteOrderLine, createOrderAddress, updateOrderAddress, deleteOrderAddress, createOrderNote, updateOrderNote, deleteOrderNote, listVariants, listVariantGroups, type VariantGroupRow, listWarehouses, listInvoices, generateInvoices, listDhlShipments, createDhlShipment, getDhlShipmentLabel, trackDhlShipment, cancelDhlShipment, createPayment, listPayments, createManualShipment, listFulfillmentShipments } from '@/lib/api';
 import { toast } from 'sonner';
 import { useSession } from '@/hooks/use-session';
 import { useRoleCheck } from '@/hooks/use-role-check';
@@ -77,8 +77,12 @@ export default function OrderDetailPage() {
   });
 
   // Forms
+  const [variantGroups, setVariantGroups] = useState<VariantGroupRow[]>([]);
   const [lineForm, setLineForm] = useState({
     variantId: '',
+    variantGroupId: '',
+    groupCount: 1,
+    deductStock: false,
     sku: '',
     name: '',
     quantity: 1,
@@ -127,18 +131,20 @@ export default function OrderDetailPage() {
     try {
       setLoading(true);
       const orgId = session?.user?.organizationId;
-      const [orderRes, linesRes, addressesRes, notesRes, variantsRes, warehousesRes, dhlRes, shipRes] = await Promise.all([
+      const [orderRes, linesRes, addressesRes, notesRes, variantsRes, groupsRes, warehousesRes, dhlRes, shipRes] = await Promise.all([
         getOrder(orderId),
         listOrderLines({ orderId }),
         listOrderAddresses({ orderId }),
         listOrderNotes({ orderId }),
         listVariants(),
+        listVariantGroups({ status: 'active' }).catch(() => ({ data: [] })),
         listWarehouses(),
         listDhlShipments({ orderId }).catch(() => ({ data: [] })),
         orgId
           ? listFulfillmentShipments({ organizationId: orgId }).catch(() => ({ data: [] }))
           : Promise.resolve({ data: [] })
       ]);
+      setVariantGroups(groupsRes.data || []);
       setOrder(orderRes.data);
       setLines(linesRes.data || []);
       setAddresses(addressesRes.data || []);
@@ -217,16 +223,26 @@ export default function OrderDetailPage() {
     }
     try {
       if (editingLine) {
-        await updateOrderLine(editingLine.id, lineForm);
+        const { variantGroupId: _vg, groupCount: _gc, deductStock: _ds, ...updatePayload } = lineForm;
+        await updateOrderLine(editingLine.id, updatePayload);
         toast.success('Order line updated');
       } else {
-        await createOrderLine({ orderId, ...lineForm });
+        await createOrderLine({
+          orderId,
+          ...lineForm,
+          variantGroupId: lineForm.variantGroupId || undefined,
+          groupCount: lineForm.variantGroupId ? lineForm.groupCount : undefined,
+          deductStock: lineForm.deductStock || undefined
+        });
         toast.success('Order line added');
       }
       setShowLineModal(false);
       setEditingLine(null);
       setLineForm({
         variantId: '',
+        variantGroupId: '',
+        groupCount: 1,
+        deductStock: false,
         sku: '',
         name: '',
         quantity: 1,
@@ -581,7 +597,69 @@ export default function OrderDetailPage() {
                 </div>
                 <div>
                   <h3 className="text-sm font-medium text-muted-foreground mb-1">Status</h3>
-                  <p className="text-lg font-semibold capitalize">{order.status}</p>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={order.status}
+                      onChange={async (e) => {
+                        const newStatus = e.target.value as any;
+                        const isCancelling = newStatus === 'cancelled';
+                        if (isCancelling && !confirm('Are you sure you want to cancel this order? This will restock all inventory to the warehouse and sync cancellation to connected channels.')) {
+                          return;
+                        }
+                        try {
+                          await updateOrder(order.id, {
+                            status: newStatus,
+                            ...(isCancelling ? { fulfillmentStatus: 'cancelled' } : {})
+                          });
+                          toast.success(`Order status updated to ${newStatus}`);
+                          loadData();
+                        } catch (err: any) {
+                          toast.error(err?.response?.data?.error?.message || 'Failed to update order status');
+                        }
+                      }}
+                      className="select select-sm font-semibold capitalize bg-card border border-border rounded px-2 py-1 text-sm"
+                    >
+                      <option value="pending">Pending</option>
+                      <option value="confirmed">Confirmed</option>
+                      <option value="processing">Processing</option>
+                      <option value="completed">Completed</option>
+                      <option value="on_hold">On Hold</option>
+                      <option value="cancelled">Cancelled (Restock)</option>
+                      <option value="refunded">Refunded</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <h3 className="text-sm font-medium text-muted-foreground mb-1">Fulfillment Status</h3>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={order.fulfillmentStatus || 'pending'}
+                      onChange={async (e) => {
+                        const newFulfillment = e.target.value as any;
+                        const isCancelling = newFulfillment === 'cancelled';
+                        if (isCancelling && !confirm('Cancel fulfillment and restock inventory?')) {
+                          return;
+                        }
+                        try {
+                          await updateOrder(order.id, {
+                            fulfillmentStatus: newFulfillment,
+                            ...(isCancelling ? { status: 'cancelled' } : {})
+                          });
+                          toast.success(`Fulfillment status updated to ${newFulfillment}`);
+                          loadData();
+                        } catch (err: any) {
+                          toast.error(err?.response?.data?.error?.message || 'Failed to update fulfillment status');
+                        }
+                      }}
+                      className="select select-sm font-semibold capitalize bg-card border border-border rounded px-2 py-1 text-sm"
+                    >
+                      <option value="pending">Pending</option>
+                      <option value="processing">Processing</option>
+                      <option value="partially_fulfilled">Partially Fulfilled</option>
+                      <option value="fulfilled">Fulfilled</option>
+                      <option value="cancelled">Cancelled</option>
+                    </select>
+                  </div>
                 </div>
                 <div>
                   <h3 className="text-sm font-medium text-muted-foreground mb-1">Customer</h3>
@@ -661,6 +739,9 @@ export default function OrderDetailPage() {
                     setEditingLine(null);
                     setLineForm({
                       variantId: '',
+                      variantGroupId: '',
+                      groupCount: 1,
+                      deductStock: false,
                       sku: '',
                       name: '',
                       quantity: 1,
@@ -702,6 +783,9 @@ export default function OrderDetailPage() {
                             setEditingLine(line);
                             setLineForm({
                               variantId: line.variant?.id || '',
+                              variantGroupId: line.variantGroup?.id || '',
+                              groupCount: line.groupCount || 1,
+                              deductStock: false,
                               sku: line.sku || '',
                               name: line.name || '',
                               quantity: line.quantity || 1,
@@ -962,6 +1046,84 @@ export default function OrderDetailPage() {
               </button>
             </div>
             <form onSubmit={onSaveLine} className="space-y-4">
+              {!editingLine && variantGroups.length > 0 && (
+                <div className="rounded-lg border border-border bg-muted/20 p-3 space-y-2">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium mb-1">Sell by Bulk Group (Optional)</label>
+                      <SearchableSelect
+                        value={lineForm.variantGroupId}
+                        onChange={(vgId: string) => {
+                          if (!vgId) {
+                            setLineForm((prev) => ({
+                              ...prev,
+                              variantGroupId: '',
+                              groupCount: 1,
+                              deductStock: false
+                            }));
+                            return;
+                          }
+                          const g = variantGroups.find((row) => String(row.id) === vgId);
+                          if (!g) return;
+                          const count = Math.max(1, lineForm.groupCount || 1);
+                          const totalUnits = count * g.quantity;
+                          const totalPrice = Number((count * g.totalPrice).toFixed(2));
+                          setLineForm((prev) => ({
+                            ...prev,
+                            variantGroupId: vgId,
+                            variantId: g.variant?.id ? String(g.variant.id) : prev.variantId,
+                            sku: g.groupSku || g.variant?.variantSku || prev.sku,
+                            name: `${g.name} (${count} × ${g.quantity} units)`,
+                            groupCount: count,
+                            quantity: totalUnits,
+                            unitPrice: Number(g.unitPrice),
+                            lineTotal: totalPrice,
+                            deductStock: true
+                          }));
+                        }}
+                        options={variantGroups.map((g) => ({
+                          value: String(g.id),
+                          label: `${g.name} — ${g.quantity} units @ ${g.totalPrice} (${g.availableGroupCount ?? 0} avail)`
+                        }))}
+                        emptyLabel="Select a bulk group (or pick variant below)..."
+                      />
+                    </div>
+                    {lineForm.variantGroupId && (
+                      <div>
+                        <label className="block text-xs font-medium mb-1">Number of Groups</label>
+                        <input
+                          type="number"
+                          min="1"
+                          className="input"
+                          value={lineForm.groupCount}
+                          onChange={(e) => {
+                            const count = Math.max(1, parseInt(e.target.value) || 1);
+                            const g = variantGroups.find((row) => String(row.id) === lineForm.variantGroupId);
+                            if (!g) return;
+                            const totalUnits = count * g.quantity;
+                            const totalPrice = Number((count * g.totalPrice - lineForm.discountAmount + lineForm.taxAmount).toFixed(2));
+                            setLineForm((prev) => ({
+                              ...prev,
+                              groupCount: count,
+                              quantity: totalUnits,
+                              name: `${g.name} (${count} × ${g.quantity} units)`,
+                              lineTotal: totalPrice
+                            }));
+                          }}
+                        />
+                      </div>
+                    )}
+                  </div>
+                  <label className="inline-flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={lineForm.deductStock}
+                      onChange={(e) => setLineForm((prev) => ({ ...prev, deductStock: e.target.checked }))}
+                    />
+                    Deduct {lineForm.quantity} units from variant stock on save
+                  </label>
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium mb-1.5">Variant *</label>
