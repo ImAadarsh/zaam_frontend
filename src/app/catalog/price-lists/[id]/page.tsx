@@ -491,7 +491,7 @@ export default function PriceListDetailPage() {
       <div className="flex flex-col app-main">
         <Header title="Catalog · Manage Prices" />
         <main className="flex-1 overflow-auto p-4 md:p-6">
-          <div className="max-w-7xl mx-auto space-y-6">
+          <div className="w-full space-y-6">
             <Link href="/catalog/price-lists" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
               <ArrowLeft size={16} /> Back to price lists
             </Link>

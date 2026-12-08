@@ -145,7 +145,7 @@ export default function CareersPage() {
 
       {/* Modern Navigation Header */}
       <header className="sticky top-0 z-40 bg-[#F8F9FB]/90 backdrop-blur-md border-b border-neutral-200/80 transition-all">
-        <div className="max-w-6xl mx-auto px-6 h-20 flex items-center justify-between">
+        <div className="w-full px-6 h-20 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Link href="/" className="relative h-9 w-32 block">
               <Image src="/brand/h-black.png" alt="Zaam" fill className="object-contain object-left" priority />
@@ -247,7 +247,7 @@ export default function CareersPage() {
       </section>
 
       {/* Perks & Benefits Grid */}
-      <section id="benefits" className="py-20 max-w-6xl mx-auto px-6 border-b border-neutral-200/70">
+      <section id="benefits" className="py-20 w-full px-6 border-b border-neutral-200/70">
         <div className="text-center max-w-2xl mx-auto mb-14 space-y-3">
           <span className="text-xs font-bold uppercase tracking-wider text-zaam-500">Perks & Wellbeing</span>
           <h2 className="text-3xl font-extrabold text-neutral-950">Designed for ambitious craftspeople</h2>
@@ -300,7 +300,7 @@ export default function CareersPage() {
       </section>
 
       {/* Main Job Board Section */}
-      <section id="open-roles" className="py-20 max-w-6xl mx-auto px-6">
+      <section id="open-roles" className="py-20 w-full px-6">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-zaam-500">Join Our Team</span>
@@ -463,7 +463,7 @@ export default function CareersPage() {
 
       {/* Hiring Process Section */}
       <section id="process" className="py-20 bg-white border-y border-neutral-200/70">
-        <div className="max-w-6xl mx-auto px-6">
+        <div className="w-full px-6">
           <div className="text-center max-w-2xl mx-auto mb-16 space-y-3">
             <span className="text-xs font-bold uppercase tracking-wider text-zaam-500">Transparent & Fast</span>
             <h2 className="text-3xl font-extrabold text-neutral-950">Our 4-Step Hiring Process</h2>
@@ -701,7 +701,7 @@ export default function CareersPage() {
 
       {/* Modern Enterprise Footer */}
       <footer className="border-t border-neutral-200/80 bg-white py-12 text-xs text-neutral-500">
-        <div className="max-w-6xl mx-auto px-6 space-y-6">
+        <div className="w-full px-6 space-y-6">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="relative h-7 w-24">

@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { ChannelPricingCard, type PendingChannelOverrideMap } from './channel-pricing-card';
 import { toast } from 'sonner';
 import {
   ArrowLeft,
@@ -31,6 +32,7 @@ import {
   getCatalogItem,
   listVariants,
   listVariantGroups,
+  saveItemChannelPricing,
   createVariantGroup,
   updateVariantGroup,
   deleteVariantGroup,
@@ -354,6 +356,38 @@ function skuPart(value: string) {
   return value.toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24);
 }
 
+/** Build a sellable SKU from the product SKU + option values (e.g. TSHIRT-RED-L). */
+function variantSkuFromOptions(
+  baseSku: string,
+  v: Pick<DraftVariant, 'option1Value' | 'option2Value' | 'option3Value'>
+) {
+  const base = baseSku.trim() || 'SKU';
+  const suffix = [v.option1Value, v.option2Value, v.option3Value]
+    .map((value) => skuPart(String(value || '')))
+    .filter(Boolean)
+    .join('-');
+  return suffix ? `${base}-${suffix}` : base;
+}
+
+/** Fill any blank variant SKUs with a generated, unique SKU instead of blocking save. */
+function ensureVariantSkus(rows: DraftVariant[], productSku: string): DraftVariant[] {
+  const used = new Set(
+    rows.map((row) => row.variantSku.trim().toUpperCase()).filter(Boolean)
+  );
+  let changed = false;
+  const next = rows.map((row) => {
+    if (row.variantSku.trim()) return row;
+    const base = variantSkuFromOptions(productSku, row);
+    let candidate = base;
+    let suffix = 2;
+    while (used.has(candidate.toUpperCase())) candidate = `${base}-${suffix++}`;
+    used.add(candidate.toUpperCase());
+    changed = true;
+    return { ...row, variantSku: candidate };
+  });
+  return changed ? next : rows;
+}
+
 function num(v: string) {
   const t = v.trim();
   if (!t) return undefined;
@@ -526,6 +560,7 @@ export function ProductEditor({ catalogItemId }: { catalogItemId?: string }) {
   const [variants, setVariants] = useState<DraftVariant[]>([]);
   const [removedVariantIds, setRemovedVariantIds] = useState<string[]>([]);
   const [variantGroups, setVariantGroups] = useState<DraftVariantGroup[]>([]);
+  const [pendingChannelOverrides, setPendingChannelOverrides] = useState<PendingChannelOverrideMap>({});
   const [removedGroupIds, setRemovedGroupIds] = useState<string[]>([]);
 
   const [organizations, setOrganizations] = useState<any[]>([]);
@@ -946,22 +981,27 @@ export function ProductEditor({ catalogItemId }: { catalogItemId?: string }) {
       toast.error('Add at least one variant (or leave options empty for a simple product)');
       return;
     }
-    const skus = variants.map((v) => v.variantSku.trim());
-    if (skus.some((s) => !s)) {
-      toast.error('Every variant needs a SKU');
-      return;
+    // Blank variant SKUs are generated from the product SKU + option values.
+    const saveVariants = ensureVariantSkus(variants, resolvedSku);
+    if (saveVariants !== variants) {
+      setVariants(saveVariants);
     }
+    const skus = saveVariants.map((v) => v.variantSku.trim());
     if (new Set(skus).size !== skus.length) {
       toast.error('Variant SKUs must be unique');
       return;
     }
-    if (variants.some((v) => v.sellingPrice.trim() === '' || Number.isNaN(Number(v.sellingPrice)) || Number(v.sellingPrice) <= 0)) {
+    if (saveVariants.some((v) => v.sellingPrice.trim() === '' || Number.isNaN(Number(v.sellingPrice)) || Number(v.sellingPrice) <= 0)) {
       toast.error('Selling price is required and must be greater than 0 for all variants');
       return;
     }
     if (core.trackInventory) {
-      if (variants.some((v) => v.openingQuantity.trim() === '' || Number.isNaN(Number(v.openingQuantity)) || Number(v.openingQuantity) < 0)) {
+      if (saveVariants.some((v) => v.openingQuantity.trim() === '' || Number.isNaN(Number(v.openingQuantity)) || Number(v.openingQuantity) < 0)) {
         toast.error('Available quantity is required for all variants (enter 0 or more)');
+        return;
+      }
+      if (!core.warehouseId) {
+        toast.error('Select a warehouse before saving inventory-tracked variants');
         return;
       }
     }
@@ -1007,12 +1047,12 @@ export function ProductEditor({ catalogItemId }: { catalogItemId?: string }) {
       if (!isEdit) {
         const { data: created } = await createCatalogItemWithVariants({
           ...itemPayload,
-          variants: variants.map((v, i) => buildVariantPayload(v, i))
+          variants: saveVariants.map((v, i) => buildVariantPayload(v, i))
         });
         const newId = created.id;
         const createdVariants: any[] = created.variants || [];
         const variantIdByKey = new Map<string, string>();
-        variants.forEach((v, idx) => {
+        saveVariants.forEach((v, idx) => {
           const matched =
             createdVariants.find((cv: any) => cv.variantSku === v.variantSku) || createdVariants[idx];
           if (matched?.id) variantIdByKey.set(v.key, String(matched.id));
@@ -1020,11 +1060,11 @@ export function ProductEditor({ catalogItemId }: { catalogItemId?: string }) {
 
         // Ensure groupSku is unique and non-empty for every group
         const seenGroupSkus = new Set<string>();
-        variants.forEach((v) => {
+        saveVariants.forEach((v) => {
           if (v.variantSku.trim()) seenGroupSkus.add(v.variantSku.trim().toUpperCase());
         });
         const resolvedGroups = variantGroups.map((g) => {
-          const matchedVar = variants.find((v) => v.key === g.variantKey || (g.variantId && v.id === g.variantId)) || variants[0];
+          const matchedVar = saveVariants.find((v) => v.key === g.variantKey || (g.variantId && v.id === g.variantId)) || saveVariants[0];
           const vSku = matchedVar?.variantSku?.trim() || 'SKU';
           const qty = Math.max(1, Math.round(Number(g.quantity) || 1));
           let base = g.groupSku.trim();
@@ -1057,6 +1097,25 @@ export function ProductEditor({ catalogItemId }: { catalogItemId?: string }) {
           });
         }
         if (pendingImages.length || pendingLibraryMedia.length) await uploadPendingMedia(newId);
+        const overrideEntries: Array<{ targetType: 'variant' | 'group'; targetId: string; channelKey: string; overridePrice: number | null }> = [];
+        saveVariants.forEach((sv, idx) => {
+          const targetVariantId = variantIdByKey.get(sv.key);
+          if (!targetVariantId) return;
+          const prefix = `idx:${idx}:`;
+          Object.entries(pendingChannelOverrides).forEach(([k, val]) => {
+            if (!k.startsWith(prefix)) return;
+            const channelKey = k.slice(prefix.length);
+            overrideEntries.push({
+              targetType: 'variant',
+              targetId: String(targetVariantId),
+              channelKey,
+              overridePrice: val.trim() === '' ? null : Number(val)
+            });
+          });
+        });
+        if (overrideEntries.length) {
+          await saveItemChannelPricing(newId, overrideEntries, core.organizationId).catch(() => {});
+        }
         toast.success('Product created');
         setDirty(false);
         router.push(`/catalog/items/${newId}`);
@@ -1093,8 +1152,8 @@ export function ProductEditor({ catalogItemId }: { catalogItemId?: string }) {
       setRemovedVariantIds([]);
 
       const variantIdByKey = new Map<string, string>();
-      for (let i = 0; i < variants.length; i++) {
-        const v = variants[i];
+      for (let i = 0; i < saveVariants.length; i++) {
+        const v = saveVariants[i];
         const payload = buildVariantPayload(v, i);
         if (v.id) {
           variantIdByKey.set(v.key, v.id);
@@ -1141,11 +1200,11 @@ export function ProductEditor({ catalogItemId }: { catalogItemId?: string }) {
 
       // Ensure groupSku is unique and non-empty for every group
       const seenGroupSkusUpdate = new Set<string>();
-      variants.forEach((v) => {
+      saveVariants.forEach((v) => {
         if (v.variantSku.trim()) seenGroupSkusUpdate.add(v.variantSku.trim().toUpperCase());
       });
       const resolvedUpdateGroups = variantGroups.map((g) => {
-        const matchedVar = variants.find((v) => v.key === g.variantKey || (g.variantId && v.id === g.variantId)) || variants[0];
+        const matchedVar = saveVariants.find((v) => v.key === g.variantKey || (g.variantId && v.id === g.variantId)) || saveVariants[0];
         const vSku = matchedVar?.variantSku?.trim() || 'SKU';
         const qty = Math.max(1, Math.round(Number(g.quantity) || 1));
         let base = g.groupSku.trim();
@@ -1654,6 +1713,14 @@ export function ProductEditor({ catalogItemId }: { catalogItemId?: string }) {
                     }))}
                   />
                 </div>
+                <span className="mt-1 block text-[11px] font-normal text-muted-foreground">
+                  Warehouse ID:{' '}
+                  {core.warehouseId ? (
+                    <span className="font-mono text-foreground">{core.warehouseId}</span>
+                  ) : (
+                    'select a warehouse to see its ID'
+                  )}
+                </span>
               </label>
             </div>
             {hasOptionAxes && (
@@ -1890,6 +1957,11 @@ export function ProductEditor({ catalogItemId }: { catalogItemId?: string }) {
                                 );
                                 markDirty();
                               }}
+                              onBlur={() => {
+                                if (variants[i]?.variantSku.trim()) return;
+                                setVariants((prev) => ensureVariantSkus(prev, core.sku));
+                                markDirty();
+                              }}
                             />
                           </td>
                           <td className="px-3 py-2">
@@ -1945,6 +2017,7 @@ export function ProductEditor({ catalogItemId }: { catalogItemId?: string }) {
                               <input
                                 className="input w-20 text-xs"
                                 type="number"
+                                min="0"
                                 value={v.openingQuantity}
                                 onChange={(e) => {
                                   const openingQuantity = e.target.value;
@@ -2307,6 +2380,23 @@ export function ProductEditor({ catalogItemId }: { catalogItemId?: string }) {
               )}
             </div>
           </Card>
+
+          <ChannelPricingCard
+            itemId={catalogItemId}
+            organizationId={core.organizationId}
+            currencySymbol={currencySymbol}
+            draftVariants={variants.map((v) => ({
+              id: v.id,
+              sku: v.variantSku,
+              name: v.name,
+              price: v.sellingPrice
+            }))}
+            pendingOverrides={pendingChannelOverrides}
+            onPendingOverridesChange={(next) => {
+              setPendingChannelOverrides(next);
+              markDirty();
+            }}
+          />
 
           <Card title="Zaam extras">
             <div className="grid gap-3 sm:grid-cols-2">

@@ -2393,6 +2393,24 @@ export async function previewInventoryExcelImport(file: File) {
   };
 }
 
+export async function downloadInventoryTemplate(options: {
+  organizationId: string;
+  businessUnitId?: string;
+  warehouseIds?: string[];
+  includeSamples?: boolean;
+}) {
+  const params = new URLSearchParams();
+  params.set('organizationId', options.organizationId);
+  if (options.businessUnitId) params.set('businessUnitId', options.businessUnitId);
+  if (options.warehouseIds?.length) params.set('warehouseIds', options.warehouseIds.join(','));
+  if (options.includeSamples === false) params.set('includeSamples', 'false');
+  const { data } = await axios.get(
+    `${API_BASE}/api/catalog/inventory-import/template?${params.toString()}`,
+    { headers: authHeaders(), responseType: 'blob', timeout: 120000 }
+  );
+  return data as Blob;
+}
+
 export async function executeInventoryExcelImport(
   file: File,
   options: {
@@ -9559,5 +9577,81 @@ export async function createHrIncident(payload: Record<string, any>) {
 
 export async function updateHrIncident(id: string, payload: Record<string, any>) {
   const { data } = await axios.patch(`${API_BASE}/api/hr/incidents/${id}`, payload, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+// --- System · outbound email (SendGrid / SMTP) ---
+export async function getMailDeliveryStatus() {
+  const { data } = await axios.get(`${API_BASE}/api/system/mail/status`, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+export async function verifyMailDelivery() {
+  const { data } = await axios.post(`${API_BASE}/api/system/mail/verify`, {}, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+export async function sendTestMail(to: string) {
+  const { data } = await axios.post(`${API_BASE}/api/system/mail/test`, { to }, { headers: authHeaders() });
+  return data as { data: any };
+}
+
+export async function sendOrderConfirmationEmail(orderId: string, to?: string) {
+  const { data } = await axios.post(
+    `${API_BASE}/api/orders/orders/${orderId}/email-confirmation`,
+    to ? { to } : {},
+    { headers: authHeaders() }
+  );
+  return data as { data: { ok: boolean; to?: string; provider?: string; messageId?: string } };
+}
+
+// --- Multichannel Pricing (Overrides, Rules & Push Tracking) ---
+export type ChannelPricingRuleType = 'none' | 'percent_markup' | 'percent_discount' | 'fixed_markup' | 'fixed_discount';
+
+export interface ChannelPricingTarget {
+  channelKey: string;
+  channelType: 'epos' | 'b2b' | 'shopify' | 'wordpress';
+  connectionId: string | null;
+  label: string;
+  ruleType: ChannelPricingRuleType;
+  ruleValue: number;
+  syncPrice: boolean;
+  syncInventory: boolean;
+  priceOwnership: 'erp' | 'channel';
+}
+
+export async function getChannelPricingTargets(organizationId?: string) {
+  const { data } = await axios.get(`${API_BASE}/api/catalog/channel-pricing/targets`, {
+    params: organizationId ? { organizationId } : undefined,
+    headers: authHeaders()
+  });
+  return data as { data: ChannelPricingTarget[] };
+}
+
+export async function updateChannelPricingTarget(payload: Partial<ChannelPricingTarget> & { channelKey: string; organizationId?: string }) {
+  const { data } = await axios.put(`${API_BASE}/api/catalog/channel-pricing/targets`, payload, {
+    headers: authHeaders()
+  });
+  return data as { data: ChannelPricingTarget };
+}
+
+export async function getItemChannelPricing(catalogItemId: string, organizationId?: string) {
+  const { data } = await axios.get(`${API_BASE}/api/catalog/items/${catalogItemId}/channel-pricing`, {
+    params: organizationId ? { organizationId } : undefined,
+    headers: authHeaders()
+  });
+  return data as { data: any };
+}
+
+export async function saveItemChannelPricing(
+  catalogItemId: string,
+  entries: Array<{ targetType: 'variant' | 'group'; targetId: string; channelKey: string; overridePrice: number | null }>,
+  organizationId?: string
+) {
+  const { data } = await axios.put(
+    `${API_BASE}/api/catalog/items/${catalogItemId}/channel-pricing`,
+    { entries, ...(organizationId ? { organizationId } : {}) },
+    { headers: authHeaders() }
+  );
   return data as { data: any };
 }

@@ -28,7 +28,7 @@ export default function EditProductPage() {
     <div className="min-h-screen bg-background">
       <div className="app-main">
         <Header title="Catalog · Edit product" />
-        <main className="p-4 sm:p-6 max-w-6xl mx-auto">
+        <main className="p-4 sm:p-6 w-full">
           <ProductEditor catalogItemId={id} />
         </main>
       </div>

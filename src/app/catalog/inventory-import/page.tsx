@@ -6,8 +6,10 @@ import { Header } from '@/components/header';
 import {
   previewInventoryExcelImport,
   executeInventoryExcelImport,
+  downloadInventoryTemplate,
   listOrganizations,
-  listBusinessUnits
+  listBusinessUnits,
+  listWarehouses
 } from '@/lib/api';
 import { toast } from 'sonner';
 import { useSession } from '@/hooks/use-session';
@@ -26,8 +28,6 @@ import {
   X,
   Download
 } from 'lucide-react';
-
-const TEMPLATE_URL = '/templates/Inventory_Import_Template.xlsx';
 
 /** Turn API / network errors into short, actionable toast copy. */
 function friendlyImportError(e: any, fallback: string): string {
@@ -125,6 +125,9 @@ export default function InventoryImportPage() {
   const [importing, setImporting] = useState(false);
   const [preview, setPreview] = useState<PreviewData | null>(null);
   const [result, setResult] = useState<ImportResult | null>(null);
+  const [warehouses, setWarehouses] = useState<any[]>([]);
+  const [templateWarehouseIds, setTemplateWarehouseIds] = useState<string[]>([]);
+  const [generatingTemplate, setGeneratingTemplate] = useState(false);
 
   const orgOptions = useMemo(
     () => organizations.map((o) => ({ value: String(o.id), label: o.name, searchText: o.name })),
@@ -183,6 +186,57 @@ export default function InventoryImportPage() {
       })
       .catch(() => setBusinessUnits([]));
   }, [organizationId]);
+
+  useEffect(() => {
+    if (!organizationId) {
+      setWarehouses([]);
+      setTemplateWarehouseIds([]);
+      return;
+    }
+    listWarehouses({ organizationId, status: 'active', limit: 200 })
+      .then((res: any) => {
+        const rows = res.data ?? [];
+        setWarehouses(rows);
+        // Default to every warehouse; the user can untick the ones they do not want.
+        setTemplateWarehouseIds(rows.map((w: any) => String(w.id)));
+      })
+      .catch(() => {
+        setWarehouses([]);
+        setTemplateWarehouseIds([]);
+      });
+  }, [organizationId]);
+
+  async function onGenerateTemplate() {
+    if (!organizationId) {
+      toast.error('Select an organisation first');
+      return;
+    }
+    if (warehouses.length && templateWarehouseIds.length === 0) {
+      toast.error('Select at least one warehouse for the template');
+      return;
+    }
+    setGeneratingTemplate(true);
+    try {
+      const blob = await downloadInventoryTemplate({
+        organizationId,
+        businessUnitId: businessUnitId || undefined,
+        warehouseIds: templateWarehouseIds.length ? templateWarehouseIds : undefined
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'Inventory_Import_Template.xlsx';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      toast.success('Template generated from your live master data');
+    } catch (e: any) {
+      toast.error(friendlyImportError(e, 'Could not generate the template. Try again.'));
+    } finally {
+      setGeneratingTemplate(false);
+    }
+  }
 
   async function onPreview() {
     if (!file) {
@@ -275,14 +329,15 @@ export default function InventoryImportPage() {
                 Prefer the two-sheet <strong>Catalog</strong> + <strong>Variant</strong> workbook. Legacy single-sheet files still work.
               </p>
             </div>
-            <a
-              href={TEMPLATE_URL}
-              download
-              className="btn btn-outline inline-flex items-center gap-2 text-sm"
+            <button
+              type="button"
+              onClick={onGenerateTemplate}
+              disabled={generatingTemplate || !organizationId}
+              className="btn btn-outline inline-flex items-center gap-2 text-sm disabled:opacity-60"
             >
-              <Download size={16} />
-              Download sample Excel
-            </a>
+              {generatingTemplate ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
+              Generate Excel template
+            </button>
           </div>
 
           <div className="rounded-xl border bg-card p-5 space-y-4">
@@ -337,8 +392,68 @@ export default function InventoryImportPage() {
                   checked={importInventory}
                   onChange={(e) => setImportInventory(e.target.checked)}
                 />
-                Also import warehouse / stock (qty, reorder, bin, lot, expiry)
+                Also import warehouse / stock (quantity per warehouse)
               </label>
+            </div>
+
+            <div className="rounded-lg border bg-muted/30 p-4 space-y-3">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <div className="text-sm font-semibold">Step 1 · Build the Excel template</div>
+                  <p className="text-xs text-muted-foreground mt-1 max-w-2xl">
+                    Generated live from your organisation master data. Every dropdown (Category, Brand, UOM,
+                    Pack Size, Tax Code, Country, Warehouse) uses real IDs, so the exact record is imported.
+                    Warehouse ID is the first column on the Variant sheet.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={onGenerateTemplate}
+                  disabled={generatingTemplate || !organizationId}
+                  className="btn btn-primary inline-flex items-center gap-2 text-sm disabled:opacity-60"
+                >
+                  {generatingTemplate ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
+                  Generate XLS
+                </button>
+              </div>
+              <div>
+                <div className="text-xs font-medium mb-1">Warehouses to include</div>
+                {warehouses.length ? (
+                  <div className="grid max-h-32 gap-1 overflow-auto rounded border bg-background p-2 sm:grid-cols-2">
+                    {warehouses.map((w) => {
+                      const id = String(w.id);
+                      const checked = templateWarehouseIds.includes(id);
+                      return (
+                        <label key={id} className="flex items-start gap-2 text-xs">
+                          <input
+                            type="checkbox"
+                            className="mt-0.5"
+                            checked={checked}
+                            onChange={(e) =>
+                              setTemplateWarehouseIds((prev) =>
+                                e.target.checked
+                                  ? [...new Set([...prev, id])]
+                                  : prev.filter((value) => value !== id)
+                              )
+                            }
+                          />
+                          <span>
+                            <span className="font-mono">{id}</span>
+                            <span className="text-muted-foreground"> · {w.code} {w.name}</span>
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    No warehouses found for this organisation/business unit.
+                  </p>
+                )}
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  Untick any warehouse you do not want in the dropdown. Leave all ticked to include every warehouse.
+                </p>
+              </div>
             </div>
 
             <div
@@ -351,14 +466,12 @@ export default function InventoryImportPage() {
                 {file ? file.name : 'Drop inventory Excel here or choose a file'}
               </p>
               <p className="text-xs text-muted-foreground mb-1">
-                Two-sheet format: <strong>Catalog</strong> (SKU, Product Name, Category, Brand…) then <strong>Variant</strong> (Catalog SKU, Variant SKU, Options, Warehouse, Qty, Bin, Rack…).
+                Two-sheet format: <strong>Catalog</strong> (SKU, Product Name, Category ID, Brand ID, Tax Code ID…)
+                then <strong>Variant</strong> (Warehouse ID first, Catalog SKU, Variant SKU, Options, Prices, Quantity…).
               </p>
               <p className="text-xs text-muted-foreground mb-4">
-                Not sure of the format?{' '}
-                <a href={TEMPLATE_URL} download className="underline text-primary">
-                  Download the sample Excel
-                </a>{' '}
-                (Catalog + Variant sheets + Instructions). Dates are UK day/month: dd/mm/yyyy.
+                Use the generated template above so every ID matches your organisation. Variant SKU is optional —
+                blank values are generated automatically. Dates are UK day/month: dd/mm/yyyy.
               </p>
               <input
                 type="file"
@@ -527,19 +640,17 @@ export default function InventoryImportPage() {
                         <th className="px-3 py-2 text-left">Variant Name</th>
                         <th className="px-3 py-2 text-left">Options</th>
                         <th className="px-3 py-2 text-left">Barcode</th>
+                        <th className="px-3 py-2 text-left">Warehouse ID</th>
                         <th className="px-3 py-2 text-left">Warehouse</th>
-                        <th className="px-3 py-2 text-left">Bin</th>
-                        <th className="px-3 py-2 text-left">Rack</th>
                         <th className="px-3 py-2 text-right">Qty</th>
                         <th className="px-3 py-2 text-right">Cost</th>
                         <th className="px-3 py-2 text-right">Selling</th>
-                        <th className="px-3 py-2 text-right">Reorder</th>
                       </tr>
                     </thead>
                     <tbody>
                       {variantRows.length === 0 ? (
                         <tr>
-                          <td colSpan={12} className="px-3 py-4 text-center text-muted-foreground">
+                          <td colSpan={10} className="px-3 py-4 text-center text-muted-foreground">
                             No variant rows
                           </td>
                         </tr>
@@ -555,13 +666,11 @@ export default function InventoryImportPage() {
                             <td className="px-3 py-2 max-w-[180px] truncate">{cell(row, 'name')}</td>
                             <td className="px-3 py-2 max-w-[140px] truncate">{formatOptions(row)}</td>
                             <td className="px-3 py-2 font-mono">{cell(row, 'barcode')}</td>
+                            <td className="px-3 py-2 font-mono">{cell(row, 'warehouseId')}</td>
                             <td className="px-3 py-2 max-w-[140px] truncate">{cell(row, 'warehouseName')}</td>
-                            <td className="px-3 py-2 font-mono">{cell(row, 'binCode')}</td>
-                            <td className="px-3 py-2 font-mono">{cell(row, 'rackCode')}</td>
                             <td className="px-3 py-2 text-right">{cell(row, 'openingQuantity')}</td>
                             <td className="px-3 py-2 text-right">{cell(row, 'costPrice')}</td>
                             <td className="px-3 py-2 text-right">{cell(row, 'sellingPrice')}</td>
-                            <td className="px-3 py-2 text-right">{cell(row, 'reorderLevel')}</td>
                           </tr>
                         ))
                       )}
@@ -587,10 +696,6 @@ export default function InventoryImportPage() {
                 <div>Stock updated: <strong>{result.stockItemsUpdated}</strong></div>
                 <div>Warehouses created: <strong>{result.warehousesCreated}</strong></div>
                 <div>Suppliers created: <strong>{result.suppliersCreated}</strong></div>
-                <div>Bins created: <strong>{result.binsCreated}</strong></div>
-                {result.racksCreated != null && (
-                  <div>Racks created: <strong>{result.racksCreated}</strong></div>
-                )}
                 <div>Tax codes created: <strong>{result.taxCodesCreated}</strong></div>
                 <div>Errors: <strong>{result.errors.length}</strong></div>
               </div>

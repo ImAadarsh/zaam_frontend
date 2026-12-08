@@ -62,17 +62,6 @@ export const NAV_MODULES: NavModule[] = [
         ]
       },
       {
-        "key": "catalog.price-lists",
-        "path": "/catalog/price-lists",
-        "label": "Price list(s)",
-        "roles": [
-          "ADMIN",
-          "SUPER_ADMIN",
-          "SALES_REP",
-          "FINANCE"
-        ]
-      },
-      {
         "key": "catalog.tax-codes",
         "path": "/catalog/tax-codes",
         "label": "Tax codes",
@@ -1085,6 +1074,16 @@ export const NAV_MODULES: NavModule[] = [
         ]
       },
       {
+        "key": "projects.workspace",
+        "path": "/projects/workspace",
+        "label": "My Workspace",
+        "roles": [
+          "ADMIN",
+          "SUPER_ADMIN",
+          "PROJECT_MANAGER"
+        ]
+      },
+      {
         "key": "projects.projects",
         "path": "/projects/projects",
         "label": "Projects",
@@ -1108,16 +1107,6 @@ export const NAV_MODULES: NavModule[] = [
         "key": "projects.tasks",
         "path": "/projects/tasks",
         "label": "Tasks",
-        "roles": [
-          "ADMIN",
-          "SUPER_ADMIN",
-          "PROJECT_MANAGER"
-        ]
-      },
-      {
-        "key": "projects.workspace",
-        "path": "/projects/workspace",
-        "label": "My Workspace",
         "roles": [
           "ADMIN",
           "SUPER_ADMIN",

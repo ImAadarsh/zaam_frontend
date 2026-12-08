@@ -34,7 +34,7 @@ export default function ModulesPage() {
     <div className="min-h-screen app-surface">
       <div className="app-main">
         <Header title="All modules" />
-        <main className="mx-auto max-w-7xl px-4 py-8 md:px-8">
+        <main className="w-full px-4 py-8 md:px-8">
           <div className="mb-8 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
             <div>
               <p className="text-sm text-muted-foreground">Hi {session ? displayName(session.user) : 'there'},</p>

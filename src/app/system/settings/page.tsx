@@ -27,6 +27,7 @@ import { useRoleCheck } from '@/hooks/use-role-check';
 import { getOrganization, listBusinessUnits, listOrganizations, updateBusinessUnit, updateOrganization } from '@/lib/api';
 
 import { SearchableSelect } from '@/components/searchable-select';
+import { EmailDeliveryCard } from '@/components/system/email-delivery-card';
 type OrgForm = {
   name: string;
   legalName: string;
@@ -356,6 +357,8 @@ export default function SystemSettingsPage() {
                   </div>
                 </div>
               )}
+
+              <EmailDeliveryCard defaultRecipient={form.email || session?.user?.email || ''} />
 
               <section className="space-y-3">
                 <h2 className="font-semibold">Configuration</h2>

@@ -940,7 +940,7 @@ function VariantsPage() {
       <div className="flex flex-col app-main">
         <Header title="Catalog · Variants" />
         <main className="flex-1 overflow-auto p-4 md:p-6">
-          <div className="max-w-7xl mx-auto">
+          <div className="w-full">
             <div className="flex items-center justify-between mb-6">
               <div>
                 <h1 className="text-3xl font-bold flex items-center gap-2">

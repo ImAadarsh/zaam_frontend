@@ -3,7 +3,15 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import { Header } from '@/components/header';
-import { listOrganizations, listWarehouses, API_BASE } from '@/lib/api';
+import {
+  listOrganizations,
+  listWarehouses,
+  API_BASE,
+  getChannelPricingTargets,
+  updateChannelPricingTarget,
+  type ChannelPricingTarget,
+  type ChannelPricingRuleType
+} from '@/lib/api';
 import { getSession } from '@/lib/auth';
 import { useSession } from '@/hooks/use-session';
 import { toast } from 'sonner';
@@ -52,6 +60,8 @@ export default function ConnectedStoresPage() {
   const { session } = useSession();
   const [loading, setLoading] = useState(true);
   const [stores, setStores] = useState<StoreConnection[]>([]);
+  const [pricingTargets, setPricingTargets] = useState<ChannelPricingTarget[]>([]);
+  const [savingRuleKey, setSavingRuleKey] = useState<string | null>(null);
   const [warehouses, setWarehouses] = useState<Array<{ id: string; name: string; code?: string }>>([]);
   const [organizations, setOrganizations] = useState<Array<{ id: string; name: string }>>([]);
   const [selectedOrgId, setSelectedOrgId] = useState<string>('');
@@ -142,6 +152,12 @@ export default function ConnectedStoresPage() {
       }
 
       setStores(combined);
+      try {
+        const ptRes = await getChannelPricingTargets(selectedOrgId);
+        setPricingTargets(ptRes.data || []);
+      } catch {
+        // non-blocking
+      }
     } catch (err: any) {
       toast.error('Failed to load connected stores: ' + (err.message || 'Server error'));
     } finally {
@@ -274,7 +290,7 @@ export default function ConnectedStoresPage() {
     <div className="min-h-screen bg-slate-50 text-slate-900 pb-16 lg:pl-64">
       <Header title="Connected Stores" />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+      <main className="w-full px-4 sm:px-6 lg:px-8 pt-6">
         {/* Top Header Breadcrumb & Actions */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-200 pb-5">
           <div>
@@ -588,6 +604,150 @@ export default function ConnectedStoresPage() {
               </table>
             </div>
           )}
+        </div>
+
+        {/* Channel Pricing Rules & Independent Sync Controls */}
+        <div className="mt-6 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-semibold text-slate-900">Channel Pricing Rules & Sync Policies</h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Precedence: <span className="font-medium text-slate-700">Product Override &rarr; Channel Rule &rarr; ERP Base Price</span>. Configure independent price vs inventory sync per channel.
+              </p>
+            </div>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                  <th className="px-6 py-3">Channel</th>
+                  <th className="px-6 py-3">Pricing Rule</th>
+                  <th className="px-6 py-3">Rule Value</th>
+                  <th className="px-6 py-3">Price Sync</th>
+                  <th className="px-6 py-3">Inventory Sync</th>
+                  <th className="px-6 py-3">Price Ownership</th>
+                  <th className="px-6 py-3 text-right">Save</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 text-sm">
+                {pricingTargets.map((t) => (
+                  <tr key={t.channelKey} className="hover:bg-slate-50/60">
+                    <td className="px-6 py-3 font-medium text-slate-900">{t.label}</td>
+                    <td className="px-6 py-3">
+                      <select
+                        value={t.ruleType}
+                        onChange={(e) =>
+                          setPricingTargets((prev) =>
+                            prev.map((x) =>
+                              x.channelKey === t.channelKey
+                                ? { ...x, ruleType: e.target.value as ChannelPricingRuleType }
+                                : x
+                            )
+                          )
+                        }
+                        className="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs bg-white"
+                      >
+                        <option value="none">None (Base Price)</option>
+                        <option value="percent_markup">+ % Markup</option>
+                        <option value="percent_discount">- % Discount</option>
+                        <option value="fixed_markup">+ Fixed Markup</option>
+                        <option value="fixed_discount">- Fixed Discount</option>
+                      </select>
+                    </td>
+                    <td className="px-6 py-3">
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        disabled={t.ruleType === 'none'}
+                        value={t.ruleValue}
+                        onChange={(e) =>
+                          setPricingTargets((prev) =>
+                            prev.map((x) =>
+                              x.channelKey === t.channelKey ? { ...x, ruleValue: Number(e.target.value) || 0 } : x
+                            )
+                          )
+                        }
+                        className="w-24 px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs disabled:bg-slate-100"
+                      />
+                    </td>
+                    <td className="px-6 py-3">
+                      <label className="inline-flex items-center gap-2 text-xs cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={t.syncPrice}
+                          onChange={(e) =>
+                            setPricingTargets((prev) =>
+                              prev.map((x) =>
+                                x.channelKey === t.channelKey ? { ...x, syncPrice: e.target.checked } : x
+                              )
+                            )
+                          }
+                          className="rounded border-slate-300"
+                        />
+                        <span>{t.syncPrice ? 'Enabled' : 'Paused'}</span>
+                      </label>
+                    </td>
+                    <td className="px-6 py-3">
+                      <label className="inline-flex items-center gap-2 text-xs cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={t.syncInventory}
+                          onChange={(e) =>
+                            setPricingTargets((prev) =>
+                              prev.map((x) =>
+                                x.channelKey === t.channelKey ? { ...x, syncInventory: e.target.checked } : x
+                              )
+                            )
+                          }
+                          className="rounded border-slate-300"
+                        />
+                        <span>{t.syncInventory ? 'Enabled' : 'Paused'}</span>
+                      </label>
+                    </td>
+                    <td className="px-6 py-3">
+                      <select
+                        value={t.priceOwnership}
+                        onChange={(e) =>
+                          setPricingTargets((prev) =>
+                            prev.map((x) =>
+                              x.channelKey === t.channelKey
+                                ? { ...x, priceOwnership: e.target.value as 'erp' | 'channel' }
+                                : x
+                            )
+                          )
+                        }
+                        className="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs bg-white"
+                      >
+                        <option value="erp">ERP Owned</option>
+                        <option value="channel">Channel Owned</option>
+                      </select>
+                    </td>
+                    <td className="px-6 py-3 text-right">
+                      <button
+                        type="button"
+                        disabled={savingRuleKey === t.channelKey}
+                        onClick={async () => {
+                          setSavingRuleKey(t.channelKey);
+                          try {
+                            await updateChannelPricingTarget({ ...t, organizationId: selectedOrgId });
+                            toast.success(`Saved pricing rule for ${t.label}`);
+                          } catch (err: any) {
+                            toast.error(err?.response?.data?.error?.message || 'Failed to save rule');
+                          } finally {
+                            setSavingRuleKey(null);
+                          }
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 disabled:opacity-50"
+                      >
+                        {savingRuleKey === t.channelKey ? 'Saving…' : 'Save'}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       </main>
 

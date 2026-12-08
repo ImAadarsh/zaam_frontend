@@ -2,12 +2,12 @@
 import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { Header } from '@/components/header';
-import { getOrder, updateOrder, listOrderLines, listOrderAddresses, listOrderNotes, createOrderLine, updateOrderLine, deleteOrderLine, createOrderAddress, updateOrderAddress, deleteOrderAddress, createOrderNote, updateOrderNote, deleteOrderNote, listVariants, listVariantGroups, type VariantGroupRow, listWarehouses, listInvoices, generateInvoices, listDhlShipments, createDhlShipment, getDhlShipmentLabel, trackDhlShipment, cancelDhlShipment, createPayment, listPayments, createManualShipment, listFulfillmentShipments } from '@/lib/api';
+import { getOrder, updateOrder, listOrderLines, listOrderAddresses, listOrderNotes, createOrderLine, updateOrderLine, deleteOrderLine, createOrderAddress, updateOrderAddress, deleteOrderAddress, createOrderNote, updateOrderNote, deleteOrderNote, listVariants, listVariantGroups, type VariantGroupRow, listWarehouses, listInvoices, generateInvoices, listDhlShipments, createDhlShipment, getDhlShipmentLabel, trackDhlShipment, cancelDhlShipment, createPayment, listPayments, createManualShipment, listFulfillmentShipments, sendOrderConfirmationEmail } from '@/lib/api';
 import { toast } from 'sonner';
 import { useSession } from '@/hooks/use-session';
 import { useRoleCheck } from '@/hooks/use-role-check';
 import { useApiAccess } from '@/hooks/use-api-access';
-import { ArrowLeft, Plus, Pencil, Trash2, X, Package, MapPin, FileText, ShoppingCart, Receipt, Loader2, Truck, CreditCard } from 'lucide-react';
+import { ArrowLeft, Plus, Pencil, Trash2, X, Package, MapPin, FileText, ShoppingCart, Receipt, Loader2, Truck, CreditCard, Mail } from 'lucide-react';
 import Link from 'next/link';
 
 import { SearchableSelect } from '@/components/searchable-select';
@@ -26,6 +26,7 @@ export default function OrderDetailPage() {
   const orderId = params.id as string;
   const { session, hydrated } = useSession();
   const { hasAccess } = useRoleCheck(['ADMIN', 'SUPER_ADMIN', 'SALES_REP', 'CUSTOMER_SERVICE', 'WAREHOUSE_MANAGER']);
+  const [emailing, setEmailing] = useState(false);
   const { can } = useApiAccess();
   const canCreateLine = can('POST', '/api/orders/order-lines');
   const canUpdateLine = can('PATCH', '/api/orders/order-lines/:id');
@@ -679,6 +680,30 @@ export default function OrderDetailPage() {
                         {phone && (
                           <p className="text-xs text-muted-foreground mt-0.5">{phone}</p>
                         )}
+                        <button
+                          type="button"
+                          className="btn btn-outline mt-2 text-xs"
+                          disabled={emailing}
+                          onClick={async () => {
+                            const target = email || order.customerEmail;
+                            if (!target) {
+                              toast.error('This order has no customer email address');
+                              return;
+                            }
+                            setEmailing(true);
+                            try {
+                              await sendOrderConfirmationEmail(order.id, target);
+                              toast.success(`Confirmation email sent to ${target}`);
+                            } catch (err: any) {
+                              toast.error(err?.response?.data?.error?.message || 'Could not send confirmation email');
+                            } finally {
+                              setEmailing(false);
+                            }
+                          }}
+                        >
+                          {emailing ? <Loader2 size={13} className="animate-spin" /> : <Mail size={13} />}
+                          Email confirmation
+                        </button>
                       </>
                     );
                   })()}

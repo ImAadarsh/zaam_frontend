@@ -118,7 +118,7 @@ export default function PurchaseOrderDetailPage() {
       <div className="flex flex-col app-main">
         <Header title="Inventory · Purchase Order" />
         <main className="flex-1 overflow-y-auto p-4 md:p-6">
-          <div className="max-w-6xl mx-auto space-y-6">
+          <div className="w-full space-y-6">
             <Link href="/inventory/purchase-orders" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
               <ArrowLeft className="h-4 w-4" /> Purchase orders
             </Link>
