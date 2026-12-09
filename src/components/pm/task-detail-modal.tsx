@@ -120,6 +120,7 @@ export function TaskDetailModal({ taskId, users, canWrite, onClose, onUpdated }:
     try {
       await stopPmTaskTimer(task.id, workNote.trim() || undefined);
       setWorkNote('');
+      setTask((prev: any) => (prev ? { ...prev, activeTimer: null } : prev));
       toast.success('Time logged');
       await load();
       onUpdated?.();
@@ -219,6 +220,7 @@ export function TaskDetailModal({ taskId, users, canWrite, onClose, onUpdated }:
   }
 
   const canEdit = canWrite && (task?.canEditTask ?? true);
+  const canContribute = true;
   const canManage = task?.canManageProject ?? false;
   const subtasks = task?.subtasks || [];
   const completedSubtasks = subtasks.filter((s: any) => s.isCompleted).length;
@@ -246,7 +248,7 @@ export function TaskDetailModal({ taskId, users, canWrite, onClose, onUpdated }:
               </span>
             </div>
 
-            {canEdit && (
+            {canContribute && (
               <div className="flex items-center gap-2">
                 {activeOnThisTask ? (
                   <>
@@ -400,7 +402,7 @@ export function TaskDetailModal({ taskId, users, canWrite, onClose, onUpdated }:
 
           {tab === 'subtasks' && (
             <div className="space-y-3">
-              {canEdit && (
+              {canContribute && (
                 <form onSubmit={handleAddSubtask} className="flex gap-2">
                   <input
                     className={pmInputClass}
@@ -421,7 +423,7 @@ export function TaskDetailModal({ taskId, users, canWrite, onClose, onUpdated }:
                     <div key={s.id} className="flex items-center justify-between gap-3 px-3 py-2">
                       <button
                         type="button"
-                        disabled={!canEdit}
+                        disabled={!canContribute}
                         onClick={() => handleToggleSubtask(s)}
                         className="flex items-center gap-2.5 text-left flex-1 min-w-0"
                       >
@@ -452,7 +454,7 @@ export function TaskDetailModal({ taskId, users, canWrite, onClose, onUpdated }:
 
           {tab === 'comments' && (
             <div className="space-y-3">
-              {canEdit && (
+              {canContribute && (
                 <form onSubmit={handleAddComment} className="space-y-2">
                   <textarea
                     className={pmTextareaClass}
@@ -508,7 +510,7 @@ export function TaskDetailModal({ taskId, users, canWrite, onClose, onUpdated }:
 
           {tab === 'attachments' && (
             <div className="space-y-3">
-              {canEdit && (
+              {canContribute && (
                 <label className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-border p-4 cursor-pointer hover:bg-muted/30 text-sm">
                   <Upload size={16} />
                   <span>{uploading ? 'Uploading...' : 'Click to attach files or documents'}</span>

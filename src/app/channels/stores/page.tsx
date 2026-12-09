@@ -89,14 +89,22 @@ export default function ConnectedStoresPage() {
 
   // Load organizations
   useEffect(() => {
+    const userOrgId = session?.user?.organizationId;
+    const isSuperAdmin = session?.user?.roles?.includes('SUPER_ADMIN');
+    if (userOrgId && !isSuperAdmin) {
+      setSelectedOrgId(userOrgId);
+    }
     async function loadOrgs() {
       try {
         const res = await listOrganizations();
         const list = res.data || [];
         setOrganizations(list);
-        if (list.length > 0 && !selectedOrgId) {
-          const current = session?.user?.organizationId || list[0].id;
-          setSelectedOrgId(current);
+        if (list.length > 0) {
+          if (userOrgId && !isSuperAdmin) {
+            setSelectedOrgId(userOrgId);
+          } else if (!selectedOrgId) {
+            setSelectedOrgId(userOrgId || list[0].id);
+          }
         }
       } catch (e) {
         console.error('Failed to load orgs', e);

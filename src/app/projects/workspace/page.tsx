@@ -69,8 +69,9 @@ export default function EmployeeWorkspacePage() {
     try {
       await stopPmTaskTimer(String(activeTimer.taskId), stopNote.trim() || undefined);
       setStopNote('');
+      setData((prev: any) => (prev ? { ...prev, activeTimer: null } : prev));
       toast.success('Timer stopped & logged');
-      void load();
+      await load();
     } catch (err) {
       toast.error(pmApiError(err, 'Failed to stop timer'));
     }
@@ -275,7 +276,7 @@ export default function EmployeeWorkspacePage() {
                         </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        {canWrite && !activeTimer && t.status !== 'done' && (
+                        {!activeTimer && t.status !== 'done' && (
                           <button
                             type="button"
                             onClick={() => handleStart(String(t.id))}
