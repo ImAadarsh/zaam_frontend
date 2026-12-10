@@ -103,7 +103,11 @@ export function TaskDetailModal({ taskId, users, canWrite, onClose, onUpdated }:
     if (!task) return;
     setTimerBusy(true);
     try {
-      await startPmTaskTimer(task.id, workNote || undefined);
+      const res = await startPmTaskTimer(task.id, workNote || undefined);
+      setNowMs(Date.now());
+      if (res?.data) {
+        setTask((prev: any) => (prev ? { ...prev, activeTimer: res.data } : prev));
+      }
       toast.success('Timer started');
       await load();
       onUpdated?.();
@@ -324,7 +328,7 @@ export function TaskDetailModal({ taskId, users, canWrite, onClose, onUpdated }:
                   <div className="text-xs text-muted-foreground mb-1">Status</div>
                   <select
                     className={pmInputClass}
-                    disabled={!canEdit}
+                    disabled={!canEdit && !(task?.canEditTask)}
                     value={task.status}
                     onChange={(e) => patchField({ status: e.target.value })}
                   >

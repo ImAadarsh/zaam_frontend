@@ -39,6 +39,12 @@ function LoginContent() {
     setLoading(true);
     try {
       const res = await login({ email, password });
+      const roles: string[] = Array.isArray(res?.user?.roles) ? res.user.roles : [];
+      if (roles.includes('SUPER_ADMIN')) {
+        toast.error('Super Administrators cannot log in here. Please use /super-admin/login.');
+        setLoading(false);
+        return;
+      }
       setSession(res.accessToken, res.refreshToken, res.user);
       router.replace('/dashboard');
     } catch (e: any) {
