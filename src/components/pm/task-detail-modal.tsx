@@ -544,7 +544,7 @@ export function TaskDetailModal({ taskId, users, canWrite, onClose, onUpdated }:
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         <a
-                          href={a.fileUrl}
+                          href={a.fileUrl?.startsWith('/') ? `${process.env.NEXT_PUBLIC_API_BASE || ''}${a.fileUrl}` : a.fileUrl}
                           target="_blank"
                           rel="noreferrer"
                           className="text-xs text-primary hover:underline flex items-center gap-1"
